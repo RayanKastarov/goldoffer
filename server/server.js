@@ -6223,22 +6223,77 @@ app.post('/api/stripe/create-checkout', authenticateToken, async (req, res) => {
       const portal = await stripe.billingPortal.sessions.create({ customer: user.stripeCustomerId, return_url: `${PUBLIC_BASE}/dashboard` });
       return res.json({ url: portal.url, portal: true });
     }
+    // Promo code typed on the payment page: look it up in Stripe (Dashboard > Product catalog > Coupons > Promotion codes)
+    const promoInput = String((req.body && req.body.promoCode) || '').trim().slice(0, 60);
+    let promo = null;
+    if (promoInput) {
+      promo = await goFindPromo(promoInput);
+      if (!promo) return res.status(400).json({ message: 'This promo code is not valid or has expired.' });
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       metadata: { plan },
       line_items: [{ price_data: { currency: 'eur', unit_amount: unitAmount, recurring: { interval: 'month' }, product_data: { name: planName } }, quantity: 1 }],
-      allow_promotion_codes: true,
+      ...(promo ? { discounts: [{ promotion_code: promo.id }] } : { allow_promotion_codes: true }),
+      payment_method_collection: 'if_required',
       client_reference_id: String(user._id),
       customer_email: user.email,
       subscription_data: { metadata: { plan } },
-      success_url: `${PUBLIC_BASE}/dashboard?paid=1`,
+      success_url: `${PUBLIC_BASE}/dashboard?paid=1&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${PUBLIC_BASE}/build`
     });
     res.json({ url: session.url });
   } catch (err) {
     console.error('Stripe Checkout Error:', err);
+    if (err && err.type === 'StripeInvalidRequestError' && /promotion|coupon/i.test(String(err.message))) return res.status(400).json({ message: 'This promo code cannot be used here: ' + String((err.raw && err.raw.message) || err.message).slice(0, 160) });
     res.status(500).json({ message: 'Could not start checkout.' });
   }
+});
+
+// ---------- Promo codes (Stripe promotion codes) ----------
+async function goFindPromo(code) {
+  const c = String(code || '').trim().slice(0, 60);
+  if (!c || !process.env.STRIPE_SECRET_KEY) return null;
+  for (const variant of [...new Set([c, c.toUpperCase()])]) {
+    const r = await stripe.promotionCodes.list({ code: variant, active: true, limit: 1 });
+    if (r.data && r.data[0]) return r.data[0];
+  }
+  return null;
+}
+function goPromoLabel(p) {
+  const cp = p && (p.coupon || (p.promotion && p.promotion.coupon));
+  if (cp && typeof cp === 'object') {
+    if (cp.percent_off) return cp.percent_off + '% off' + (cp.duration === 'once' ? ' (first payment)' : cp.duration === 'repeating' ? ' for ' + cp.duration_in_months + ' months' : '');
+    if (cp.amount_off) return (cp.amount_off / 100).toFixed(2) + ' ' + String(cp.currency || '').toUpperCase() + ' off';
+  }
+  return 'promo code applied';
+}
+const goPromoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, message: { message: 'Too many code checks. Please try again in a few minutes.' } });
+app.post('/api/stripe/check-promo', authenticateToken, goPromoLimiter, async (req, res) => {
+  try {
+    if (!process.env.STRIPE_SECRET_KEY) return res.status(503).json({ message: 'Payments are not configured yet.' });
+    const promo = await goFindPromo(req.body && req.body.code);
+    if (!promo) return res.status(404).json({ message: 'This promo code is not valid or has expired.' });
+    res.json({ valid: true, label: goPromoLabel(promo) });
+  } catch (e) { console.error('Promo check', e.message); res.status(500).json({ message: 'Could not check the code. Please try again.' }); }
+});
+// Called when the customer returns from Stripe. It activates the plan right away, even if the webhook is late or not set up.
+app.post('/api/stripe/confirm', authenticateToken, async (req, res) => {
+  try {
+    const id = String((req.body && req.body.sessionId) || '');
+    if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return res.status(400).json({ message: 'Bad session.' });
+    let user = await User.findById(req.user.id);
+    if (user && user.ownerId) user = await User.findById(user.ownerId);
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    const sess = await stripe.checkout.sessions.retrieve(id);
+    if (String(sess.client_reference_id) !== String(user._id)) return res.status(403).json({ message: 'This payment belongs to another account.' });
+    const paid = sess.status === 'complete' && (sess.payment_status === 'paid' || sess.payment_status === 'no_payment_required');
+    if (!paid) return res.json({ active: false });
+    const plan = (sess.metadata && PLANS[sess.metadata.plan]) ? sess.metadata.plan : 'pro';
+    await User.findByIdAndUpdate(user._id, { subscriptionStatus: 'active', plan, stripeCustomerId: sess.customer || user.stripeCustomerId });
+    await User.updateMany({ ownerId: user._id }, { subscriptionStatus: 'active', plan });
+    res.json({ active: true, plan });
+  } catch (e) { console.error('Stripe confirm', e.message); res.status(500).json({ message: 'Could not confirm the payment yet.' }); }
 });
 
 // ---------- The website itself: one page file, several routes (each route is its own page) ----------
