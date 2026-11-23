@@ -1,0 +1,10 @@
+app.get('/sitemap.xml', (req, res) => {
+  res.header('Content-Type', 'application/xml');
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://sitemaps.org">
+  <url>
+    <loc>https://goldoffer.net/</loc>
+    <priority>1.0</priority>
+  </url>
+</urlset>`);
+});

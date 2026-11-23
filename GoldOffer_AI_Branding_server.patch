@@ -1,0 +1,15 @@
+--- a/server/server.js
++++ b/server/server.js
+@@ -3572,8 +3572,10 @@
+ // Hosted storefront attribution is owned by the server, not the editable AI/Studio page.
+ // Free and Pro always display it; Agency retains its existing white-label entitlement.
+ function goHostedBranding(user) {
+-  if (!user || hasFeature(user, 'whiteLabel') || user._studio) return '';
+-  return `<aside id="go-hosted-branding" role="note" aria-label="Website made with GoldOffer"><span>Made with</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
++  // AI storefronts show attribution in Studio preview too, so owners can verify it before publishing.
++  // The badge is server-owned and does not become part of the editable AI HTML.
++  if (!user || hasFeature(user, 'whiteLabel') || (user._studio && !goAiActive(user))) return '';
++  return `<aside id="go-hosted-branding" data-go-site-type="${goAiActive(user) ? 'ai' : 'standard'}" role="note" aria-label="Website made with GoldOffer"><span>Made with</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
+ <style id="go-hosted-branding-css">
+ #go-hosted-branding{position:fixed!important;left:14px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;display:flex!important;gap:5px!important;align-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;max-width:calc(100vw - 28px)!important;width:max-content!important;height:auto!important;min-height:32px!important;padding:8px 12px!important;margin:0!important;background:rgba(13,19,30,.94)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:999px!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important;font:600 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:0!important;transform:none!important;text-transform:none!important;backdrop-filter:blur(12px)!important}
+ #go-hosted-branding span{color:#d2d9e4!important;font:inherit!important}#go-hosted-branding a{color:#fff!important;font:800 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;text-decoration:underline!important;text-underline-offset:2px!important;background:none!important;border:0!important;padding:0!important;margin:0!important}

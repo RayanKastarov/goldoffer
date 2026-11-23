@@ -19,8 +19,20 @@ const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
 const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://goldoffer.netlify.app';
-const PUBLIC_BASE = process.env.PUBLIC_BASE_URL || 'https://goldoffer.onrender.com';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://goldoffer.net';
+const PUBLIC_BASE = process.env.PUBLIC_BASE_URL || 'https://goldoffer.net';
+
+// Once goldoffer.net is connected in Render, set REDIRECT_OLD_DOMAIN=1 to
+// redirect old public website links. API endpoints keep working during migration.
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+  if (process.env.REDIRECT_OLD_DOMAIN === '1' && host === 'goldoffer.onrender.com' &&
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      !req.path.startsWith('/api/') && !req.path.startsWith('/.well-known/')) {
+    return res.redirect(308, 'https://goldoffer.net' + req.originalUrl);
+  }
+  next();
+});
 
 // ---------- Security ----------
 app.use(helmet({
@@ -87,7 +99,7 @@ const domHost = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch
 app.use(async (req, res, next) => {
   try {
     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
-    if (!host || !host.includes('.') || host.endsWith('.onrender.com') || host.endsWith('.netlify.app') || host === domHost(PUBLIC_BASE) || host === domHost(FRONTEND_URL)) return next();
+    if (!host || !host.includes('.') || host.endsWith('.onrender.com') || host.endsWith('.netlify.app') || host === 'goldoffer.net' || host === 'www.goldoffer.net' || host === domHost(PUBLIC_BASE) || host === domHost(FRONTEND_URL)) return next();
     let hit = domainCache.get(host);
     if (!hit || hit.t < Date.now() - 60000) {
       const st = await ShopSetting.findOne({ customDomain: host, customDomainStatus: 'active' }).lean();
@@ -189,6 +201,7 @@ const OfferSchema = new mongoose.Schema({
   imageUrl: String,                      // cover photo (always the first gallery image)
   images: { type: [String], default: [] }, // gallery: links to /api/image/<id> (the bytes live in the Image collection)
   longDescription: String,
+  specifications: { type: mongoose.Schema.Types.Mixed, default: {} },
   salePrice: { type: Number, default: 0 },
   variants: { type: [{ name: String, price: Number, stock: Number, _id: false }], default: [] },
   order: { type: Number, default: 0 },
@@ -938,6 +951,15 @@ app.put('/api/site/slug', authenticateToken, async (req, res) => {
   }
 });
 
+// Optional searchable product specifications for category-specific storefront filters.
+const GO_SPEC_KEYS = ['brand','body','fuel','transmission','year','power','mileage','size','color','material','location','type','rooms','area','storage','condition','diet'];
+function goCleanSpecifications(raw){
+  const result={};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return result;
+  for(const key of GO_SPEC_KEYS){const v=raw[key];if((typeof v==='string'||typeof v==='number')&&String(v).trim())result[key]=String(v).trim().slice(0,70);}
+  return result;
+}
+
 // ---------- Offers ----------
 app.get('/api/offers', authenticateToken, async (req, res) => {
   const offers = await Offer.find({ userId: req.user.id }).sort({ order: 1, createdAt: 1 });
@@ -970,6 +992,7 @@ app.post('/api/offers', authenticateToken, async (req, res) => {
       price: p,
       description: String(description || '').slice(0, 500),
       longDescription: String(longDescription || '').slice(0, 4000),
+      specifications: goCleanSpecifications(req.body && req.body.specifications),
       images: gallery,
       imageUrl: gallery[0] || null,
       order: existing
@@ -1011,6 +1034,7 @@ app.put('/api/offers/:id', authenticateToken, async (req, res) => {
     }
     if (b.description !== undefined) set.description = String(b.description).slice(0, 500);
     if (b.longDescription !== undefined) set.longDescription = String(b.longDescription).slice(0, 4000);
+    if (b.specifications !== undefined) set.specifications = goCleanSpecifications(b.specifications);
     if (b.images !== undefined) { set.images = cleanImages(b.images); set.imageUrl = set.images[0] || null; }
     else if (b.imageUrl !== undefined) set.imageUrl = /^https:\/\//.test(b.imageUrl || '') ? b.imageUrl : null;
     const offer = await Offer.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: set }, { new: true });
@@ -1190,14 +1214,30 @@ app.post('/api/ai/product-description', authenticateToken, async (req, res) => {
   const query = String((req.body && req.body.query) || '').trim().slice(0, 120);
   if (query.length < 3) return res.status(400).json({ message: 'Enter a product name (at least 3 characters).' });
   try {
-    const results = await googleResults(query, 'Bulgaria');
-    if (results === null) return res.status(503).json({ message: 'Google search is not configured on the server. Set SERPAPI_KEY or GOOGLE_API_KEY and GOOGLE_CX.' });
-    const description = searchDescription(query, results);
-    if (!description) return res.json({ description: '', message: 'Not enough reliable information found for this product. Please write the description yourself.' });
-    return res.json({ description, source: 'Google search snippets', message: 'Draft from search results. Review the details before publishing.' });
-  } catch (err) {
-    console.error('Product description search failed:', err.message);
-    return res.status(502).json({ message: 'Could not fetch Google results right now. Please try again.' });
+    // Product descriptions are original English copy, not pasted search snippets.
+    // Search is optional context, never a license to invent product specifications.
+    let items=[];
+    try { items=(await googleResults(query, '')) || []; }
+    catch (e) { console.warn('Product search context unavailable', e.message); }
+    const evidence=items.slice(0,5).map(x => cleanStr([x.name,...(x.texts||[])].join(' '),400)).filter(Boolean);
+    const key=process.env.OPENROUTER_API_KEY;
+    if(!key) return res.status(503).json({message:'Set OPENROUTER_API_KEY to generate a polished English description.'});
+    const model=process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+    const prompt='Write original, polished English ecommerce product copy for the exact product named by the seller. Respond ONLY with JSON {"description":"..."}. Use one compelling but factual opening sentence plus 2–3 concise sentences about intended use, style or experience. Write natural English, no keyword stuffing or repeating the product name, no generic claims. Do not invent materials, sizes, colors, measurements, technology, availability, prices, official partnerships or features unless explicitly supported by the provided title/evidence. If evidence is weak, stay general. Never copy source snippets verbatim.';
+    const r=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
+      model, temperature:0.65, max_tokens:440,
+      messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify({productName:query,searchContext:evidence})}]
+    },{headers:{Authorization:'Bearer '+key},timeout:45000});
+    const c=r.data&&r.data.choices&&r.data.choices[0];
+    const raw=c&&c.message&&c.message.content;
+    const t=typeof raw==='string'?raw:Array.isArray(raw)?raw.map(x=>x.text||'').join(''):'';
+    const obj=extractJson(t);
+    let description=String(obj&&obj.description||'').trim().replace(/<[^>]+>/g,'').slice(0,700);
+    if(!description || description.length<55) return res.status(502).json({message:'The AI did not return a complete English description. Please retry; no text was replaced.'});
+    return res.json({description,source:'AI copy grounded in product title and available search context',message:'Review product details before publishing.'});
+  } catch(err) {
+    console.error('AI product description generation failed',err.response&&err.response.status||err.message);
+    return res.status(502).json({message:'The AI description provider is temporarily unavailable. Please retry.'});
   }
 });
 
@@ -1256,6 +1296,27 @@ app.post('/api/upload', authenticateToken, (req, res) => {
       console.error('Upload error:', e.message);
       res.status(500).json({ message: 'Image upload failed. Please try again.' });
     }
+  });
+});
+
+// AI website media: authenticated, validated and stored with existing Image model.
+// Uploaded images and videos remain available to the published site. No file system dependency.
+const goAiMediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => cb(null, /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/.test(file.mimetype))
+});
+app.post('/api/ai/media', authenticateToken, (req, res) => {
+  goAiMediaUpload.single('file')(req, res, async (err) => {
+    if (err) return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'Media too large (12 MB maximum).' : 'Media upload failed.' });
+    const f = req.file;
+    if (!f) return res.status(400).json({ message: 'Use JPG/PNG/WEBP/GIF or MP4/WEBM.' });
+    const video = f.mimetype.startsWith('video/');
+    if (!video && f.size > 5 * 1024 * 1024) return res.status(400).json({ message: 'Images must be under 5 MB.' });
+    try {
+      const doc = await Image.create({ userId: req.user.id, contentType: f.mimetype, data: f.buffer });
+      return res.json({ url: PUBLIC_BASE + '/api/image/' + doc._id, type: video ? 'video' : 'image', name: cleanStr(f.originalname, 90) });
+    } catch (e) { console.error('AI media save', e.message); return res.status(500).json({ message: 'Media storage failed.' }); }
   });
 });
 
@@ -2107,7 +2168,7 @@ function goDesignCore() {
     o += rulesCss(d.g, 'html body ');
     if (page && d.p) o += rulesCss(d.p[page], 'html body ');
     // free-floating elements
-    o += '.go-free{position:absolute;left:0;top:0;width:100%;height:0;z-index:60;pointer-events:none}.go-fi{position:absolute;pointer-events:auto;box-sizing:border-box;margin:0;line-height:1.25;overflow-wrap:anywhere;font-family:inherit}.go-ft{color:#fff;font-size:28px;font-weight:700}.go-fb{display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:16px;color:var(--on);background:var(--a);border-radius:999px;padding:10px 18px;cursor:pointer}.go-fm{object-fit:cover;border-radius:14px;display:block}.go-fs{background:var(--a);border-radius:16px;opacity:.9}.go-fi.go-hid{display:none}\n';
+    o += '.go-free{position:absolute;left:0;top:0;width:100%;height:0;z-index:60;pointer-events:none}.go-fi{position:absolute;pointer-events:auto;box-sizing:border-box;margin:0;line-height:1.25;overflow-wrap:anywhere;font-family:inherit}.go-ft{color:#fff;font-size:28px;font-weight:700;white-space:pre-line}.go-fb{display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:16px;color:var(--on);background:var(--a);border-radius:999px;padding:10px 18px;cursor:pointer}.go-fm{object-fit:cover;border-radius:14px;display:block}.go-fs{background:var(--a);border-radius:16px;opacity:.9}.go-fi.go-hid{display:none}\n';
     const fr = (page && d.f && d.f[page]) || [];
     const mf = (d.mf && page && d.mf[page]) || {};
     let base = '', mob = '';
@@ -3476,6 +3537,52 @@ body .card .in a:hover{text-decoration:underline!important}
 @media(max-width:680px){body .bar{left:8px!important;right:8px!important;top:8px!important}body .bar nav a{padding:7px 10px!important}}
 </style>`;
 
+// The AI site must own its public navigation across ALL routes, not only its homepage.
+function goAiActive(user) { return !!(user.aiGenerated && user.aiPage && user.aiPage.html); }
+function goAiNav(user, page='') {
+  const slug=encodeURIComponent(String(user.slug||'')), root='/site/'+slug;
+  const name=esc(user.siteName||'My website');
+  const category=String(user.category||'').toLowerCase();
+  const catalog=/car|auto|vehicle|motor|кола|коли|автомоб/i.test(category)?'Vehicles':/real.?estate|имот|property/i.test(category)?'Properties':/fashion|clothing|дрех|обув/i.test(category)?'Collection':/beauty|козмет/i.test(category)?'Products':'Explore';
+  const links=[['Home',root],[catalog,root+'/offers'],['Saved',root+'/favorites'],['Profile',root+'/profile'],['Messages',root+'/messages']];
+  const aiCss=String((user.aiPage&&user.aiPage.css)||'');
+  const right=/text-align\s*:\s*right/i.test(aiCss)?'go-ai-nav-right':'';
+  return `<header class="go-ai-public-nav ${right}"><a class="go-ai-nav-brand" href="${root}">${name}</a><nav aria-label="Main navigation">${links.map(([label,url])=>`<a class="${(page==='favorites'&&label==='Saved')||(page==='profile'&&label==='Profile')||(page==='messages'&&label==='Messages')||(page==='offers'&&label===catalog)?'current':''}" href="${url}">${label}</a>`).join('')}</nav></header>`;
+}
+function goAiInnerPagesCss(user) {
+  if(!goAiActive(user))return '';
+  const p=user.aiPage.palette||{};
+  const color=(k,f)=>/^#[0-9a-f]{6}$/i.test(String(p[k]||''))?p[k]:f;
+  const bg=color('bg','#0b1018'),panel=color('panel','#202633'),ink=color('text','#f5f7fb'),accent=color('a','#f97316');
+  return `<style id="go-ai-inner-pages">:root{--a:${accent};--bg:${bg};--panel:${panel};--text:${ink};--ink:${accent};--mute:color-mix(in srgb,${ink} 68%,transparent);--soft:${ink};--line:color-mix(in srgb,${ink} 20%,transparent);--nv2:${accent}}
+body{background:var(--bg)!important;color:var(--text)!important;font-family:Inter,system-ui,sans-serif}
+body .go-ai-public-nav{position:relative!important;z-index:75;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px clamp(18px,5vw,85px);background:color-mix(in srgb,var(--bg) 84%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(22px)}
+.go-ai-public-nav a{color:var(--text)!important;text-decoration:none!important;font-weight:650;white-space:nowrap}.go-ai-public-nav .go-ai-nav-brand{font-size:clamp(19px,2vw,26px);font-weight:850;letter-spacing:-.04em}.go-ai-public-nav nav{display:flex;gap:clamp(5px,1.5vw,22px);flex-wrap:wrap;align-items:center}.go-ai-public-nav nav a{display:inline-flex;padding:10px 12px;border:1px solid transparent;border-radius:10px;font-size:14px}.go-ai-public-nav nav a.current,.go-ai-public-nav nav a:hover{border-color:var(--line);background:var(--panel);color:var(--a)!important}
+body .wrap,body .container,body .profile-wrap{color:var(--text)}body .wrap h1,body .wrap h2,body .wrap h3,body .wrap p,body .wrap a,body .wrap .sub,body footer{color:var(--text)}body .wrap .sub,body .wrap .crumb{opacity:.75}body footer{background:var(--bg)!important;color:var(--text)!important;border-top:1px solid var(--line)!important}
+body .sp-hero,body .sp-about,body .sp-review-summary,body .sp-review-list,body .mside,body .mmain,body .msgr,body .profile-card,body .seller-hero,body .seller-card,body .panel,body .msg-layout,body .msg-list,body .msg-thread,body .p-card,body .review-card,body .info-card,body .card{background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important}body .sp-tabs{background:var(--bg)!important;border-color:var(--line)!important}body .sp-eyebrow{color:var(--a)!important}body .sp-primary{background:var(--a)!important;color:${goAiTextOn(accent)}!important}body .sp-btn{border-color:var(--line)}body .sp-section-head h2,body .sp-intro h1,body .sp-about h3{color:var(--text)!important}body input,body textarea,body select{color:var(--text);background:var(--panel);border-color:var(--line)}body input::placeholder,body textarea::placeholder{color:var(--text);opacity:.65}body .cta,body .btn-primary{background:var(--a)!important;color:${goAiTextOn(accent)}!important}
+/* AI-brand styles must win over the shared storefront stylesheet. */
+body .go-ai-public-nav{box-shadow:0 12px 36px color-mix(in srgb,var(--bg) 75%,transparent)!important}
+body .go-ai-public-nav nav a.current{color:var(--a)!important;border-bottom:2px solid var(--a)!important}
+body .sp-hero,body .sp-about,body .seller-hero,body .profile-card,body .msg-layout,body .msg-thread{box-shadow:0 18px 45px color-mix(in srgb,var(--bg) 75%,transparent)!important}
+body .wrap .btn,body .wrap button:not(.go-ai-theme-ignore),body .sp-primary{border-radius:clamp(8px,1vw,16px)}
+@media(max-width:760px){.go-ai-public-nav{padding:16px!important}.go-ai-public-nav nav{width:100%;overflow-x:auto;flex-wrap:nowrap}.go-ai-public-nav nav a{font-size:12px;padding:8px}}
+</style>`;
+}
+
+// Hosted storefront attribution is owned by the server, not the editable AI/Studio page.
+// Free and Pro always display it; Agency retains its existing white-label entitlement.
+function goHostedBranding(user) {
+  // AI storefronts show attribution in Studio preview too, so owners can verify it before publishing.
+  // The badge is server-owned and does not become part of the editable AI HTML.
+  if (!user || hasFeature(user, 'whiteLabel') || (user._studio && !goAiActive(user))) return '';
+  return `<aside id="go-hosted-branding" data-go-site-type="${goAiActive(user) ? 'ai' : 'standard'}" role="note" aria-label="Website made with GoldOffer"><span>Made with</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
+<style id="go-hosted-branding-css">
+#go-hosted-branding{position:fixed!important;left:14px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;display:flex!important;gap:5px!important;align-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;max-width:calc(100vw - 28px)!important;width:max-content!important;height:auto!important;min-height:32px!important;padding:8px 12px!important;margin:0!important;background:rgba(13,19,30,.94)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:999px!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important;font:600 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:0!important;transform:none!important;text-transform:none!important;backdrop-filter:blur(12px)!important}
+#go-hosted-branding span{color:#d2d9e4!important;font:inherit!important}#go-hosted-branding a{color:#fff!important;font:800 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;text-decoration:underline!important;text-underline-offset:2px!important;background:none!important;border:0!important;padding:0!important;margin:0!important}
+@media(max-width:600px){#go-hosted-branding{bottom:calc(86px + env(safe-area-inset-bottom))!important;left:9px!important;padding:7px 10px!important;font-size:10px!important}}
+</style>`;
+}
+
 function pageShell(user, { title, desc, body, cls, page }) {
   const t = THEMES[user.theme] || THEMES.gold;
   const f = FONTS[user.font] || FONTS.sans;
@@ -3511,7 +3618,7 @@ body #goOfferGrid{gap:22px!important}
 </style></head><body class="${cls || ''} layout-${esc(safeLayout(user.layout))}" data-page="${esc(page)}" data-slug="${esc(user.slug)}" data-seller="${esc(sellerName(user))}">
 ${user.announcementText ? `<aside class="go-public-announcement">${esc(user.announcementText)}</aside><style>.go-public-announcement{position:relative;z-index:2;margin:70px auto -60px;width:min(100% - 36px,1180px);padding:12px 20px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--a) 30%,transparent);color:inherit;text-align:center;font-size:14px}</style>` : ''}
 ${body}
-${GO_PUBLIC_LIGHT_FIX_CSS}
+${goAiActive(user) ? '' : GO_PUBLIC_LIGHT_FIX_CSS}${page !== 'home' ? goAiInnerPagesCss(user) : ''}
 ${GD.freeHtml(D, page)}
 <script type="application/json" id="go-design">${JSON.stringify(D || {}).replace(/</g, '\\u003c')}</script><script>${GO_APPLY_JS}</script>${studio ? `<script>(${goStudioClient.toString()})(${goDesignCore.toString()})</script>` : ''}
 ${studio ? '' : `<script>(function(){try{var p=location.pathname.split('/');if(p[1]==='site'&&p[2]){fetch('/api/storefront/'+encodeURIComponent(p[2])+'/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:p[3]==='offer'?'offer':'view',offerId:p[3]==='offer'?p[4]:undefined}),keepalive:true}).catch(function(){})}}catch(e){}})()</script>`}
@@ -3551,6 +3658,7 @@ ${studio ? '' : `<script>(function(){
 })();</script>`}
 <script>(function(){function parse(c){if(!c)return null;var i=c.indexOf('(');if(i<0)return null;var p=c.slice(i+1,c.indexOf(')',i)).split('/').join(',').split(' ').join(',').split(',').filter(Boolean).map(parseFloat);if(p.length<3||isNaN(p[0]))return null;return{r:p[0],g:p[1],b:p[2],a:p.length>3&&!isNaN(p[3])?p[3]:1}}function lum(c){function f(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)}function ratio(a,b){var x=lum(a),y=lum(b);if(x<y){var t=x;x=y;y=t}return(x+.05)/(y+.05)}function over(t,b){var a=t.a;return{r:t.r*a+b.r*(1-a),g:t.g*a+b.g*(1-a),b:t.b*a+b.b*(1-a),a:1}}var cache,fixed=[];function gradColors(bi){var out=[],i=0;while(true){i=bi.indexOf('rgb',i);if(i<0)break;var j=bi.indexOf(')',i);out.push(parse(bi.slice(i,j+1)));i=j+1}return out.filter(Boolean)}function bgOf(el){if(cache.has(el))return cache.get(el);var layers=[],n=el,img=false;while(n&&n.nodeType===1){var cs=getComputedStyle(n),bi=cs.backgroundImage;if(bi&&bi!=='none'){if(bi.indexOf('url(')>-1){img=true;break}var g=gradColors(bi);if(g.length){var s={r:0,g:0,b:0,a:1};g.forEach(function(c){s.r+=c.r;s.g+=c.g;s.b+=c.b;s.a=Math.min(s.a,c.a)});s.r/=g.length;s.g/=g.length;s.b/=g.length;layers.push(s);if(s.a>=.95)break}}var c=parse(cs.backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.95)break}n=n.parentElement}var res=null;if(!img){var base={r:255,g:255,b:255,a:1};for(var i=layers.length-1;i>=0;i--)base=over(layers[i],base);res=base}cache.set(el,res);return res}function run(){cache=new Map();fixed.forEach(function(e){e.style.removeProperty('color')});fixed=[];var all=document.body.querySelectorAll('*');for(var k=0;k<all.length;k++){var el=all[k],tag=el.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='svg'||tag==='path'||tag==='IMG'||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||el.closest('.go-owner-banner'))continue;var has=false;for(var c=el.firstChild;c;c=c.nextSibling){if(c.nodeType===3&&c.nodeValue.trim().length>1){has=true;break}}if(!has)continue;var cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none')continue;if(cs.webkitTextFillColor&&cs.webkitTextFillColor.indexOf('rgba(0, 0, 0, 0)')>-1)continue;var fg=parse(cs.color);if(!fg||fg.a<.25)continue;var bg=bgOf(el);if(!bg)continue;if(ratio(over(fg,bg),bg)>=3.2)continue;el.style.setProperty('color',lum(bg)>.42?'#0b1020':'#ffffff','important');fixed.push(el)}}var t,mo=new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){mo.disconnect();try{run()}catch(e){}obs()},250)});function obs(){mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}function init(){try{run()}catch(e){}obs()}if(document.readyState==='complete')setTimeout(init,100);else window.addEventListener('load',function(){setTimeout(init,150)});})();</script>
 <style>.go-owner-banner{position:fixed;z-index:80;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:11px 16px;border-radius:13px;background:rgba(15,21,32,.96);border:1px solid rgba(255,255,255,.15);color:#ecf0f7;box-shadow:0 16px 40px #0008;font:600 13px system-ui}.go-owner-banner a{color:var(--a);text-decoration:none}body.go-site-owner,body.go-site-owner.mpage{overflow-y:auto!important;height:auto!important}.go-owner-landing{padding-bottom:96px!important;max-width:1180px!important;min-height:50vh;margin:115px auto 45px;padding:32px 24px;text-align:center}.go-owner-landing h1{font-size:clamp(30px,5vw,52px)}.go-owner-landing p{color:var(--soft);margin:18px 0 25px}.go-owner-landing iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:18px;background:#080c13}.go-owner-landing{max-width:1200px;text-align:left}.go-owner-landing a{display:inline-block;border-radius:12px;padding:13px 22px;background:var(--a);color:var(--on);font-weight:700;text-decoration:none}@media(max-width:650px){.go-owner-banner{font-size:11px;gap:8px;padding:10px}}</style>
+${goHostedBranding(user)}
 </body></html>`;
 }
 
@@ -3721,10 +3829,9 @@ function renderSite(user, offers, sent) {
 </section>
 
 <main class="wrap top" id="offers">
-  <div class="sec-head"><h2>Offers</h2><span>${offers.length} available · <a href="/site/${esc(user.slug)}/profile#reviews" style="color:inherit;text-decoration:underline">Seller reviews</a>${user.brochure?.enabled ? ' · <a href="/site/' + esc(user.slug) + '/brochure" style="display:inline-flex;padding:8px 12px;border:1px solid #b7d1e7;border-radius:10px;background:#eaf4ff;color:#123a68;font-weight:800;text-decoration:none">View brochure →</a>' : ''}</span></div>
-  <div class="go-shop-search"><input id="goOfferSearch" type="search" autocomplete="off" aria-label="Search offers" placeholder="Search offers by name or description..."><span id="goFound">${offers.length} offers</span></div>
+  <div class="sec-head"><h2>Offers</h2><span>${offers.length} available</span></div>
   ${sent ? `<div class="ok">Thank you. Your request was sent and the business will contact you.${sentTrack(user)}</div>` : ''}
-  <div class="grid" id="goOfferGrid">${cards}</div><p id="goNoResults" style="display:none;padding:28px 0;color:#707781">No matching offers.</p>
+  <a class="go-browse-cta" href="/site/${esc(user.slug)}/offers" style="display:inline-flex;align-items:center;gap:10px;padding:16px 28px;border-radius:14px;background:#111;color:#fff;font-weight:700;text-decoration:none">Browse offers &rarr;</a>
 </main>
 
 <section class="wrap" style="padding-top:42px"><a href="/site/${esc(user.slug)}/profile" style="display:flex;gap:15px;align-items:center;border:1px solid #364151;border-radius:18px;background:#161c25;padding:18px 20px;text-decoration:none"><span class="seller-pill" style="display:grid;place-items:center;width:52px;height:52px;color:inherit;font-size:18px;font-weight:800">${esc(initials(sellerName(user)))}</span><span style="flex:1;min-width:0"><b style="display:block;color:#fff">Meet ${esc(sellerName(user))}</b><small style="color:#b1bdcc">Seller profile · Offers · Reviews</small></span><strong style="color:#ffcb31">View profile →</strong></a></section>
@@ -3817,7 +3924,7 @@ function renderOfferPage(user, offer, others, sent) {
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', name: offer.title, description: String(offer.description || offer.title), image: g, offers: { '@type': 'Offer', price: Number(offer.price || 0).toFixed(2), priceCurrency: 'EUR', availability: soldOut ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock', seller: { '@type': 'Organization', name: user.siteName } } }).replace(/</g, '\\u003c');
   const body = `<script type="application/ld+json">${ld}</script><div class="prog" id="prog"></div>${siteBar(user, 'offer')}
 <main class="wrap">
-<a class="crumb" href="/site/${esc(user.slug)}#offers">&larr; Back to all offers</a>
+<a class="crumb" href="/site/${esc(user.slug)}/offers">&larr; Back to all offers</a>
 <div class="detail">
   <div class="gal">${main}</div>
   <div class="info">
@@ -3865,11 +3972,11 @@ ${more}
 function renderFavoritesPage(user) {
   const body = `<div class="prog" id="prog"></div>${siteBar(user, 'fav')}
 <main class="wrap">
-<a class="crumb" href="/site/${esc(user.slug)}#offers">&larr; Back to all offers</a>
+<a class="crumb" href="/site/${esc(user.slug)}/offers">&larr; Back to all offers</a>
 <h2>Your favorites</h2><p class="sub">Offers you saved with the heart. They are kept in this browser only, so no account is needed.</p>
 <div class="grid" id="favList"><p class="none">Loading...</p></div>
 </main>
-<footer><b>${esc(user.siteName)}</b>${[user.category, user.city].filter(Boolean).map(esc).join(' &middot; ')}${hasFeature(user, 'whiteLabel') ? '' : '<div style="margin-top:18px">Built with GoldOffer Studio</div>'}</footer>`;
+<footer><b>${esc(user.siteName)}</b>${[user.category, user.city].filter(Boolean).map(esc).join(' &middot; ')}${builtWith(user, ' target="_blank" rel="noopener noreferrer"')}</footer>`;
   return pageShell(user, { title: `Favorites - ${user.siteName}`, desc: `Offers you saved at ${user.siteName}`, body, page: 'favorites' });
 }
 
@@ -3879,10 +3986,11 @@ const PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9
 const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 const SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
 function siteBar(user, kind) {
+  if(goAiActive(user))return goAiNav(user,kind==='fav'?'favorites':kind==='msg'?'messages':kind);
   const s = esc(user.slug);
   const first = kind === 'home'
-    ? '<a class="hide-m" href="#offers">Offers</a><a class="hide-m" href="#about">About</a>'
-    : `<a class="hide-m" href="/site/${s}#offers">All offers</a>`;
+    ? `<a class="hide-m" href="/site/${s}/offers">Offers</a><a class="hide-m" href="#about">About</a>`
+    : `<a class="hide-m" href="/site/${s}/offers">All offers</a>`;
   return `<header class="bar"><b>${esc(user.siteName)}</b><nav>${first}${(user.brochure && user.brochure.enabled) ? '<a class="hide-m" href="/site/' + s + '/brochure">Brochure</a>' : ''}<a class="hide-m" href="/site/${s}/profile">Seller profile</a><a class="navi" href="/site/${s}/favorites" aria-label="Saved offers">${HEART_PATH}<span class="lab">Saved</span><span class="nbadge" id="favCount"></span></a><a class="navi" href="/site/${s}/messages" aria-label="Messages">${MSG_SVG}<span class="lab">Messages</span><span class="nbadge" id="msgBadge"></span></a></nav></header>`;
 }
 
@@ -4324,6 +4432,7 @@ const SITE_CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data: https:",
+  "media-src 'self' https:",
   "frame-src 'self' https://www.google.com",
   "form-action 'self'",
   "base-uri 'self'"
@@ -4413,6 +4522,152 @@ app.get('/site/:slug', async (req, res) => {
   } catch (err) {
     res.status(500).send('Server error');
   }
+});
+
+
+// Category-aware storefront facets. Facts come only from an offer's saved specifications
+// or a recognizable value in its title/description; unknown values are never invented.
+const GO_FACET_SECTORS = {
+  automotive: [ ['brand','Brand'],['body','Body type'],['fuel','Fuel'],['transmission','Transmission'],['year','Model year'],['power','Power (hp)'],['mileage','Mileage (km)'],['color','Color'],['condition','Condition'] ],
+  motorcycles: [ ['brand','Brand'],['body','Type'],['fuel','Fuel'],['year','Model year'],['power','Power (hp)'],['mileage','Mileage (km)'] ],
+  fashion: [ ['brand','Brand'],['size','Size'],['color','Color'],['material','Material'] ],
+  realestate: [ ['location','Location'],['type','Property type'],['rooms','Rooms'],['area','Area (m²)'] ],
+  electronics: [ ['brand','Brand'],['storage','Storage'],['color','Color'],['condition','Condition'] ],
+  beauty: [ ['brand','Brand'],['type','Product type'],['size','Size'],['color','Color'] ],
+  food: [ ['type','Type'],['size','Size'],['diet','Dietary'] ],
+  general: [ ['brand','Brand'],['size','Size'],['color','Color'],['condition','Condition'] ]
+};
+function goCatalogSector(user, offers) {
+  // AI-generated sites can retain a stale account category (e.g. Barber for a car shop).
+  // Prioritize actual offer descriptions and the AI-generated website brief.
+  const offerText=offers.map(o=>[o.title,o.description,o.longDescription].join(' ')).join(' ').toLowerCase().slice(0,5000);
+  const siteText=[user.siteName,user.sellerBio,user.aiPage&&String(user.aiPage.html||'').replace(/<[^>]*>/g,' ').slice(0,1800)].join(' ').toLowerCase();
+  const all=offerText+' '+siteText;
+  const has=re=>re.test(all);
+  if(has(/\b(car|cars|automotive|vehicle|vehicles|sedan|suv|bmw|mercedes|audi|porsche|tesla|volkswagen|car dealership|autodealer)\b|автомобил|коли|автокъща|кола/))return 'automotive';
+  if(has(/\b(motorcycle|motorbike|bikes|scooter)\b|мотоциклет|мотори/))return 'motorcycles';
+  if(has(/\b(apartment|property|properties|real estate|villa|house for sale)\b|недвижим|апартамент|имот/))return 'realestate';
+  if(has(/\b(clothing|fashion|dress|shirt|sneaker|hoodie|jacket|apparel)\b|дрех|обув|рокл/))return 'fashion';
+  if(has(/\b(phone|laptop|computer|smartphone|tablet|electronics|gaming pc)\b|телефон|лаптоп|компютър|електроник/))return 'electronics';
+  if(has(/\b(cosmetics|skincare|perfume|makeup|beauty)\b|козметик|парфюм/))return 'beauty';
+  if(has(/\b(bakery|restaurant|pizza|cake|food|coffee)\b|храна|сладкарниц|пекарн/))return 'food';
+  return 'general';
+}
+function goOfferFacets(offer, sector) {
+  const raw=[offer.title,offer.description,offer.longDescription].filter(Boolean).join(' ');
+  const val=String(raw), low=val.toLowerCase(), saved=(offer.specifications&&typeof offer.specifications==='object'&&!Array.isArray(offer.specifications))?offer.specifications:{};
+  const a={};
+  const allowed=new Set((GO_FACET_SECTORS[sector]||GO_FACET_SECTORS.general).map(([k])=>k));
+  for(const k of allowed){const v=saved[k];if(typeof v==='string'&&v.trim())a[k]=v.trim().slice(0,70);else if(typeof v==='number'&&Number.isFinite(v)&&v>=0)a[k]=String(v);}
+  const pick=(k,re,transform=m=>m[1])=>{if(!a[k]){const m=val.match(re);if(m)a[k]=String(transform(m)).slice(0,70)}};
+  if(allowed.has('brand')){
+    if(sector==='automotive'||sector==='motorcycles'||sector==='electronics')pick('brand',/\b(mercedes(?:-benz)?|bmw|audi|porsche|tesla|volkswagen|vw|toyota|ford|honda|renault|peugeot|opel|skoda|volvo|hyundai|kia|nissan|mazda|lexus|ferrari|lamborghini|bentley|rolls.royce|ducati|yamaha|kawasaki|suzuki|apple|samsung|lenovo|asus|dell|hp|sony)\b/i,m=>m[1]);
+  }
+  if(sector==='automotive'||sector==='motorcycles'){
+    pick('fuel',/\b(diesel|petrol|gasoline|electric|hybrid|lpg|cng)\b|\b(дизел|бензин|електрическ\w*|хибрид\w*)\b/i,m=>m[1]||m[2]);
+    if(allowed.has('transmission'))pick('transmission',/\b(automatic|manual|автоматик|ръчн\w*)\b/i);
+    pick('power',/(\d{2,4})\s*(?:hp|bhp|horsepower|к\.?\s*с\.?|конски\s+сили)\b/i);
+    pick('mileage',/(\d[\d\s,.]{0,9})\s*(?:km|км)\b/i,m=>m[1].replace(/\D/g,''));
+    pick('year',/\b(19[8-9]\d|20[0-3]\d)\b/);
+    if(allowed.has('body'))pick('body',/\b(SUV|sedan|coupe|hatchback|wagon|convertible|pickup|van|roadster|touring|sportbike|cruiser|scooter)\b|\b(седан|джип|купе|комби|кабриолет)\b/i,m=>m[1]||m[2]);
+  }
+  if(sector==='fashion'||sector==='beauty'||sector==='food'||sector==='general'){
+    pick('size',/\b(XXXL|XXL|XL|XS|S|M|L|\d{2,3}\s*(?:ml|g|kg|l))\b/i,m=>m[1].toUpperCase());
+    pick('color',/\b(black|white|red|blue|green|pink|purple|brown|beige|grey|gray|gold|silver|черен|бял|червен|син|зелен|розов|лилав|кафяв|бежов|сив)\b/i);
+  }
+  if(sector==='realestate'){
+    pick('rooms',/(\d{1,2})\s*(?:rooms?|bedrooms?|стаи|стайни|спални)/i);
+    pick('area',/(\d{2,5})\s*(?:m2|m²|кв\.?\s*м)/i);
+  }
+  if(sector==='electronics')pick('storage',/(\d{2,4})\s*(GB|TB)\b/i,m=>m[1]+' '+m[2].toUpperCase());
+  if(!a.condition){if(/\b(new|brand new|ново|нов)\b/i.test(low))a.condition='New';else if(/\b(used|pre.?owned|употребяван|втора употреба)\b/i.test(low))a.condition='Used';}
+  return a;
+}
+function goCatalogFacetConfig(sector, offers){
+  const rows=offers.map(o=>goOfferFacets(o,sector));
+  // Show only filters with at least one real value. Every site always gets min/max price.
+  const defs=GO_FACET_SECTORS[sector]||GO_FACET_SECTORS.general;
+  return {rows,fields:defs.map(([key,label])=>({key,label,values:[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,100)}))};
+}
+
+function renderOffersShop(user, offers) {
+  const slug = esc(user.slug), seller = esc(sellerName(user)), brand = esc(user.siteName || '');
+  const cat = esc(user.categoryLabel || user.category || 'General');
+  const stockMap = user._stockMap || {};
+  const sector = goCatalogSector(user, offers);
+  const facetConfig = goCatalogFacetConfig(sector, offers);
+  const cards = offers.map((o, index) => {
+    const g = galleryOf(o), id = String(o._id);
+    const tracked = Object.prototype.hasOwnProperty.call(stockMap, id);
+    const qty = tracked ? Number(stockMap[id]) : null;
+    const sale = o.salePrice > 0 ? o.salePrice : 0;
+    const price = sale || o.price;
+    const out = qty === 0;
+    const facets = facetConfig.rows[index] || {};
+    return `<a class="pc" href="/site/${slug}/offer/${id}" data-t="${esc(String(o.title || '').toLowerCase())} ${esc(String(o.description || '').toLowerCase())}" data-p="${Number(price) || 0}" data-n="${esc(String(o.title || '').toLowerCase())}" data-out="${out ? 1 : 0}" data-spec="${esc(JSON.stringify(facets))}">
+  <div class="pi">${g.length ? `<img src="${esc(g[0])}" alt="${esc(o.title)}" loading="lazy">` : (goAiEditorialImage([o.title,user.category,user.siteName].join(' '),offers.findIndex(x=>String(x._id)===id)) ? `<img src="${esc(goAiEditorialImage([o.title,user.category,user.siteName].join(' '),offers.findIndex(x=>String(x._id)===id)))}" alt="" loading="lazy">` : '<div class="go-product-empty" aria-label="Product photo not uploaded"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="19" r="3" fill="currentColor"/><path d="M10 34l10-10 7 7 5-5 7 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>')}<span class="st ${out ? 'o' : ''}">${out ? 'Out of stock' : 'In stock'}</span><button type="button" class="hb" data-id="${id}" aria-label="Save" aria-pressed="false">&#9825;</button></div>
+  <div class="pb"><h3>${esc(o.title)}</h3><div class="pr"><b>${eur(price)}</b>${sale && o.price > sale ? `<s>${eur(o.price)}</s>` : ''}</div>
+  <dl><div><dt>Category</dt><dd>${cat}</dd></div><div><dt>Brand</dt><dd>${brand}</dd></div></dl>
+  <div class="pf"><span class="av">${user.logoUrl ? `<img src="${esc(user.logoUrl)}" alt="">` : esc(initials(sellerName(user)))}</span><span class="sn">${seller}</span><span class="qty">Qty: <b>${qty == null ? '&infin;' : qty}</b></span></div></div>
+</a>`;
+  }).join('');
+  const css = `*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f3f4f6;color:#111827;display:flex;min-height:100vh}
+.sb{width:240px;background:#fff;border-right:1px solid #e5e7eb;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.sb .lg{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;padding:4px 10px 18px}.sb .lg i{width:30px;height:30px;border-radius:9px;background:#111827;color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px}
+.sb small{font-size:11px;color:#9ca3af;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px 4px}
+.sb a{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;color:#4b5563;text-decoration:none;font-size:14px;font-weight:600}.sb a:hover{background:#f3f4f6}.sb a.on{background:#111827;color:#fff}
+.mn{flex:1;min-width:0;padding:22px 28px}.tp{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:20px}.tp h1{font-size:24px;margin:0 auto 0 0}
+.sr{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:0 14px;height:44px;min-width:260px}.sr input{border:0;outline:0;flex:1;font:inherit;background:transparent}
+.fl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.go-price-range{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.go-price-range label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.go-price-range input{width:105px;height:40px;border:1px solid #e5e7eb;background:#fff;color:#111827;border-radius:12px;padding:0 10px;font:inherit;font-size:14px}.go-filter{max-width:190px}.go-filter:disabled{opacity:.5;cursor:not-allowed}.go-filter:focus-visible,.go-price-range input:focus-visible{outline:2px solid #4c80ed;outline-offset:2px}.fl select,.fl button{height:40px;border:1px solid #e5e7eb;background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}.fl button.on{background:#111827;color:#fff;border-color:#111827}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}.gr.list{grid-template-columns:1fr}
+.pc{background:#fff;border-radius:20px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:12px;border:1px solid #eef0f3;transition:.15s}.pc:hover{box-shadow:0 10px 30px #11182714;transform:translateY(-2px)}
+.gr.list .pc{flex-direction:row;align-items:center}.gr.list .pi{width:160px;flex:none}
+.pi{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#f3f4f6}.pi img{width:100%;height:100%;object-fit:cover;display:block;color:transparent;font-size:0}.pi .go-product-empty{position:absolute;inset:0;display:grid;place-items:center;color:#9ba8b8;background:linear-gradient(145deg,#edf0f5,#e1e5ed)}.pi .go-product-empty svg{width:44px;height:44px;opacity:.6}.pi:has(img:not([src])) img{display:none}
+.st{position:absolute;left:10px;top:10px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}.st.o{background:#fee2e2;color:#991b1b}
+.hb{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;font-size:18px;cursor:pointer;box-shadow:0 2px 8px #0002}.hb.on{color:#e11d48}
+.pi.go-image-error::before{content:"";position:absolute;inset:0;background:linear-gradient(140deg,#e5e9f0,#d8dfea);z-index:0}.pi.go-image-error::after{content:"Photo unavailable";position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;color:#68798c;font-size:12px;font-weight:600;z-index:1}.pi .st,.pi .hb{z-index:3}.pi .st{max-width:calc(100% - 62px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{flex:1;padding:0 4px 4px}.pb h3{margin:0 0 6px;font-size:16px}.pr{display:flex;gap:8px;align-items:baseline}.pr b{font-size:19px}.pr s{color:#9ca3af;font-size:13px}
+dl{margin:10px 0;display:grid;gap:4px;font-size:13px}dl div{display:flex;justify-content:space-between}dt{color:#9ca3af}dd{margin:0;font-weight:600}
+.pf{display:flex;align-items:center;gap:8px;border-top:1px solid #f1f2f4;padding-top:10px;font-size:13px}.av{width:26px;height:26px;border-radius:50%;background:#111827;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}.sn{color:#4b5563;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.qty{color:#6b7280}
+.no{display:none;padding:40px;text-align:center;color:#6b7280}
+@media(max-width:820px){body{flex-direction:column}.sb{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:12px;border-right:0;border-bottom:1px solid #e5e7eb}.sb .lg,.sb small{display:none}.sb a{white-space:nowrap}.mn{padding:16px}.sr{min-width:0;flex:1 1 100%}}`;
+  // The AI homepage has its own palette; the catalog must visually belong to the SAME website.
+  const ap=(user.aiGenerated && user.aiPage && user.aiPage.palette) || null;
+  const safeColor=(v,f)=>/^#[\da-f]{6}$/i.test(String(v||''))?String(v):f;
+  const aiCatalogCss=ap ? `
+:root{--shop-bg:${safeColor(ap.bg,'#0a0c11')};--shop-panel:${safeColor(ap.panel,'#191e28')};--shop-ink:${safeColor(ap.text,'#f4f6fa')};--shop-accent:${safeColor(ap.a,'#ff6a22')}}
+body{background:var(--shop-bg);color:var(--shop-ink)}.sb{background:var(--shop-panel);border-color:#ffffff18}.sb a{color:var(--shop-ink);opacity:.85}.sb a:hover,.sb a.on{background:var(--shop-accent);color:#101014;opacity:1}.sb small{color:var(--shop-ink);opacity:.5}
+.sb .lg i{background:var(--shop-accent);color:#101014}.sr,.fl select,.fl button{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff29}.sr input{color:var(--shop-ink)}.sr input::placeholder{color:var(--shop-ink);opacity:.6}.go-price-range input{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff29}.fl button.on{background:var(--shop-accent);color:#111;border-color:var(--shop-accent)}
+.pc{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff24;border-radius:17px;padding:10px;gap:15px}.pc:hover{box-shadow:0 20px 54px #0008;border-color:var(--shop-accent)}.pi{aspect-ratio:16/10;background:#11141c;border-radius:12px}.pi img{object-fit:cover}.pb{padding:4px 5px 8px}.pb h3{color:var(--shop-ink);font-size:17px;line-height:1.3;overflow-wrap:anywhere}.pr b{color:var(--shop-accent)}.pr s,.qty,.sn,dt{color:var(--shop-ink);opacity:.65}.pf{border-color:#ffffff20}.av{background:var(--shop-accent);color:#111}.no{color:var(--shop-ink)}
+.st{left:12px;top:12px;z-index:4}.hb{z-index:4}.pi .ph-art{height:100%;overflow:hidden}.pi .ph-art strong{font-size:clamp(12px,2vw,18px);max-width:70%;overflow-wrap:anywhere}
+@media(max-width:820px){.sb{background:var(--shop-panel);border-color:#ffffff29}}` : '';
+  const aiShopNavCss=goAiActive(user)?`<style id="go-ai-shop-nav-styles">body{display:flex;flex-direction:column!important}.sb{display:none!important}.mn{width:min(100%,1580px);margin:0 auto;padding:30px clamp(16px,4vw,64px)}.go-ai-public-nav{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:17px clamp(16px,4vw,64px);background:var(--shop-panel);border-bottom:1px solid #ffffff29}.go-ai-public-nav .go-ai-nav-brand{font-size:clamp(20px,2vw,28px);font-weight:850;text-decoration:none;color:var(--shop-ink)}.go-ai-public-nav nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.go-ai-public-nav nav a{font-weight:650;padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--shop-ink)}.go-ai-public-nav nav a:hover,.go-ai-public-nav nav a.current{background:var(--shop-accent);color:#111}.tp h1{font-size:clamp(25px,3vw,42px)}.pc{overflow:hidden}.pc .pi{aspect-ratio:16/10}.pc .pb{min-width:0}@media(max-width:680px){.go-ai-public-nav nav{width:100%;overflow-x:auto;flex-wrap:nowrap}.go-ai-public-nav nav a{white-space:nowrap;font-size:12px}.mn{padding:20px 14px}} </style>`:'';
+  const js = `(function(){var q=document.getElementById('q'),g=document.getElementById('gr'),cs=[].slice.call(g.children),no=document.getElementById('no'),so=document.getElementById('so'),ao=document.getElementById('ao'),min=document.getElementById('priceMin'),max=document.getElementById('priceMax'),facets=[].slice.call(document.querySelectorAll('.go-filter')),K='fav:${String(user.slug).replace(/[^\w-]/g, '')}';
+function ld(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}}function sv(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}
+function run(){var t=q.value.trim().toLowerCase(),n=0;var arr=cs.slice();var m=so.value;if(m==='pa')arr.sort(function(a,b){return a.dataset.p-b.dataset.p});if(m==='pd')arr.sort(function(a,b){return b.dataset.p-a.dataset.p});if(m==='n')arr.sort(function(a,b){return a.dataset.n<b.dataset.n?-1:1});arr.forEach(function(c){var price=Number(c.dataset.p),lo=min.value.trim()===''?null:Number(min.value),hi=max.value.trim()===''?null:Number(max.value),spec={};try{spec=JSON.parse(c.dataset.spec||'{}')}catch(e){}var matchFacets=facets.every(function(sel){return !sel.value||String(spec[sel.dataset.key]||'').toLowerCase()===sel.value.toLowerCase()});var ok=(!t||c.dataset.t.indexOf(t)>-1)&&(!ao.classList.contains('on')||c.dataset.out==='0')&&(lo===null||price>=lo)&&(hi===null||price<=hi)&&matchFacets;c.style.display=ok?'':'none';if(ok)n++;g.appendChild(c)});no.style.display=n?'none':'block';document.getElementById('cnt').textContent=n+' products'}
+q.oninput=run;so.onchange=run;min.oninput=run;max.oninput=run;facets.forEach(function(f){f.onchange=run});ao.onclick=function(){ao.classList.toggle('on');run()};
+document.getElementById('gv').onclick=function(){g.classList.remove('list')};document.getElementById('lv').onclick=function(){g.classList.add('list')};
+var f=ld();[].forEach.call(document.querySelectorAll('.pi img'),function(im){im.addEventListener('error',function(){im.style.display='none';im.parentNode.classList.add('go-image-error')});if(im.complete&&!im.naturalWidth){im.style.display='none';im.parentNode.classList.add('go-image-error')}});[].forEach.call(document.querySelectorAll('.hb'),function(b){if(f.indexOf(b.dataset.id)>-1){b.classList.add('on');b.innerHTML='&#9829;'}b.onclick=function(e){e.preventDefault();e.stopPropagation();var a=ld(),i=a.indexOf(b.dataset.id);if(i>-1){a.splice(i,1);b.classList.remove('on');b.innerHTML='&#9825;'}else{a.push(b.dataset.id);b.classList.add('on');b.innerHTML='&#9829;'}sv(a)}});run()})();`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offers — ${brand}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><style>${css}
+${aiCatalogCss}</style>${aiShopNavCss}</head><body>
+${goAiActive(user)?goAiNav(user,'offers'): ''}
+<aside class="sb"><div class="lg"><i>${esc(initials(user.siteName))}</i>${brand}</div><small>Menu</small>
+<a class="on" href="/site/${slug}/offers">&#9638; Products</a><a href="/site/${slug}">&#8962; Home</a><a href="/site/${slug}/favorites">&#9825; Saved</a><a href="/site/${slug}/messages">&#9993; Messages</a><a href="/site/${slug}/profile">&#9786; Seller profile</a>${user.brochure && user.brochure.enabled ? `<a href="/site/${slug}/brochure">&#9776; Brochure</a>` : ''}</aside>
+<div class="mn"><div class="tp"><h1>Products <span id="cnt" style="font-size:14px;color:#9ca3af;font-weight:600"></span></h1><label class="sr">&#128269;<input id="q" type="search" placeholder="Search products" autocomplete="off"></label></div>
+<div class="fl"><div class="go-price-range" role="group" aria-label="Price range in euro"><label>Min € <input type="number" id="priceMin" min="0" step="0.01" inputmode="decimal" placeholder="Min price" aria-label="Minimum price in euros"></label><label>Max € <input type="number" id="priceMax" min="0" step="0.01" inputmode="decimal" placeholder="Max price" aria-label="Maximum price in euros"></label></div>${facetConfig.fields.map(f=>`<select class="go-filter" data-key="${f.key}" aria-label="Filter by ${esc(f.label)}" ${f.values.length ? '' : 'disabled title="Add this specification to an offer to enable filtering"'}><option value="">${esc(f.label)}: All</option>${f.values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`).join('')}<select id="so" aria-label="Sort"><option value="">Newest</option><option value="pa">Price: low to high</option><option value="pd">Price: high to low</option><option value="n">Name A–Z</option></select><button id="ao" type="button">In stock only</button><button id="gv" type="button">&#9638; Grid</button><button id="lv" type="button">&#9776; List</button></div>
+<div class="gr" id="gr">${cards}</div><p class="no" id="no">${offers.length ? 'No matching products.' : 'No offers yet. Please check back soon.'}</p></div>${goHostedBranding(user)}<script>${js}</script></body></html>`;
+}
+
+app.get('/site/:slug/offers', async (req, res) => {
+  try {
+    const user = await User.findOne({ slug: req.params.slug });
+    if (!prepSite(req, user)) return res.status(404).send('Site not found.');
+    const offers = await Offer.find({ userId: user._id }).sort({ createdAt: -1 });
+    const inv = await ShopSetting.findOne({ sellerId: user._id }).select('stock').lean();
+    user._stockMap = inv?.stock ? Object.fromEntries(Object.entries(inv.stock)) : {};
+    res.setHeader('Content-Security-Policy', SITE_CSP); res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.send(renderOffersShop(user, offers));
+  } catch (err) { res.status(500).send('Server error'); }
 });
 
 app.get('/site/:slug/profile', async(req,res)=>{
@@ -4664,7 +4919,7 @@ function aiCleanHtml(h) {
 function aiBaseCss(user) {
   const p = (user.aiPage && user.aiPage.palette) || {};
   const col = (v, d) => (/^#[0-9a-f]{3,8}$/i.test(String(v || '')) ? v : d);
-  const a = col(p.a, '#ffb703'), b = col(p.b, a), bg = col(p.bg, '#0b0f17'), panel = col(p.panel, '#151b27'), text = col(p.text, '#f3f4f6');
+  const a = col(p.a, '#e85729'), b = col(p.b, a), bg = col(p.bg, '#10151b'), panel = col(p.panel, '#1c2831'), text = col(p.text, '#f3f4f6');
   return `:root{--a:${a};--b:${b};--bg:${bg};--panel:${panel};--text:${text};--on:#111;--line:rgba(127,127,127,.25);--mute:#9aa3b2;--soft:#cbd2dc;--ink:${a}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
 img{max-width:100%;height:auto}a{color:inherit}
@@ -4674,7 +4929,7 @@ img{max-width:100%;height:auto}a{color:inherit}
 .ai-float{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80}.ai-float a{display:inline-block;padding:11px 18px;border-radius:999px;background:var(--a);color:var(--on);font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0005}
 .go-public-announcement{margin:12px auto!important;max-width:1100px}`;
 }
-const AI_STORE_CSS = `<style id="go-ai-accessible-cards">body .ai-offer{background:#fff!important;color:#182b47!important;border:1px solid #d7e2f1!important}body .ai-offer-body,body .ai-offer-title{color:#182b47!important;-webkit-text-fill-color:#182b47!important}body .ai-offer-desc{color:#435b79!important;-webkit-text-fill-color:#435b79!important;opacity:1!important}body .ai-offer-price{color:#1f56ac!important;-webkit-text-fill-color:#1f56ac!important}body .ai-offer .go-ai-stock{position:absolute!important;top:12px!important;left:12px!important;right:auto!important;bottom:auto!important;color:#075d35!important;background:#e6f8ee!important;-webkit-text-fill-color:#075d35!important}body .go-ai-stock.is-out{background:#b91c39!important;color:#fff!important;-webkit-text-fill-color:#fff!important}body #goAISearch{color:#172d4b!important;background:#fff!important}</style>`;
+const AI_STORE_CSS = `<style id="go-ai-theme-cards">.go-ai-recovered-photo{display:block;width:100%;height:100%;min-height:300px;max-height:650px;object-fit:cover;border-radius:inherit}.ai-original{overflow-wrap:anywhere}.ai-original h1{font-size:clamp(2.35rem,6.8vw,6.5rem);max-width:100%;overflow-wrap:normal;word-break:normal}.ai-original img{object-fit:cover}.ai-original section{min-width:0}.ai-original a{cursor:pointer}@media(max-width:760px){.ai-original{overflow-x:clip}.ai-original h1{font-size:clamp(2.3rem,11vw,4.4rem)}.go-ai-recovered-photo{min-height:210px}}.ai-offers{gap:clamp(12px,2vw,24px)}body .ai-offer{background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 19%,transparent);border-radius:var(--go-card-radius,18px)}body .ai-offer-body,body .ai-offer-title,body .ai-offer-desc{color:var(--text);-webkit-text-fill-color:var(--text)}body .ai-offer-desc{opacity:.82}body .ai-offer-price{color:var(--a);-webkit-text-fill-color:var(--a)}body .ai-offer .go-ai-stock{top:12px;left:12px;right:auto;bottom:auto}body .go-ai-stock.is-out{background:#b91c39;color:#fff}body #goAISearch{color:var(--text);background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 28%,transparent)!important}</style>`;
 const AI_READABILITY_SCRIPT = "<script id=\"go-ai-accessible-contrast\">(function(){\nfunction rgb(c){var m=String(c).match(/^rgba?\\(\\s*(\\d+)[ ,]+(\\d+)[ ,]+(\\d+)(?:[ ,/]+([\\d.]+))?/i);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null}\nfunction lum(c){var a=c.slice(0,3).map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}\nfunction ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}\nfunction effectiveBackground(el){var chain=[],p=el;while(p&&p.nodeType===1){chain.unshift(p);p=p.parentElement}var out=[255,255,255];for(var j=0;j<chain.length;j++){var st=getComputedStyle(chain[j]);if(st.backgroundImage&&st.backgroundImage!=='none')return null;var v=rgb(st.backgroundColor);if(v&&v[3]>0){var a=v[3];out=[v[0]*a+out[0]*(1-a),v[1]*a+out[1]*(1-a),v[2]*a+out[2]*(1-a)]}}return out}\nfunction fix(){document.querySelectorAll('main h1,main h2,main h3,main h4,main p,main span,main small,main li,main a,main label,main strong,section h1,section h2,section h3,section p,section a,header a,nav a,.ai-offer-title,.ai-offer-desc,.ai-offer-price').forEach(function(el){if(el.closest('.go-ai-stock,.ai-float,.go-owner-banner,button,[role=button]'))return;var cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||parseFloat(cs.opacity)<.65)return;var bg=effectiveBackground(el);if(!bg)return;var fg=rgb(cs.color);if(!fg)return;var thresh=parseFloat(cs.fontSize)>=24?3:4.5;if(ratio(fg,bg)>=thresh)return;var dark=[20,33,54],light=[255,255,255],best=ratio(dark,bg)>=ratio(light,bg)?dark:light;el.style.setProperty('color','rgb('+best.join(',')+')','important');el.style.setProperty('-webkit-text-fill-color','rgb('+best.join(',')+')','important');if(el.tagName==='A')el.style.textDecorationThickness='2px'})}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();window.addEventListener('load',fix,{once:true});\n})();</script>";
 function renderAiSite(user, offers, sent) {
   const slug = esc(user.slug);
@@ -4693,12 +4948,22 @@ function renderAiSite(user, offers, sent) {
   if (user.instagram) cl.push(`<a href="${esc(user.instagram)}" target="_blank" rel="noopener">Instagram</a>`);
   if (user.facebook) cl.push(`<a href="${esc(user.facebook)}" target="_blank" rel="noopener">Facebook</a>`);
   const contactHtml = `<div class="ai-contact">${cl.join('') || `<span>${esc(user.siteName)}</span>`}</div>`;
-  let html = aiCleanHtml(user.aiPage.html);
+  let html = aiCleanHtml(user.aiPage.html).replace(/https:\/\/goldoffer\.onrender\.com/gi, PUBLIC_BASE);
+  // Older AI pages may have been saved with an empty decorative hero; repair it at render time.
+  const editorial = goAiEditorialImage([user.category,user.siteName,user.sellerBio].join(' '));
+  if(editorial && !/<(?:img|video)\b/i.test(html)) {
+    const photo = `<img class="go-ai-recovered-photo" src="${esc(editorial)}" alt="Automotive editorial photography" loading="eager">`;
+    if(/<div class="go-r-abstract"[^>]*><\/div>/.test(html)) html=html.replace(/<div class="go-r-abstract"[^>]*><\/div>/,photo);
+    else if(/<div class="go-r-media"[^>]*><\/div>/.test(html)) html=html.replace(/<div class="go-r-media"[^>]*><\/div>/,`<div class="go-r-media">${photo}</div>`);
+  }
   const hadOffers = html.includes('{{OFFERS}}');
-  html = html.replace(/\{\{OFFERS\}\}/g, offersHtml).replace(/\{\{FAQ\}\}/g, faqHtml).replace(/\{\{CONTACT\}\}/g, contactHtml);
-  if (!hadOffers) html += `<section id="offers" style="padding:40px 18px;max-width:1100px;margin:auto">${offersHtml}</section>`;
+  const offersCta = `${offersHtml}<div style="padding:24px 18px;text-align:center"><a class="goa-btn" href="/site/${slug}/offers" style="display:inline-flex;gap:8px;padding:16px 30px;border-radius:14px;background:var(--a);color:var(--text);font-weight:700;text-decoration:none">Browse all offers &rarr;</a></div>`;
+  html = html.replace(/href="#offers"/g, `href="/site/${slug}/offers"`).replace(/href="#favorites"/g, `href="/site/${slug}/favorites"`).replace(/href="#profile"/g, `href="/site/${slug}/profile"`).replace(/href="#messages"/g, `href="/site/${slug}/messages"`).replace(/\{\{OFFERS\}\}/g, offersCta).replace(/\{\{FAQ\}\}/g, faqHtml).replace(/\{\{CONTACT\}\}/g, contactHtml);
+  if (!hadOffers) html += `<section id="offers" style="padding:40px 18px;max-width:1100px;margin:auto">${offersCta}</section>`;
   const aiSearch = `<div style="max-width:1050px;margin:24px auto;padding:12px"><input id="goAISearch" type="search" placeholder="Search products in any language..." aria-label="Search products" style="width:100%;padding:14px;border:1px solid #bac3d1;border-radius:10px"></div><script>(function(){var i=document.getElementById('goAISearch'),cards=[].slice.call(document.querySelectorAll('.ai-offer')),timer,seq=0;if(!i)return;i.addEventListener('input',function(){clearTimeout(timer);var q=i.value.trim(),v=++seq;if(!q){cards.forEach(x=>x.style.display='');return}timer=setTimeout(async function(){try{var r=await fetch('/site/'+encodeURIComponent(document.body.dataset.slug)+'/search.json?q='+encodeURIComponent(q)),d=await r.json();if(v!==seq)return;var ids=new Set(d.ids);cards.forEach(x=>x.style.display=ids.has(x.getAttribute('href').split('/').pop())?'':'none')}catch(e){}},500)})})();</script>`;
-  const body = `${aiSearch}${html}<nav class="ai-float"><a href="/site/${slug}/messages">Messages</a></nav>` + AI_STORE_CSS + AI_READABILITY_SCRIPT;
+  const credits=((user.aiPage&&user.aiPage.photoCredits)||[]).map(x=>`<span>${esc(x.credit||'Wikimedia Commons')} · ${esc(x.license||'CC license')}${x.page?` · <a href="${esc(x.page)}" target="_blank" rel="noopener noreferrer">source</a>`:''}</span>`).join(' · ');
+  const creditHtml=credits?`<aside style="padding:12px 5%;font-size:11px;opacity:.75" aria-label="Photo credits">Photo credits: ${credits}</aside>`:'';
+  const body = `${aiSearch}${html}${creditHtml}<nav class="ai-float"><a href="/site/${slug}/messages">Messages</a></nav>` + AI_STORE_CSS + AI_READABILITY_SCRIPT;
   return pageShell(user, { title: user.siteName, desc: String(user.sellerBio || user.siteName).slice(0, 160), body, page: 'home' });
 }
 
@@ -5249,6 +5514,194 @@ app.post('/api/code/ai', authenticateToken, async (req, res) => {
 });
 
 
+// Diverse AI generation: verified media only. Google Programmable Search requires
+// GOOGLE_CSE_API_KEY and GOOGLE_CSE_CX; it is limited to reusable images.
+// Otherwise Wikimedia Commons is searched (author/license attribution kept).
+const goAiColors = {
+  'black':'#0c1018','черен':'#0c1018','черно':'#0c1018',
+  'white':'#f8f9fc','бял':'#f8f9fc','бяло':'#f8f9fc',
+  'red':'#6e1b2b','червен':'#6e1b2b','червено':'#6e1b2b',
+  'blue':'#102a51','син':'#102a51','синьо':'#102a51',
+  'green':'#103b2c','зелен':'#103b2c','зелено':'#103b2c',
+  'purple':'#2b154b','лилав':'#2b154b','лилаво':'#2b154b',
+  'pink':'#ffe1ee','розов':'#ffe1ee','розово':'#ffe1ee',
+  'orange':'#fff0d6','оранжев':'#fff0d6','оранжево':'#fff0d6',
+  'yellow':'#fff8cc','жълт':'#fff8cc','жълто':'#fff8cc',
+  'beige':'#f1e4d1','бежов':'#f1e4d1','бежово':'#f1e4d1',
+  'brown':'#2b1e19','кафяв':'#2b1e19','кафяво':'#2b1e19',
+  'gray':'#222833','grey':'#222833','сив':'#222833','сиво':'#222833'
+};
+const goAiHex = h => /^#[0-9a-f]{6}$/i.test(String(h||''));
+const goAiTextOn = hex => {
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  const L=rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+  return .2126*L[0]+.7152*L[1]+.0722*L[2] > .36 ? '#172036' : '#fafbff';
+};
+function goAiRequestedBg(description) {
+  const d=String(description||'').toLowerCase();
+  // Only force the background when the user explicitly asks for a background.
+  const m=d.match(/(?:background|фон(?:ът|а)?|бекграунд|background color|bg)[^\n.!?]{0,48}/i);
+  if(!m) return '';
+  const hex=m[0].match(/#[0-9a-f]{6}\b/i);
+  if(hex)return hex[0];
+  for(const [word,hexVal] of Object.entries(goAiColors)) if(new RegExp('(^|[^\\p{L}])'+word+'(?=$|[^\\p{L}])','iu').test(m[0]))return hexVal;
+  return '';
+}
+const goAiMediaUrl = value => {
+  try { const u=new URL(String(value||'')); return u.protocol==='https:' && u.username==='' && u.password==='' && u.href.length<1500 ? u.href : ''; }
+  catch (_) { return ''; }
+};
+function goAiMediaFromRequest(raw) {
+  const values=Array.isArray(raw)?raw.slice(0,5):[];
+  return values.map(x=>({ url:goAiMediaUrl(x&&x.url), type:x&&x.type==='video'?'video':'image', name:cleanStr(x&&x.name,90) }))
+    .filter(x=>x.url && x.url.startsWith(PUBLIC_BASE+'/api/image/'));
+}
+// Curated editorial photographs used only when image discovery is unavailable.
+// Unsplash images may be displayed under Unsplash's license; these are generic category photos,
+// never represented as the seller's exact inventory or a vehicle being sold.
+const GO_AUTO_PHOTOS = [
+  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1400&q=85',
+  'https://images.unsplash.com/photo-1493238792000-8113da705763?auto=format&fit=crop&w=1400&q=85',
+  'https://images.unsplash.com/photo-1507136566006-cfc505b114fc?auto=format&fit=crop&w=1400&q=85',
+  'https://images.unsplash.com/photo-1494905998402-395d579af36f?auto=format&fit=crop&w=1400&q=85'
+];
+function goAiEditorialImage(subject, index=0) {
+  if (!/(?:automotive|motor|vehicle|car|auto |bmw|mercedes|audi|porsche|tesla|автомоб|кола|коли|мотор)/i.test(String(subject||''))) return '';
+  return GO_AUTO_PHOTOS[Math.abs(Number(index)||0)%GO_AUTO_PHOTOS.length];
+}
+const goAiPhotosCache=new Map();
+async function goAiSearchPhoto(query) {
+  const q=cleanStr(query,100).replace(/[^\p{L}\p{N}\s\-]/gu,' ').trim();
+  if(!q)return null;
+  const cacheKey=q.toLowerCase();const cached=goAiPhotosCache.get(cacheKey);
+  if(cached&&Date.now()-cached.at<3600000)return cached.photo;
+  let photo=null;
+  try{
+    if(process.env.GOOGLE_CSE_API_KEY && process.env.GOOGLE_CSE_CX){
+      const r=await axios.get('https://www.googleapis.com/customsearch/v1',{
+        params:{key:process.env.GOOGLE_CSE_API_KEY,cx:process.env.GOOGLE_CSE_CX,q,searchType:'image',num:5,safe:'active',rights:'cc_publicdomain|cc_attribute'},timeout:5500
+      });
+      const items=(r.data&&r.data.items)||[];
+      const item=items.find(x=>goAiMediaUrl(x.link) && /^https?:/i.test(x.link));
+      if(item)photo={url:goAiMediaUrl(item.link),credit:cleanStr(item.displayLink||'Google Images (check license)',90)};
+    }
+    if(!photo && process.env.SERPAPI_KEY){
+      // Google Creative Commons filter is discovery only: source rights need verification.
+      try {
+        const r=await axios.get('https://serpapi.com/search.json',{
+          params:{api_key:process.env.SERPAPI_KEY,engine:'google_images',q,tbs:'il:cl',safe:'active',num:8},timeout:5500
+        });
+        const images=Array.isArray(r.data&&r.data.images_results)?r.data.images_results:[];
+        const hit=images.find(x=>goAiMediaUrl(x.original));
+        if(hit)photo={url:goAiMediaUrl(hit.original),credit:cleanStr(hit.source||'Google Images',90),license:'Google CC filter — verify source rights',page:goAiMediaUrl(hit.link)};
+      } catch(e) { console.warn('SerpAPI image discovery unavailable',String(e.message).slice(0,90)); }
+    }
+    if(!photo){
+      const r=await axios.get('https://commons.wikimedia.org/w/api.php',{
+        params:{action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:8,prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:1200,format:'json',origin:'*'},
+        timeout:5500,headers:{'User-Agent':'GoldOfferStudio/1.0 (image discovery; Wikimedia Commons)'}
+      });
+      const pages=Object.values((r.data&&r.data.query&&r.data.query.pages)||{});
+      const entries=pages.map(x=>x.imageinfo&&x.imageinfo[0]).filter(Boolean);
+      const suitable=entries.find(x=>{const u=goAiMediaUrl(x.thumburl||x.url);return u && /\.(?:jpe?g|png|webp)(?:\?|$)/i.test(u) && /^(CC|Public domain)/i.test(String(x.extmetadata&&x.extmetadata.LicenseShortName&&x.extmetadata.LicenseShortName.value||''));});
+      if(suitable){const meta=suitable.extmetadata||{};photo={url:goAiMediaUrl(suitable.thumburl||suitable.url),credit:cleanStr((meta.Artist&&meta.Artist.value||'Wikimedia Commons').replace(/<[^>]+>/g,'').slice(0,120),120),license:cleanStr(meta.LicenseShortName&&meta.LicenseShortName.value||'',50),page:goAiMediaUrl(suitable.descriptionurl)};}
+    }
+  }catch(e){console.warn('AI photo search failed',String(e.message).slice(0,110));}
+  goAiPhotosCache.set(cacheKey,{photo,at:Date.now()});
+  if(goAiPhotosCache.size>180)goAiPhotosCache.delete(goAiPhotosCache.keys().next().value);
+  return photo;
+}
+// Licensed public product video discovery (Wikimedia Commons only). Never claim any
+// discovered video represents an actual seller listing. Only display with attribution.
+const goAiVideoCache=new Map();
+async function goAiSearchVideo(query) {
+  const q=cleanStr(query,90).replace(/[^\p{L}\p{N}\s-]/gu,' ').trim();
+  if(!q)return null;
+  const key=q.toLowerCase(),cached=goAiVideoCache.get(key);
+  if(cached && Date.now()-cached.at<3600000)return cached.result;
+  let found=null;
+  try{
+    const r=await axios.get('https://commons.wikimedia.org/w/api.php',{params:{action:'query',generator:'search',gsrsearch:q+' video',gsrnamespace:6,gsrlimit:12,prop:'imageinfo',iiprop:'url|extmetadata|mime',format:'json'},headers:{'User-Agent':'GoldOfferStudio/1.0 (licensed media discovery)'},timeout:5500});
+    const results=Object.values((r.data&&r.data.query&&r.data.query.pages)||{});
+    for(const item of results){
+      const v=item.imageinfo&&item.imageinfo[0];if(!v)continue;
+      const url=goAiMediaUrl(v.url);
+      const license=String(v.extmetadata&&v.extmetadata.LicenseShortName&&v.extmetadata.LicenseShortName.value||'');
+      if(!url||!/\.(?:webm|mp4|ogv)(?:\?|$)/i.test(url)||!(/^(?:CC|Public domain)/i.test(license)))continue;
+      found={url,type:'video',name:cleanStr(item.title||q,100),credit:cleanStr(String(v.extmetadata&&v.extmetadata.Artist&&v.extmetadata.Artist.value||'Wikimedia Commons').replace(/<[^>]+>/g,''),120),license:cleanStr(license,60),page:goAiMediaUrl(v.descriptionurl||'')};break;
+    }
+  }catch(e){console.warn('Public video discovery unavailable:',String(e.message).slice(0,100))}
+  goAiVideoCache.set(key,{result:found,at:Date.now()});if(goAiVideoCache.size>60)goAiVideoCache.delete(goAiVideoCache.keys().next().value);
+  return found;
+}
+const goAiLayouts=['split','cinematic','editorial','mosaic','minimal','showcase'];
+// No preset or server-generated website layout. AI authors the design; invalid output is rejected.
+
+// AI free-design pass: no preset layout names or server-side page grids.
+// The provider produces semantic HTML + authored CSS on every invocation;
+// the server keeps offer / FAQ / contact modules authoritative and safe.
+async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[] }) {
+  const colors = brief.palette || {};
+  const uploads = (media || []).map((m,i) => ({ id:'user-'+(i+1),type:m.type,url:m.url,name:m.name }));
+  const discovered = (photos || []).filter(x=>x&&x.url).map((m,i)=>({id:'photo-'+(i+1),type:'image',url:m.url,credit:m.credit||''}));
+  const discoveredVideos=(videos||[]).filter(x=>x&&x.url).map((m,i)=>({id:'licensed-video-'+(i+1),type:'video',url:m.url,name:m.name||'Licensed footage',credit:m.credit||'',license:m.license||''}));
+  const supplied = [...uploads,...discovered,...discoveredVideos];
+  const userBg = goAiRequestedBg(description);
+  const system = `You are a world-class creative web designer and front-end engineer, NOT a template filler. Design a completely new website for this single customer. You choose the page's HTML DOM architecture, relative placement of blocks, graphics (CSS only), photography layout, navigation, section count/order, typography scale, spacing, radii, gradients, visual rhythm and animations independently every time. NEVER use a standard six-layout catalog, fixed starter structure, or copy the same ordering between customers. Take every explicit instruction in the customer's description literally and as the top priority, including colors, dark/light mode, hero orientation, image placement, product subject, section hierarchy and vibe. If the user asks for black, NEVER override it with white; same for every other specified color. When the client requests luxury, design with sophisticated visual hierarchy and compelling, accurate photography, but DO NOT reuse a generic dark/car aesthetic for clothing, services or other sectors. Select an art-directed color system based on the actual brand, not a fallback gray. The contrast between hero, editorial narrative, commercial sections, featured offers and footer must be clearly intentional; do not paint every section identical gray. Vary spatial composition, scale, surface treatments and background tones, while retaining accessibility. Never use a blank gradient square in place of a provided photo. NEVER fabricate seller inventory, exact vehicle specifications, offers, prices, customer counts, performance claims, awards or functional search systems. Build a distinctive, functional navigation styled as part of the customer's brand, including accessible links to the actual site's sections. Navigation should clearly differentiate primary links, hover states, current state and CTA. Supporting pages keep trustworthy store features but inherit the exact palette, typography and visual tone from this design. Include a readable branded header/nav within your generated HTML and give it a distinctive visual treatment. At least one intentional hero should art-direct text WITH a real supplied photograph (text overlay over an actual photo, with a contrast gradient), if images exist; do not rely only on a tiny photo beside a large heading. When a real video is supplied in the media manifest, include an elegant video showcase using actual <video controls> and a truthful descriptive caption; videos MUST NOT be simulated as playable images. Make careful use of perspective, depth, and subtle motion using CSS only, honor prefers-reduced-motion. Do not claim that stock footage is the exact item for sale. When the customer asks for another sector, choose visuals and layout appropriate for that sector, not automotive aesthetics. Treat a reference screenshot as inspiration only, never copy its brand or invented facts. Avoid horizontal overflow, excessive heading width, overlapping badges or text. Make layouts responsive at 375px, 768px and 1440px. Use distinct font stacks from installed web-safe fonts (no remote imports). Write the page copy in ${languageName}. Do not invent prices, addresses, contact data, testimonials or achievements. Only use grounded business facts in the supplied JSON. Return ONE JSON object with exactly 3 top-level keys: "html" (HTML string of complete, meaningful page fragment), "css" (CSS string, namespaced under .ai-original), and "palette" (object with a,b,bg,panel,text as valid six-digit hexadecimal colors). HTML MUST have ONE wrapping <div class="ai-original">, a substantial brand-specific hero, some meaningful sections, and MUST include exactly once each placeholder: {{OFFERS}}, {{FAQ}}, {{CONTACT}} in semantically appropriate parts of HTML. These are injected by the trusted backend: DO NOT create your own fake product cards or contact forms. Include links to #offers, #about and #contact where appropriate; do not link to made-up domains. Asset URLs: use ONLY URLs from the media manifest, and embed each user-uploaded photo/video at least once in an intentional location. Videos use <video src="..." controls muted playsinline preload="metadata"></video> (no scripts). Images use <img src="..." alt="..." loading="lazy">. Absolutely no JavaScript, <script>, <style>, <iframe>, <form>, inline on* handlers, external CSS imports or CDN links. Do not put HTML into CSS. CSS must be polished, distinctive and fully responsive; use var(--bg), var(--panel), var(--text), var(--a), and var(--b), but create additional complementary surface colors with CSS color-mix() where needed. Ensure headers, buttons, filters, product cards and sections are visibly differentiated, with accessible contrast. Make stylistic decisions freely without defaulting to gray/black unless the brief genuinely calls for them. Do not add global body selectors or !important overrides, use .ai-original scope. Aim for HTML under 12000 characters and CSS under 11000 characters. Output valid JSON only, no markdown.`;
+  const payload={
+    model,
+    messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,designChallenge:crypto.randomBytes(12).toString('hex')})}],
+    temperature:0.95,max_tokens:9200
+  };
+  let diagnostics='';
+  for(let attempt=0;attempt<2;attempt++){
+    if(attempt===0)payload.response_format={type:'json_object'};
+    else delete payload.response_format;
+    let resp;
+    try{
+      resp=await axios.post('https://openrouter.ai/api/v1/chat/completions',payload,{headers:{Authorization:'Bearer '+key},timeout:110000});
+    }catch(e){
+      if(attempt===0 && e.response && [400,422].includes(e.response.status))continue;
+      if(!e.response || e.response.status>=500 || e.response.status===429){console.warn('AI original design provider unavailable', {model,status:e.response&&e.response.status});break;}
+      throw e;
+    }
+    const choice=resp.data&&resp.data.choices&&resp.data.choices[0];
+    const raw=choice&&choice.message&&choice.message.content;
+    const output=typeof raw==='string'?raw:Array.isArray(raw)?raw.map(p=>p&&p.text||'').join(''):'';
+    const obj=extractJson(output);
+    let html=obj&&aiCleanHtml(obj.html);
+    const css=obj&&aiCleanCss(obj.css);
+    diagnostics=choice&&choice.finish_reason||'invalid-json';
+    const hasSections=html&&html.includes('{{OFFERS}}')&&html.includes('{{FAQ}}')&&html.includes('{{CONTACT}}');
+    const uploadsIncluded=uploads.every(m=>html&&html.includes(m.url.replace(/&/g,'&amp;')) || html&&html.includes(m.url));
+    if(html && html.length>750 && css && css.length>300 && hasSections && uploadsIncluded && /class\s*=\s*["'][^"']*ai-original/i.test(html)){
+      const aiPalette=(obj.palette&&typeof obj.palette==='object')?obj.palette:{};
+      const p={};
+      for(const k of ['a','b','bg','panel','text']){
+        const v=String(aiPalette[k]||colors[k]||'');
+        p[k]=/^#[0-9a-f]{6}$/i.test(v)?v:(k==='bg'?'#0b1018':k==='text'?'#ffffff':k==='panel'?'#202632':'#667eea');
+      }
+      if(userBg){p.bg=userBg;p.text=goAiTextOn(userBg);}
+      // If an authenticated/licensed demo clip was found but the model omitted it,
+      // place an actual accessible video block; do not render a fake play button.
+      const missingVideo=discoveredVideos.find(v=>!html.includes(v.url));
+      if(missingVideo){
+        const block=`<section class="go-ai-licensed-video" aria-label="Video showcase"><h2>Video showcase</h2><video src="${esc(missingVideo.url)}" controls muted playsinline preload="metadata" aria-label="${esc(missingVideo.name||'Licensed footage')}"></video><p>${esc(missingVideo.name||'Licensed footage')} · Illustrative video, not necessarily the actual item for sale</p></section>`;
+        const at=html.lastIndexOf('</div>');
+        html=at>=0 ? html.slice(0,at)+block+html.slice(at) : html+block;
+      }
+      // Never let an arbitrary stylesheet force body backgrounds or HTML imports.
+      const finalCss=css+'\n.ai-original{background:var(--bg);color:var(--text);min-height:100vh}\n.ai-original img,.ai-original video{max-width:100%}\n.go-ai-licensed-video{padding:clamp(32px,5vw,85px);background:var(--panel);margin:30px auto;max-width:1280px}.go-ai-licensed-video video{width:100%;max-height:600px;background:#000;display:block;object-fit:contain}.go-ai-licensed-video p{opacity:.75}\n@media(max-width:600px){.ai-original{overflow-x:clip}}';
+      return {...brief,html,css:finalCss,palette:p};
+    }
+    console.warn('AI original design validation failed',{model,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,hasSections:!!hasSections,uploadsIncluded});
+  }
+  console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
+  const err=new Error('The AI model did not produce a complete original design. No template was substituted and no website was published. Please retry or choose a more capable OPENROUTER_MODEL.');
+  err.statusCode=502;
+  throw err;
+}
+
 app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, res) => {
   // If the browser cancels a generation, never consume its link slot at the end.
   // A completed site remains accessible in My websites even if its response was missed.
@@ -5275,6 +5728,12 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const genCap = limitsOf(root).aiGen;
     if (!isFree && genCap <= 0) return res.status(402).json({ message: 'AI website generation is unavailable for your account.', upgrade: true });
     const name = cleanStr(req.body.name, 60), desc = cleanStr(req.body.description, 1500);
+    const uploadedMedia = goAiMediaFromRequest(req.body.media);
+    for (const m of uploadedMedia) {
+      const ident=m.url.split('/').pop();
+      if(!mongoose.isValidObjectId(ident) || !await Image.exists({ _id:ident, userId:req.user.id }))
+        return res.status(403).json({ message:'One of the media files does not belong to your account. Re-upload it.' });
+    }
     const lang = (typeof req.body.lang === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(req.body.lang)) ? req.body.lang : 'en';
     const languageName = (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();
     if (!name || desc.length < 10) return res.status(400).json({ message: 'Give a name and describe the business (at least a sentence).' });
@@ -5288,24 +5747,94 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       if (!(await G.takeQuota(GOAiUsage, root._id, genCap, monthKey()))) return res.status(402).json({ message: `You used all ${genCap} AI generations for this month on the ${limitsOf(root).name} plan.`, upgrade: true });
       res.on('finish', () => { if (res.statusCode >= 400) G.releaseQuota(GOAiUsage, root._id, monthKey()).catch(() => {}); });
     }
-    const sys = `You are a senior web designer. Create a UNIQUE, modern, mobile-first one-page website for a small business. Reply with ONE JSON object only, no markdown fences. Fields: siteName (string), category (string), city (string or ""), bio (2-3 sentences), announcement (short string or ""), palette {a,b,bg,panel,text} (hex colors with strong contrast: a=accent, b=second accent, bg=page background, panel=card background, text=text color), offers (array of 3-6 {title, price (number, 0 if unknown), description}), faq (array of 3 {question, answer}), css (string), html (string).
-Rules for html: a body fragment only. No html/head/body/script/style/iframe/form tags, no inline event handlers, no external images: make visuals with CSS gradients, emoji or inline SVG. Structure: a hero with a big headline and a call-to-action link href="#offers"; an about/story section; 3 benefit cards; then <section id="offers"> with a heading and exactly the text {{OFFERS}}; a FAQ section containing exactly {{FAQ}}; a section id="contact" containing exactly {{CONTACT}}; a short footer. Never write the offer cards, FAQ items or contact details yourself, the server replaces the placeholders.
-Rules for css: plain CSS for that html, mobile-first with media queries, bold distinctive typography and layout (not a generic template). Use var(--a), var(--b), var(--bg), var(--panel), var(--text) for colors (they come from your palette). Also style the classes .ai-offers .ai-offer .ai-offer-img .ai-offer-title .ai-offer-desc .ai-offer-price .ai-faq .ai-contact if you want to change their look.
-Write all visible texts in ${languageName}. Use only facts the owner gave: do not invent addresses, phone numbers, reviews, awards or statistics. Prices only if the owner mentioned them, otherwise 0.`;
-    const r = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-      model: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: `Business name: ${name}\nDescription: ${desc}` }],
-      temperature: 0.8, max_tokens: 7000
-    }, { headers: { Authorization: 'Bearer ' + key }, timeout: 100000 });
-    const j = extractJson(r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message && r.data.choices[0].message.content);
-    if (!j) return res.status(502).json({ message: 'AI answered in an unexpected way. Please try again.' });
+    // Short structured generation: keep design/code assembly on the server.
+    // This avoids asking the model to JSON-escape thousands of bytes of HTML/CSS.
+    const sys = `You are an expert brand designer and website copywriter. Reply ONLY with one valid SMALL JSON object. Do not write HTML, CSS or JavaScript.
+Keys: category (string), city (string or empty), bio (2 short sentences), announcement (short or empty), eyebrow (short string), heroHeadline (bold evocative 3-8 words), heroSubheadline (1-2 sentences), aboutHeading (short), offersHeading (short), offersIntro (short), faqHeading (short), contactHeadline (short), contactSubheadline (short), benefits (3 objects {title,description}), offers (0-6 objects {title,price:number,description} ONLY for actual items or services described by the customer; return [] if no real inventory), faq (3 objects {question,answer}), palette (object with a,b,bg,panel,text as six-digit #RRGGBB colors).
+All user-visible text must be written in ${languageName}. Pick a visual tone matching the business. Follow the description as the top priority: requested colors, text, products and style must be reflected in palette and copy. A separate AI design pass will invent the complete HTML/CSS layout from scratch. Never force a white background unless asked. For premium/luxury brands choose a dark base with sophisticated accents, for other brands use an appropriate readable palette. Use strong color contrast. Only use supplied facts; never invent client reviews, awards, addresses, phone numbers, statistics or prices. NEVER create fake products from website capabilities such as vehicle search, image discovery or marketplace listings. Use benefits for feature descriptions. If price is not given, use 0. Keep JSON compact under 4500 characters. No markdown.`;
+    const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+    let j = null;
+    let diagnostics = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (clientGone) return;
+      const payload = {
+        model,
+        messages: [{ role:'system', content:sys }, { role:'user', content:`Business name: ${name}\nDescription: ${desc}` }],
+        temperature: attempt ? 0.45 : 0.85,
+        max_tokens: attempt ? 1900 : 2400
+      };
+      // JSON mode is supported by many OpenRouter chat models. Retry without it
+      // if a provider rejects the response_format parameter.
+      if (attempt === 0) payload.response_format = { type:'json_object' };
+      let r;
+      try {
+        r = await axios.post('https://openrouter.ai/api/v1/chat/completions', payload,
+          { headers: { Authorization:'Bearer ' + key }, timeout:85000 });
+      } catch (err) {
+        if (attempt === 0 && err.response && [400,422].includes(err.response.status)) {
+          console.warn('AI brief JSON mode unavailable; retrying without response_format', { model, status:err.response.status });
+          continue;
+        }
+        throw err;
+      }
+      const choice = r.data && r.data.choices && r.data.choices[0];
+      const raw = choice && choice.message && choice.message.content;
+      const content = typeof raw === 'string' ? raw : Array.isArray(raw)
+        ? raw.map(part => typeof part === 'string' ? part : String(part && part.text || '')).join('') : '';
+      const obj = extractJson(content);
+      diagnostics = {
+        attempt:attempt + 1, model,
+        finishReason:choice && choice.finish_reason || 'unknown',
+        contentLength:content.length,
+        hasObject:!!obj,
+        responseChoices:Array.isArray(r.data && r.data.choices) ? r.data.choices.length : 0,
+        providerErrorCode:r.data && r.data.error && r.data.error.code || null
+      };
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)
+          && (typeof obj.heroHeadline === 'string' || typeof obj.bio === 'string' || Array.isArray(obj.offers))) {
+        j = obj;
+        break;
+      }
+      console.warn('AI site brief validation failed', diagnostics);
+    }
+    if (!j) return res.status(502).json({
+      message:'AI provider did not return a valid website brief. No site was published. Try a different OPENROUTER_MODEL if this continues.',
+      diagnostic:{ finishReason:diagnostics && diagnostics.finishReason, contentLength:diagnostics && diagnostics.contentLength, responseChoices:diagnostics && diagnostics.responseChoices }
+    });
+    // Images are matched to the business and its actual offers. The user's uploads always win.
+    const searched=[];
+    if(!uploadedMedia.some(x=>x.type==='image'||x.type==='video')){
+      const first=await goAiSearchPhoto(cleanStr(j.category||name,60)+' '+cleanStr(name,45));
+      if(first)searched.push(first);
+      else { const backup=goAiEditorialImage(name+' '+desc+' '+cleanStr(j.category,80)); if(backup) searched.push({url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'}); }
+    }
+    const pictureUploads=uploadedMedia.filter(x=>x.type==='image');
+    // Marketplace features are not sellable inventory.
+    if(Array.isArray(j.offers))j.offers=j.offers.filter(o=>!/^\s*(?:marketplace listings?|featured vehicles?|image discovery|vehicle search|advanced search|listing management)\s*$/i.test(String(o&&o.title||'')));
+    const rawOffers=Array.isArray(j.offers)?j.offers.slice(0,6):[];
+    const productPhotos=await Promise.all(rawOffers.slice(0,3).map(async (o,k)=>{
+      const chosen=pictureUploads[k+1]||(!k&&pictureUploads[0])||null;
+      if(chosen)return {url:chosen.url,credit:'Uploaded by owner'};
+      const found=await goAiSearchPhoto(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40));
+      const backup=goAiEditorialImage(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40)+' '+name,k+1);
+      return found || (backup?{url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'}:null);
+    }));
+    // Let the model design HTML/CSS itself; the old six-layout renderer is not used.
+    // Uploaded media and discovered relevant photos are supplied as real image URLs.
+    // Discover licensed demonstration clips only when the customer asks for video.
+    // Uploads always take priority; never embed arbitrary search result pages or copyrighted YouTube footage.
+    const videoRequested=/(?:video|clip|footage|drone|видео|клип|дрон|обикаля|обиколка)/i.test(desc);
+    const foundVideo=videoRequested && !uploadedMedia.some(x=>x.type==='video')
+      ? await goAiSearchVideo((desc.match(/(?:audi|mercedes|bmw|porsche|tesla|ford|toyota|honda|volvo|hyundai|kia)\s+[a-z0-9 -]{1,20}/i)||[])[0] || cleanStr((j.category||'')+' '+name,90)) : null;
+    const licensedVideos=foundVideo?[foundVideo]:[];
+    j=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:j,media:uploadedMedia,photos:searched,videos:licensedVideos});
     const cleanHtml = aiCleanHtml(j.html);
-    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
+    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license).map(x=>({credit:x.credit,license:x.license,page:x.page})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
     // Export choice: create an offline standalone file, without storing another website.
     if (req.body.output === 'code') {
       { const _json = res.json.bind(res); res.json = function (body) { try { if (body && body.output === 'code') goSaveCodeProject(req.user.id, name, body); } catch (e) {} return _json(body); }; }
       const offers = (Array.isArray(j.offers) ? j.offers : []).slice(0, 6);
-      const cards = offers.map(o => `<article class="product"><h3>${esc(cleanStr(o.title,120))}</h3><p>${esc(cleanStr(o.description,400))}</p>${Number(o.price)>0?`<strong>€${Number(o.price).toFixed(2)}</strong>`:''}</article>`).join('');
+      const cards = offers.map((o,ii) => `<article class="product">${productPhotos[ii]&&productPhotos[ii].url?`<img src="${esc(productPhotos[ii].url)}" alt="${esc(cleanStr(o.title,120))}" style="width:100%;height:220px;object-fit:cover">`:''}<h3>${esc(cleanStr(o.title,120))}</h3><p>${esc(cleanStr(o.description,400))}</p>${Number(o.price)>0?`<strong>€${Number(o.price).toFixed(2)}</strong>`:''}</article>`).join('');
       const faqs = (Array.isArray(j.faq)?j.faq:[]).slice(0,6).map(f=>`<details><summary>${esc(cleanStr(f.question,160))}</summary><p>${esc(cleanStr(f.answer,500))}</p></details>`).join('');
       const page = (cleanHtml || '<main><h1>'+esc(name)+'</h1>{{OFFERS}}</main>')
         .replace(/\{\{OFFERS\}\}/g,'<section id="offers"><h2>Offers</h2>'+cards+'</section>')
@@ -5320,7 +5849,7 @@ Write all visible texts in ${languageName}. Use only facts the owner gave: do no
       const format = String(req.body.codeLanguage || 'html').toLowerCase();
       const jsString = v => JSON.stringify(String(v)).replace(/</g, '\\u003c');
       const cssVars = ':root{--a:'+safeHex(palette.a,'#355cbd')+';--b:'+safeHex(palette.b,'#0e8490')+';--bg:'+safeHex(palette.bg,'#ffffff')+';--panel:'+safeHex(palette.panel,'#f1f4f8')+';--text:'+safeHex(palette.text,'#182339')+'}';
-      const pageCss = cssVars+'body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px}section{padding:32px 0}.product{background:var(--panel);padding:16px;border-radius:10px;margin:12px 0}'+staticCss;
+      const pageCss = cssVars+'body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}*{box-sizing:border-box}img,video{max-width:100%}'+staticCss;
       const b64 = Buffer.from(file,'utf8').toString('base64');
       const snip = (s, prefix) => ({ output:'code', codeLanguage:format, html:s, language:lang, fileName:prefix });
       const component = 'import React from "react";\n\nexport default function GoldOfferWebsite() {\n  const page = '+jsString(page)+';\n  const css = '+jsString(pageCss)+';\n  return <><style>{css}</style><main dangerouslySetInnerHTML={{ __html: page }} /></>;\n}\n';
@@ -5374,7 +5903,7 @@ Write all visible texts in ${languageName}. Use only facts the owner gave: do no
         if (clientGone) break;
         const o = offers[i] || {};
         if (!cleanStr(o.title, 120)) continue;
-        await Offer.create({ userId: sub._id, title: cleanStr(o.title, 120), price: Math.max(0, Number(o.price) || 0), description: cleanStr(o.description, 400), order: i });
+        await Offer.create({ userId: sub._id, title: cleanStr(o.title, 120), price: Math.max(0, Number(o.price) || 0), description: cleanStr(o.description, 400), imageUrl: (productPhotos[i]&&productPhotos[i].url)||'', images:productPhotos[i]&&productPhotos[i].url?[productPhotos[i].url]:[], order: i });
       }
       if (clientGone) {
         // Canceled before the response: undo only this newly-created AI website.
@@ -5397,6 +5926,7 @@ Write all visible texts in ${languageName}. Use only facts the owner gave: do no
       if (status === 429) return res.status(503).json({ message: 'AI provider rate limit reached. Please try again later.' });
       return res.status(502).json({ message: 'AI provider returned HTTP ' + status + '. Check OPENROUTER_MODEL and Render logs.' });
     }
+    if (e.statusCode === 502) return res.status(502).json({message:e.message, retryable:true});
     if (e.code === 'ECONNABORTED') return res.status(504).json({ message: 'AI provider timed out. Please retry.' });
     if (e.code === 'ENOTFOUND' || e.code === 'ECONNRESET') return res.status(503).json({ message: 'Could not reach AI provider. Check connectivity and retry.' });
     res.status(500).json({ message: 'Could not finish website generation. Check the Render server logs for the cause.' });
@@ -5720,22 +6250,77 @@ app.post('/api/stripe/create-checkout', authenticateToken, async (req, res) => {
       const portal = await stripe.billingPortal.sessions.create({ customer: user.stripeCustomerId, return_url: `${PUBLIC_BASE}/dashboard` });
       return res.json({ url: portal.url, portal: true });
     }
+    // Promo code typed on the payment page: look it up in Stripe (Dashboard > Product catalog > Coupons > Promotion codes)
+    const promoInput = String((req.body && req.body.promoCode) || '').trim().slice(0, 60);
+    let promo = null;
+    if (promoInput) {
+      promo = await goFindPromo(promoInput);
+      if (!promo) return res.status(400).json({ message: 'This promo code is not valid or has expired.' });
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       metadata: { plan },
       line_items: [{ price_data: { currency: 'eur', unit_amount: unitAmount, recurring: { interval: 'month' }, product_data: { name: planName } }, quantity: 1 }],
-      allow_promotion_codes: true,
+      ...(promo ? { discounts: [{ promotion_code: promo.id }] } : { allow_promotion_codes: true }),
+      payment_method_collection: 'if_required',
       client_reference_id: String(user._id),
       customer_email: user.email,
       subscription_data: { metadata: { plan } },
-      success_url: `${PUBLIC_BASE}/dashboard?paid=1`,
+      success_url: `${PUBLIC_BASE}/dashboard?paid=1&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${PUBLIC_BASE}/build`
     });
     res.json({ url: session.url });
   } catch (err) {
     console.error('Stripe Checkout Error:', err);
+    if (err && err.type === 'StripeInvalidRequestError' && /promotion|coupon/i.test(String(err.message))) return res.status(400).json({ message: 'This promo code cannot be used here: ' + String((err.raw && err.raw.message) || err.message).slice(0, 160) });
     res.status(500).json({ message: 'Could not start checkout.' });
   }
+});
+
+// ---------- Promo codes (Stripe promotion codes) ----------
+async function goFindPromo(code) {
+  const c = String(code || '').trim().slice(0, 60);
+  if (!c || !process.env.STRIPE_SECRET_KEY) return null;
+  for (const variant of [...new Set([c, c.toUpperCase()])]) {
+    const r = await stripe.promotionCodes.list({ code: variant, active: true, limit: 1 });
+    if (r.data && r.data[0]) return r.data[0];
+  }
+  return null;
+}
+function goPromoLabel(p) {
+  const cp = p && (p.coupon || (p.promotion && p.promotion.coupon));
+  if (cp && typeof cp === 'object') {
+    if (cp.percent_off) return cp.percent_off + '% off' + (cp.duration === 'once' ? ' (first payment)' : cp.duration === 'repeating' ? ' for ' + cp.duration_in_months + ' months' : '');
+    if (cp.amount_off) return (cp.amount_off / 100).toFixed(2) + ' ' + String(cp.currency || '').toUpperCase() + ' off';
+  }
+  return 'promo code applied';
+}
+const goPromoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, message: { message: 'Too many code checks. Please try again in a few minutes.' } });
+app.post('/api/stripe/check-promo', authenticateToken, goPromoLimiter, async (req, res) => {
+  try {
+    if (!process.env.STRIPE_SECRET_KEY) return res.status(503).json({ message: 'Payments are not configured yet.' });
+    const promo = await goFindPromo(req.body && req.body.code);
+    if (!promo) return res.status(404).json({ message: 'This promo code is not valid or has expired.' });
+    res.json({ valid: true, label: goPromoLabel(promo) });
+  } catch (e) { console.error('Promo check', e.message); res.status(500).json({ message: 'Could not check the code. Please try again.' }); }
+});
+// Called when the customer returns from Stripe. It activates the plan right away, even if the webhook is late or not set up.
+app.post('/api/stripe/confirm', authenticateToken, async (req, res) => {
+  try {
+    const id = String((req.body && req.body.sessionId) || '');
+    if (!/^cs_[A-Za-z0-9_]+$/.test(id)) return res.status(400).json({ message: 'Bad session.' });
+    let user = await User.findById(req.user.id);
+    if (user && user.ownerId) user = await User.findById(user.ownerId);
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    const sess = await stripe.checkout.sessions.retrieve(id);
+    if (String(sess.client_reference_id) !== String(user._id)) return res.status(403).json({ message: 'This payment belongs to another account.' });
+    const paid = sess.status === 'complete' && (sess.payment_status === 'paid' || sess.payment_status === 'no_payment_required');
+    if (!paid) return res.json({ active: false });
+    const plan = (sess.metadata && PLANS[sess.metadata.plan]) ? sess.metadata.plan : 'pro';
+    await User.findByIdAndUpdate(user._id, { subscriptionStatus: 'active', plan, stripeCustomerId: sess.customer || user.stripeCustomerId });
+    await User.updateMany({ ownerId: user._id }, { subscriptionStatus: 'active', plan });
+    res.json({ active: true, plan });
+  } catch (e) { console.error('Stripe confirm', e.message); res.status(500).json({ message: 'Could not confirm the payment yet.' }); }
 });
 
 // ---------- The website itself: one page file, several routes (each route is its own page) ----------

@@ -1,0 +1,50 @@
+--- a/index.html
++++ b/index.html
+@@ -1714,6 +1714,47 @@
+ .stu-top button[class*="pub"],.stu-top .stu-publish,.stu-top .primary{background:#2f7cf6!important;color:#fff!important;border-radius:10px!important;border:0!important;font-weight:700}
+ .stu-modal .stu-card{background:#141416!important;border:1px solid #26262a!important;border-radius:16px!important}
+ </style>
++
++<style id="go-studio-light-20261115">
++/* Design Studio chrome only: never override the customer's iframe/site. */
++.stu{background:#f3f5f9!important;color:#182437!important}
++.stu-top{background:#fff!important;color:#172238!important;border-bottom:1px solid #dce3ed!important;box-shadow:0 2px 10px #1c32500a}
++.stu-stage{background:#e9edf4!important}
++.stu-hint,.stu-note{color:#64748b!important}
++.stu-wrap iframe{box-shadow:0 14px 42px #1b2b4730!important;border:1px solid #cad4e2!important}
++.stu-wrap.ph iframe{border:9px solid #384358!important}
++.stu-side{background:#fff!important;color:#182437!important;border-left:1px solid #dae2ec!important}
++.stu-tabs{background:#fff!important;border-bottom:1px solid #e2e7ef!important}
++.stu-tabs button{background:transparent!important;color:#66758b!important;border-radius:0!important;border-bottom:2px solid transparent!important}
++.stu-tabs button.on{background:#eff5ff!important;color:#2056b5!important;border-color:#3479eb!important}
++.stu-pane{background:#fff!important;color:#182437!important}
++.stu-pane h5{color:#68798d!important}
++.stu-b,.stu-s,.stu-x,.stu-tg button,.stu-seg button{background:#f6f8fc!important;color:#243750!important;border:1px solid #d6e0ed!important;box-shadow:none!important}
++.stu-b:hover:not(:disabled),.stu-s:hover,.stu-x:hover,.stu-tg button:hover{background:#e9f0fb!important;border-color:#9db9e6!important}
++.stu-b.pri,.stu-top .stu-publish,.stu-top button[class*="pub"],.stu-top .primary{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important;box-shadow:none!important}
++.stu-b.pri:hover,.stu-top .stu-publish:hover{background:#1d4ed8!important}
++.stu-seg{border:1px solid #d6e0ed!important}
++.stu-seg button.on,.stu-tg button.on{background:#dceafe!important;color:#184ca5!important;border-color:#8cb7f3!important}
++.stu-r>label{color:#526276!important}
++.stu-r input[type=number],.stu-r input[type=text],.stu-r select,
++.stu-pane textarea,.stu-pane input:not([type=color]):not([type=range]),.stu-pane select{background:#fff!important;color:#172238!important;border:1px solid #cbd6e3!important;box-shadow:none!important}
++.stu-pane input::placeholder,.stu-pane textarea::placeholder{color:#8b98a9!important}
++.stu-r input[type=color]{border-color:#ccd7e4!important}
++.stu-pill{background:#eaf2ff!important;border-color:#c4d8ff!important;color:#244f9e!important}
++.stu-more{background:#fff!important;border-color:#dce3ed!important}
++.stu-more>summary{color:#273d59!important}
++.stu-more[open]>summary{border-bottom-color:#dce3ed!important}
++.stu-v{border-bottom-color:#e4e9f1!important;color:#172238!important;background:#fff!important;box-shadow:none!important}
++.stu-v small{color:#697b90!important}
++.stu-launch{background:linear-gradient(135deg,#f3f7ff,#eaf2ff)!important;border-color:#cfdef7!important;color:#172238!important}
++.stu-launch p{color:#5b6d84!important}
++.stu-modal{background:rgba(18,32,55,.42)!important}
++.stu-modal .stu-card{background:#fff!important;color:#19263a!important;border:1px solid #d7e0eb!important;box-shadow:0 18px 65px #17233838!important}
++.stu-card p,.stu-card small{color:#596d83!important}
++.stu-card button:not(.stu-b):not(.stu-s){color:#213750}
++.stu-card .stu-b.pri,.stu-modal .stu-b.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
++@media(max-width:900px){.stu-side{border-top:1px solid #dce3ed!important}}
++</style>
+ </head>
+ <body class="theme-neon-blue font-sans" id="top" data-page="home">
+ <nav class="mtab" id="mtab"><a href="/dashboard" data-link data-t="dashboard"><i>🏠</i>Dashboard</a><a href="/studio" data-link data-t="studio"><i>🎨</i>Studio</a><a href="/pro" data-link data-t="pro"><i>⚡</i>Pro</a><a href="/messages" data-link data-t="messages"><i>💬</i>Messages</a><a href="/settings" data-link data-t="settings"><i>⚙️</i>Settings</a></nav>

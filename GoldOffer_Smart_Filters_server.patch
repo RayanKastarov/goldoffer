@@ -1,0 +1,170 @@
+diff --git a/server/server.js b/server/server.js
+index 7abd5a2..f8952c5 100644
+--- a/server/server.js
++++ b/server/server.js
+@@ -189,6 +189,7 @@ const OfferSchema = new mongoose.Schema({
+   imageUrl: String,                      // cover photo (always the first gallery image)
+   images: { type: [String], default: [] }, // gallery: links to /api/image/<id> (the bytes live in the Image collection)
+   longDescription: String,
++  specifications: { type: mongoose.Schema.Types.Mixed, default: {} },
+   salePrice: { type: Number, default: 0 },
+   variants: { type: [{ name: String, price: Number, stock: Number, _id: false }], default: [] },
+   order: { type: Number, default: 0 },
+@@ -938,6 +939,15 @@ app.put('/api/site/slug', authenticateToken, async (req, res) => {
+   }
+ });
+ 
++// Optional searchable product specifications for category-specific storefront filters.
++const GO_SPEC_KEYS = ['brand','body','fuel','transmission','year','power','mileage','size','color','material','location','type','rooms','area','storage','condition','diet'];
++function goCleanSpecifications(raw){
++  const result={};
++  if(!raw||typeof raw!=='object'||Array.isArray(raw))return result;
++  for(const key of GO_SPEC_KEYS){const v=raw[key];if((typeof v==='string'||typeof v==='number')&&String(v).trim())result[key]=String(v).trim().slice(0,70);}
++  return result;
++}
++
+ // ---------- Offers ----------
+ app.get('/api/offers', authenticateToken, async (req, res) => {
+   const offers = await Offer.find({ userId: req.user.id }).sort({ order: 1, createdAt: 1 });
+@@ -970,6 +980,7 @@ app.post('/api/offers', authenticateToken, async (req, res) => {
+       price: p,
+       description: String(description || '').slice(0, 500),
+       longDescription: String(longDescription || '').slice(0, 4000),
++      specifications: goCleanSpecifications(req.body && req.body.specifications),
+       images: gallery,
+       imageUrl: gallery[0] || null,
+       order: existing
+@@ -1011,6 +1022,7 @@ app.put('/api/offers/:id', authenticateToken, async (req, res) => {
+     }
+     if (b.description !== undefined) set.description = String(b.description).slice(0, 500);
+     if (b.longDescription !== undefined) set.longDescription = String(b.longDescription).slice(0, 4000);
++    if (b.specifications !== undefined) set.specifications = goCleanSpecifications(b.specifications);
+     if (b.images !== undefined) { set.images = cleanImages(b.images); set.imageUrl = set.images[0] || null; }
+     else if (b.imageUrl !== undefined) set.imageUrl = /^https:\/\//.test(b.imageUrl || '') ? b.imageUrl : null;
+     const offer = await Offer.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: set }, { new: true });
+@@ -4436,18 +4448,86 @@ app.get('/site/:slug', async (req, res) => {
+ });
+ 
+ 
++// Category-aware storefront facets. Facts come only from an offer's saved specifications
++// or a recognizable value in its title/description; unknown values are never invented.
++const GO_FACET_SECTORS = {
++  automotive: [ ['brand','Brand'],['body','Body type'],['fuel','Fuel'],['transmission','Transmission'],['year','Model year'],['power','Power (hp)'],['mileage','Mileage (km)'],['color','Color'],['condition','Condition'] ],
++  motorcycles: [ ['brand','Brand'],['body','Type'],['fuel','Fuel'],['year','Model year'],['power','Power (hp)'],['mileage','Mileage (km)'] ],
++  fashion: [ ['brand','Brand'],['size','Size'],['color','Color'],['material','Material'] ],
++  realestate: [ ['location','Location'],['type','Property type'],['rooms','Rooms'],['area','Area (m²)'] ],
++  electronics: [ ['brand','Brand'],['storage','Storage'],['color','Color'],['condition','Condition'] ],
++  beauty: [ ['brand','Brand'],['type','Product type'],['size','Size'],['color','Color'] ],
++  food: [ ['type','Type'],['size','Size'],['diet','Dietary'] ],
++  general: [ ['brand','Brand'],['size','Size'],['color','Color'],['condition','Condition'] ]
++};
++function goCatalogSector(user, offers) {
++  // AI-generated sites can retain a stale account category (e.g. Barber for a car shop).
++  // Prioritize actual offer descriptions and the AI-generated website brief.
++  const offerText=offers.map(o=>[o.title,o.description,o.longDescription].join(' ')).join(' ').toLowerCase().slice(0,5000);
++  const siteText=[user.siteName,user.sellerBio,user.aiPage&&String(user.aiPage.html||'').replace(/<[^>]*>/g,' ').slice(0,1800)].join(' ').toLowerCase();
++  const all=offerText+' '+siteText;
++  const has=re=>re.test(all);
++  if(has(/\b(car|cars|automotive|vehicle|vehicles|sedan|suv|bmw|mercedes|audi|porsche|tesla|volkswagen|car dealership|autodealer)\b|автомобил|коли|автокъща|кола/))return 'automotive';
++  if(has(/\b(motorcycle|motorbike|bikes|scooter)\b|мотоциклет|мотори/))return 'motorcycles';
++  if(has(/\b(apartment|property|properties|real estate|villa|house for sale)\b|недвижим|апартамент|имот/))return 'realestate';
++  if(has(/\b(clothing|fashion|dress|shirt|sneaker|hoodie|jacket|apparel)\b|дрех|обув|рокл/))return 'fashion';
++  if(has(/\b(phone|laptop|computer|smartphone|tablet|electronics|gaming pc)\b|телефон|лаптоп|компютър|електроник/))return 'electronics';
++  if(has(/\b(cosmetics|skincare|perfume|makeup|beauty)\b|козметик|парфюм/))return 'beauty';
++  if(has(/\b(bakery|restaurant|pizza|cake|food|coffee)\b|храна|сладкарниц|пекарн/))return 'food';
++  return 'general';
++}
++function goOfferFacets(offer, sector) {
++  const raw=[offer.title,offer.description,offer.longDescription].filter(Boolean).join(' ');
++  const val=String(raw), low=val.toLowerCase(), saved=(offer.specifications&&typeof offer.specifications==='object'&&!Array.isArray(offer.specifications))?offer.specifications:{};
++  const a={};
++  const allowed=new Set((GO_FACET_SECTORS[sector]||GO_FACET_SECTORS.general).map(([k])=>k));
++  for(const k of allowed){const v=saved[k];if(typeof v==='string'&&v.trim())a[k]=v.trim().slice(0,70);else if(typeof v==='number'&&Number.isFinite(v)&&v>=0)a[k]=String(v);}
++  const pick=(k,re,transform=m=>m[1])=>{if(!a[k]){const m=val.match(re);if(m)a[k]=String(transform(m)).slice(0,70)}};
++  if(allowed.has('brand')){
++    if(sector==='automotive'||sector==='motorcycles'||sector==='electronics')pick('brand',/\b(mercedes(?:-benz)?|bmw|audi|porsche|tesla|volkswagen|vw|toyota|ford|honda|renault|peugeot|opel|skoda|volvo|hyundai|kia|nissan|mazda|lexus|ferrari|lamborghini|bentley|rolls.royce|ducati|yamaha|kawasaki|suzuki|apple|samsung|lenovo|asus|dell|hp|sony)\b/i,m=>m[1]);
++  }
++  if(sector==='automotive'||sector==='motorcycles'){
++    pick('fuel',/\b(diesel|petrol|gasoline|electric|hybrid|lpg|cng)\b|\b(дизел|бензин|електрическ\w*|хибрид\w*)\b/i,m=>m[1]||m[2]);
++    if(allowed.has('transmission'))pick('transmission',/\b(automatic|manual|автоматик|ръчн\w*)\b/i);
++    pick('power',/(\d{2,4})\s*(?:hp|bhp|horsepower|к\.?\s*с\.?|конски\s+сили)\b/i);
++    pick('mileage',/(\d[\d\s,.]{0,9})\s*(?:km|км)\b/i,m=>m[1].replace(/\D/g,''));
++    pick('year',/\b(19[8-9]\d|20[0-3]\d)\b/);
++    if(allowed.has('body'))pick('body',/\b(SUV|sedan|coupe|hatchback|wagon|convertible|pickup|van|roadster|touring|sportbike|cruiser|scooter)\b|\b(седан|джип|купе|комби|кабриолет)\b/i,m=>m[1]||m[2]);
++  }
++  if(sector==='fashion'||sector==='beauty'||sector==='food'||sector==='general'){
++    pick('size',/\b(XXXL|XXL|XL|XS|S|M|L|\d{2,3}\s*(?:ml|g|kg|l))\b/i,m=>m[1].toUpperCase());
++    pick('color',/\b(black|white|red|blue|green|pink|purple|brown|beige|grey|gray|gold|silver|черен|бял|червен|син|зелен|розов|лилав|кафяв|бежов|сив)\b/i);
++  }
++  if(sector==='realestate'){
++    pick('rooms',/(\d{1,2})\s*(?:rooms?|bedrooms?|стаи|стайни|спални)/i);
++    pick('area',/(\d{2,5})\s*(?:m2|m²|кв\.?\s*м)/i);
++  }
++  if(sector==='electronics')pick('storage',/(\d{2,4})\s*(GB|TB)\b/i,m=>m[1]+' '+m[2].toUpperCase());
++  if(!a.condition){if(/\b(new|brand new|ново|нов)\b/i.test(low))a.condition='New';else if(/\b(used|pre.?owned|употребяван|втора употреба)\b/i.test(low))a.condition='Used';}
++  return a;
++}
++function goCatalogFacetConfig(sector, offers){
++  const rows=offers.map(o=>goOfferFacets(o,sector));
++  // Show only filters with at least one real value. Every site always gets min/max price.
++  const defs=GO_FACET_SECTORS[sector]||GO_FACET_SECTORS.general;
++  return {rows,fields:defs.map(([key,label])=>({key,label,values:[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).slice(0,100)}))};
++}
++
+ function renderOffersShop(user, offers) {
+   const slug = esc(user.slug), seller = esc(sellerName(user)), brand = esc(user.siteName || '');
+   const cat = esc(user.categoryLabel || user.category || 'General');
+   const stockMap = user._stockMap || {};
+-  const cards = offers.map(o => {
++  const sector = goCatalogSector(user, offers);
++  const facetConfig = goCatalogFacetConfig(sector, offers);
++  const cards = offers.map((o, index) => {
+     const g = galleryOf(o), id = String(o._id);
+     const tracked = Object.prototype.hasOwnProperty.call(stockMap, id);
+     const qty = tracked ? Number(stockMap[id]) : null;
+     const sale = o.salePrice > 0 ? o.salePrice : 0;
+     const price = sale || o.price;
+     const out = qty === 0;
+-    return `<a class="pc" href="/site/${slug}/offer/${id}" data-t="${esc(String(o.title || '').toLowerCase())} ${esc(String(o.description || '').toLowerCase())}" data-p="${Number(price) || 0}" data-n="${esc(String(o.title || '').toLowerCase())}" data-out="${out ? 1 : 0}">
++    const facets = facetConfig.rows[index] || {};
++    return `<a class="pc" href="/site/${slug}/offer/${id}" data-t="${esc(String(o.title || '').toLowerCase())} ${esc(String(o.description || '').toLowerCase())}" data-p="${Number(price) || 0}" data-n="${esc(String(o.title || '').toLowerCase())}" data-out="${out ? 1 : 0}" data-spec="${esc(JSON.stringify(facets))}">
+   <div class="pi">${g.length ? `<img src="${esc(g[0])}" alt="${esc(o.title)}" loading="lazy">` : (goAiEditorialImage([o.title,user.category,user.siteName].join(' '),offers.findIndex(x=>String(x._id)===id)) ? `<img src="${esc(goAiEditorialImage([o.title,user.category,user.siteName].join(' '),offers.findIndex(x=>String(x._id)===id)))}" alt="" loading="lazy">` : '<div class="go-product-empty" aria-label="Product photo not uploaded"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="19" r="3" fill="currentColor"/><path d="M10 34l10-10 7 7 5-5 7 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>')}<span class="st ${out ? 'o' : ''}">${out ? 'Out of stock' : 'In stock'}</span><button type="button" class="hb" data-id="${id}" aria-label="Save" aria-pressed="false">&#9825;</button></div>
+   <div class="pb"><h3>${esc(o.title)}</h3><div class="pr"><b>${eur(price)}</b>${sale && o.price > sale ? `<s>${eur(o.price)}</s>` : ''}</div>
+   <dl><div><dt>Category</dt><dd>${cat}</dd></div><div><dt>Brand</dt><dd>${brand}</dd></div></dl>
+@@ -4461,7 +4541,7 @@ function renderOffersShop(user, offers) {
+ .sb a{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;color:#4b5563;text-decoration:none;font-size:14px;font-weight:600}.sb a:hover{background:#f3f4f6}.sb a.on{background:#111827;color:#fff}
+ .mn{flex:1;min-width:0;padding:22px 28px}.tp{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:20px}.tp h1{font-size:24px;margin:0 auto 0 0}
+ .sr{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:0 14px;height:44px;min-width:260px}.sr input{border:0;outline:0;flex:1;font:inherit;background:transparent}
+-.fl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.fl select,.fl button{height:40px;border:1px solid #e5e7eb;background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}.fl button.on{background:#111827;color:#fff;border-color:#111827}
++.fl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.go-price-range{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.go-price-range label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.go-price-range input{width:105px;height:40px;border:1px solid #e5e7eb;background:#fff;color:#111827;border-radius:12px;padding:0 10px;font:inherit;font-size:14px}.go-filter{max-width:190px}.go-filter:disabled{opacity:.5;cursor:not-allowed}.go-filter:focus-visible,.go-price-range input:focus-visible{outline:2px solid #4c80ed;outline-offset:2px}.fl select,.fl button{height:40px;border:1px solid #e5e7eb;background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}.fl button.on{background:#111827;color:#fff;border-color:#111827}
+ .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}.gr.list{grid-template-columns:1fr}
+ .pc{background:#fff;border-radius:20px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:12px;border:1px solid #eef0f3;transition:.15s}.pc:hover{box-shadow:0 10px 30px #11182714;transform:translateY(-2px)}
+ .gr.list .pc{flex-direction:row;align-items:center}.gr.list .pi{width:160px;flex:none}
+@@ -4480,14 +4560,14 @@ dl{margin:10px 0;display:grid;gap:4px;font-size:13px}dl div{display:flex;justify
+   const aiCatalogCss=ap ? `
+ :root{--shop-bg:${safeColor(ap.bg,'#0a0c11')};--shop-panel:${safeColor(ap.panel,'#191e28')};--shop-ink:${safeColor(ap.text,'#f4f6fa')};--shop-accent:${safeColor(ap.a,'#ff6a22')}}
+ body{background:var(--shop-bg);color:var(--shop-ink)}.sb{background:var(--shop-panel);border-color:#ffffff18}.sb a{color:var(--shop-ink);opacity:.85}.sb a:hover,.sb a.on{background:var(--shop-accent);color:#101014;opacity:1}.sb small{color:var(--shop-ink);opacity:.5}
+-.sb .lg i{background:var(--shop-accent);color:#101014}.sr,.fl select,.fl button{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff29}.sr input{color:var(--shop-ink)}.sr input::placeholder{color:var(--shop-ink);opacity:.6}.fl button.on{background:var(--shop-accent);color:#111;border-color:var(--shop-accent)}
++.sb .lg i{background:var(--shop-accent);color:#101014}.sr,.fl select,.fl button{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff29}.sr input{color:var(--shop-ink)}.sr input::placeholder{color:var(--shop-ink);opacity:.6}.go-price-range input{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff29}.fl button.on{background:var(--shop-accent);color:#111;border-color:var(--shop-accent)}
+ .pc{background:var(--shop-panel);color:var(--shop-ink);border-color:#ffffff24;border-radius:17px;padding:10px;gap:15px}.pc:hover{box-shadow:0 20px 54px #0008;border-color:var(--shop-accent)}.pi{aspect-ratio:16/10;background:#11141c;border-radius:12px}.pi img{object-fit:cover}.pb{padding:4px 5px 8px}.pb h3{color:var(--shop-ink);font-size:17px;line-height:1.3;overflow-wrap:anywhere}.pr b{color:var(--shop-accent)}.pr s,.qty,.sn,dt{color:var(--shop-ink);opacity:.65}.pf{border-color:#ffffff20}.av{background:var(--shop-accent);color:#111}.no{color:var(--shop-ink)}
+ .st{left:12px;top:12px;z-index:4}.hb{z-index:4}.pi .ph-art{height:100%;overflow:hidden}.pi .ph-art strong{font-size:clamp(12px,2vw,18px);max-width:70%;overflow-wrap:anywhere}
+ @media(max-width:820px){.sb{background:var(--shop-panel);border-color:#ffffff29}}` : '';
+-  const js = `(function(){var q=document.getElementById('q'),g=document.getElementById('gr'),cs=[].slice.call(g.children),no=document.getElementById('no'),so=document.getElementById('so'),ao=document.getElementById('ao'),K='fav:${String(user.slug).replace(/[^\w-]/g, '')}';
++  const js = `(function(){var q=document.getElementById('q'),g=document.getElementById('gr'),cs=[].slice.call(g.children),no=document.getElementById('no'),so=document.getElementById('so'),ao=document.getElementById('ao'),min=document.getElementById('priceMin'),max=document.getElementById('priceMax'),facets=[].slice.call(document.querySelectorAll('.go-filter')),K='fav:${String(user.slug).replace(/[^\w-]/g, '')}';
+ function ld(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}}function sv(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}}
+-function run(){var t=q.value.trim().toLowerCase(),n=0;var arr=cs.slice();var m=so.value;if(m==='pa')arr.sort(function(a,b){return a.dataset.p-b.dataset.p});if(m==='pd')arr.sort(function(a,b){return b.dataset.p-a.dataset.p});if(m==='n')arr.sort(function(a,b){return a.dataset.n<b.dataset.n?-1:1});arr.forEach(function(c){var ok=(!t||c.dataset.t.indexOf(t)>-1)&&(!ao.classList.contains('on')||c.dataset.out==='0');c.style.display=ok?'':'none';if(ok)n++;g.appendChild(c)});no.style.display=n?'none':'block';document.getElementById('cnt').textContent=n+' products'}
+-q.oninput=run;so.onchange=run;ao.onclick=function(){ao.classList.toggle('on');run()};
++function run(){var t=q.value.trim().toLowerCase(),n=0;var arr=cs.slice();var m=so.value;if(m==='pa')arr.sort(function(a,b){return a.dataset.p-b.dataset.p});if(m==='pd')arr.sort(function(a,b){return b.dataset.p-a.dataset.p});if(m==='n')arr.sort(function(a,b){return a.dataset.n<b.dataset.n?-1:1});arr.forEach(function(c){var price=Number(c.dataset.p),lo=min.value.trim()===''?null:Number(min.value),hi=max.value.trim()===''?null:Number(max.value),spec={};try{spec=JSON.parse(c.dataset.spec||'{}')}catch(e){}var matchFacets=facets.every(function(sel){return !sel.value||String(spec[sel.dataset.key]||'').toLowerCase()===sel.value.toLowerCase()});var ok=(!t||c.dataset.t.indexOf(t)>-1)&&(!ao.classList.contains('on')||c.dataset.out==='0')&&(lo===null||price>=lo)&&(hi===null||price<=hi)&&matchFacets;c.style.display=ok?'':'none';if(ok)n++;g.appendChild(c)});no.style.display=n?'none':'block';document.getElementById('cnt').textContent=n+' products'}
++q.oninput=run;so.onchange=run;min.oninput=run;max.oninput=run;facets.forEach(function(f){f.onchange=run});ao.onclick=function(){ao.classList.toggle('on');run()};
+ document.getElementById('gv').onclick=function(){g.classList.remove('list')};document.getElementById('lv').onclick=function(){g.classList.add('list')};
+ var f=ld();[].forEach.call(document.querySelectorAll('.pi img'),function(im){im.addEventListener('error',function(){im.style.display='none';im.parentNode.classList.add('go-image-error')});if(im.complete&&!im.naturalWidth){im.style.display='none';im.parentNode.classList.add('go-image-error')}});[].forEach.call(document.querySelectorAll('.hb'),function(b){if(f.indexOf(b.dataset.id)>-1){b.classList.add('on');b.innerHTML='&#9829;'}b.onclick=function(e){e.preventDefault();e.stopPropagation();var a=ld(),i=a.indexOf(b.dataset.id);if(i>-1){a.splice(i,1);b.classList.remove('on');b.innerHTML='&#9825;'}else{a.push(b.dataset.id);b.classList.add('on');b.innerHTML='&#9829;'}sv(a)}});run()})();`;
+   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offers — ${brand}</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><style>${css}
+@@ -4495,7 +4575,7 @@ ${aiCatalogCss}</style></head><body>
+ <aside class="sb"><div class="lg"><i>${esc(initials(user.siteName))}</i>${brand}</div><small>Menu</small>
+ <a class="on" href="/site/${slug}/offers">&#9638; Products</a><a href="/site/${slug}">&#8962; Home</a><a href="/site/${slug}/favorites">&#9825; Saved</a><a href="/site/${slug}/messages">&#9993; Messages</a><a href="/site/${slug}/profile">&#9786; Seller profile</a>${user.brochure && user.brochure.enabled ? `<a href="/site/${slug}/brochure">&#9776; Brochure</a>` : ''}</aside>
+ <div class="mn"><div class="tp"><h1>Products <span id="cnt" style="font-size:14px;color:#9ca3af;font-weight:600"></span></h1><label class="sr">&#128269;<input id="q" type="search" placeholder="Search products" autocomplete="off"></label></div>
+-<div class="fl"><select id="so" aria-label="Sort"><option value="">Newest</option><option value="pa">Price: low to high</option><option value="pd">Price: high to low</option><option value="n">Name A–Z</option></select><button id="ao" type="button">In stock only</button><button id="gv" type="button">&#9638; Grid</button><button id="lv" type="button">&#9776; List</button></div>
++<div class="fl"><div class="go-price-range" role="group" aria-label="Price range in euro"><label>Min € <input type="number" id="priceMin" min="0" step="0.01" inputmode="decimal" placeholder="Min price" aria-label="Minimum price in euros"></label><label>Max € <input type="number" id="priceMax" min="0" step="0.01" inputmode="decimal" placeholder="Max price" aria-label="Maximum price in euros"></label></div>${facetConfig.fields.map(f=>`<select class="go-filter" data-key="${f.key}" aria-label="Filter by ${esc(f.label)}" ${f.values.length ? '' : 'disabled title="Add this specification to an offer to enable filtering"'}><option value="">${esc(f.label)}: All</option>${f.values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`).join('')}<select id="so" aria-label="Sort"><option value="">Newest</option><option value="pa">Price: low to high</option><option value="pd">Price: high to low</option><option value="n">Name A–Z</option></select><button id="ao" type="button">In stock only</button><button id="gv" type="button">&#9638; Grid</button><button id="lv" type="button">&#9776; List</button></div>
+ <div class="gr" id="gr">${cards}</div><p class="no" id="no">${offers.length ? 'No matching products.' : 'No offers yet. Please check back soon.'}</p></div><script>${js}</script></body></html>`;
+ }
+ 

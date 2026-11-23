@@ -1,0 +1,88 @@
+--- a/server/server.js
++++ b/server/server.js
+@@ -19,8 +19,20 @@
+ app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
+ 
+ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
+-const FRONTEND_URL = process.env.FRONTEND_URL || 'https://goldoffer.netlify.app';
+-const PUBLIC_BASE = process.env.PUBLIC_BASE_URL || 'https://goldoffer.onrender.com';
++const FRONTEND_URL = process.env.FRONTEND_URL || 'https://goldoffer.net';
++const PUBLIC_BASE = process.env.PUBLIC_BASE_URL || 'https://goldoffer.net';
++
++// Once goldoffer.net is connected in Render, set REDIRECT_OLD_DOMAIN=1 to
++// redirect old public website links. API endpoints keep working during migration.
++app.use((req, res, next) => {
++  const host = String(req.headers.host || '').split(':')[0].toLowerCase();
++  if (process.env.REDIRECT_OLD_DOMAIN === '1' && host === 'goldoffer.onrender.com' &&
++      (req.method === 'GET' || req.method === 'HEAD') &&
++      !req.path.startsWith('/api/') && !req.path.startsWith('/.well-known/')) {
++    return res.redirect(308, 'https://goldoffer.net' + req.originalUrl);
++  }
++  next();
++});
+ 
+ // ---------- Security ----------
+ app.use(helmet({
+@@ -87,7 +99,7 @@
+ app.use(async (req, res, next) => {
+   try {
+     const host = String(req.headers.host || '').split(':')[0].toLowerCase();
+-    if (!host || !host.includes('.') || host.endsWith('.onrender.com') || host.endsWith('.netlify.app') || host === domHost(PUBLIC_BASE) || host === domHost(FRONTEND_URL)) return next();
++    if (!host || !host.includes('.') || host.endsWith('.onrender.com') || host.endsWith('.netlify.app') || host === 'goldoffer.net' || host === 'www.goldoffer.net' || host === domHost(PUBLIC_BASE) || host === domHost(FRONTEND_URL)) return next();
+     let hit = domainCache.get(host);
+     if (!hit || hit.t < Date.now() - 60000) {
+       const st = await ShopSetting.findOne({ customDomain: host, customDomainStatus: 'active' }).lean();
+@@ -3557,6 +3569,18 @@
+ </style>`;
+ }
+ 
++// Hosted storefront attribution is owned by the server, not the editable AI/Studio page.
++// Free and Pro always display it; Agency retains its existing white-label entitlement.
++function goHostedBranding(user) {
++  if (!user || hasFeature(user, 'whiteLabel') || user._studio) return '';
++  return `<aside id="go-hosted-branding" role="note" aria-label="Website made with GoldOffer"><span>Made with</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
++<style id="go-hosted-branding-css">
++#go-hosted-branding{position:fixed!important;left:14px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;z-index:2147483000!important;display:flex!important;gap:5px!important;align-items:center!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;max-width:calc(100vw - 28px)!important;width:max-content!important;height:auto!important;min-height:32px!important;padding:8px 12px!important;margin:0!important;background:rgba(13,19,30,.94)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:999px!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important;font:600 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:0!important;transform:none!important;text-transform:none!important;backdrop-filter:blur(12px)!important}
++#go-hosted-branding span{color:#d2d9e4!important;font:inherit!important}#go-hosted-branding a{color:#fff!important;font:800 11px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif!important;text-decoration:underline!important;text-underline-offset:2px!important;background:none!important;border:0!important;padding:0!important;margin:0!important}
++@media(max-width:600px){#go-hosted-branding{bottom:calc(86px + env(safe-area-inset-bottom))!important;left:9px!important;padding:7px 10px!important;font-size:10px!important}}
++</style>`;
++}
++
+ function pageShell(user, { title, desc, body, cls, page }) {
+   const t = THEMES[user.theme] || THEMES.gold;
+   const f = FONTS[user.font] || FONTS.sans;
+@@ -3632,6 +3656,7 @@
+ })();</script>`}
+ <script>(function(){function parse(c){if(!c)return null;var i=c.indexOf('(');if(i<0)return null;var p=c.slice(i+1,c.indexOf(')',i)).split('/').join(',').split(' ').join(',').split(',').filter(Boolean).map(parseFloat);if(p.length<3||isNaN(p[0]))return null;return{r:p[0],g:p[1],b:p[2],a:p.length>3&&!isNaN(p[3])?p[3]:1}}function lum(c){function f(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)}function ratio(a,b){var x=lum(a),y=lum(b);if(x<y){var t=x;x=y;y=t}return(x+.05)/(y+.05)}function over(t,b){var a=t.a;return{r:t.r*a+b.r*(1-a),g:t.g*a+b.g*(1-a),b:t.b*a+b.b*(1-a),a:1}}var cache,fixed=[];function gradColors(bi){var out=[],i=0;while(true){i=bi.indexOf('rgb',i);if(i<0)break;var j=bi.indexOf(')',i);out.push(parse(bi.slice(i,j+1)));i=j+1}return out.filter(Boolean)}function bgOf(el){if(cache.has(el))return cache.get(el);var layers=[],n=el,img=false;while(n&&n.nodeType===1){var cs=getComputedStyle(n),bi=cs.backgroundImage;if(bi&&bi!=='none'){if(bi.indexOf('url(')>-1){img=true;break}var g=gradColors(bi);if(g.length){var s={r:0,g:0,b:0,a:1};g.forEach(function(c){s.r+=c.r;s.g+=c.g;s.b+=c.b;s.a=Math.min(s.a,c.a)});s.r/=g.length;s.g/=g.length;s.b/=g.length;layers.push(s);if(s.a>=.95)break}}var c=parse(cs.backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.95)break}n=n.parentElement}var res=null;if(!img){var base={r:255,g:255,b:255,a:1};for(var i=layers.length-1;i>=0;i--)base=over(layers[i],base);res=base}cache.set(el,res);return res}function run(){cache=new Map();fixed.forEach(function(e){e.style.removeProperty('color')});fixed=[];var all=document.body.querySelectorAll('*');for(var k=0;k<all.length;k++){var el=all[k],tag=el.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='svg'||tag==='path'||tag==='IMG'||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||el.closest('.go-owner-banner'))continue;var has=false;for(var c=el.firstChild;c;c=c.nextSibling){if(c.nodeType===3&&c.nodeValue.trim().length>1){has=true;break}}if(!has)continue;var cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none')continue;if(cs.webkitTextFillColor&&cs.webkitTextFillColor.indexOf('rgba(0, 0, 0, 0)')>-1)continue;var fg=parse(cs.color);if(!fg||fg.a<.25)continue;var bg=bgOf(el);if(!bg)continue;if(ratio(over(fg,bg),bg)>=3.2)continue;el.style.setProperty('color',lum(bg)>.42?'#0b1020':'#ffffff','important');fixed.push(el)}}var t,mo=new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){mo.disconnect();try{run()}catch(e){}obs()},250)});function obs(){mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']})}function init(){try{run()}catch(e){}obs()}if(document.readyState==='complete')setTimeout(init,100);else window.addEventListener('load',function(){setTimeout(init,150)});})();</script>
+ <style>.go-owner-banner{position:fixed;z-index:80;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:11px 16px;border-radius:13px;background:rgba(15,21,32,.96);border:1px solid rgba(255,255,255,.15);color:#ecf0f7;box-shadow:0 16px 40px #0008;font:600 13px system-ui}.go-owner-banner a{color:var(--a);text-decoration:none}body.go-site-owner,body.go-site-owner.mpage{overflow-y:auto!important;height:auto!important}.go-owner-landing{padding-bottom:96px!important;max-width:1180px!important;min-height:50vh;margin:115px auto 45px;padding:32px 24px;text-align:center}.go-owner-landing h1{font-size:clamp(30px,5vw,52px)}.go-owner-landing p{color:var(--soft);margin:18px 0 25px}.go-owner-landing iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:18px;background:#080c13}.go-owner-landing{max-width:1200px;text-align:left}.go-owner-landing a{display:inline-block;border-radius:12px;padding:13px 22px;background:var(--a);color:var(--on);font-weight:700;text-decoration:none}@media(max-width:650px){.go-owner-banner{font-size:11px;gap:8px;padding:10px}}</style>
++${goHostedBranding(user)}
+ </body></html>`;
+ }
+ 
+@@ -3949,7 +3974,7 @@
+ <h2>Your favorites</h2><p class="sub">Offers you saved with the heart. They are kept in this browser only, so no account is needed.</p>
+ <div class="grid" id="favList"><p class="none">Loading...</p></div>
+ </main>
+-<footer><b>${esc(user.siteName)}</b>${[user.category, user.city].filter(Boolean).map(esc).join(' &middot; ')}${hasFeature(user, 'whiteLabel') ? '' : '<div style="margin-top:18px">Built with GoldOffer Studio</div>'}</footer>`;
++<footer><b>${esc(user.siteName)}</b>${[user.category, user.city].filter(Boolean).map(esc).join(' &middot; ')}${builtWith(user, ' target="_blank" rel="noopener noreferrer"')}</footer>`;
+   return pageShell(user, { title: `Favorites - ${user.siteName}`, desc: `Offers you saved at ${user.siteName}`, body, page: 'favorites' });
+ }
+ 
+@@ -4628,7 +4653,7 @@
+ <a class="on" href="/site/${slug}/offers">&#9638; Products</a><a href="/site/${slug}">&#8962; Home</a><a href="/site/${slug}/favorites">&#9825; Saved</a><a href="/site/${slug}/messages">&#9993; Messages</a><a href="/site/${slug}/profile">&#9786; Seller profile</a>${user.brochure && user.brochure.enabled ? `<a href="/site/${slug}/brochure">&#9776; Brochure</a>` : ''}</aside>
+ <div class="mn"><div class="tp"><h1>Products <span id="cnt" style="font-size:14px;color:#9ca3af;font-weight:600"></span></h1><label class="sr">&#128269;<input id="q" type="search" placeholder="Search products" autocomplete="off"></label></div>
+ <div class="fl"><div class="go-price-range" role="group" aria-label="Price range in euro"><label>Min € <input type="number" id="priceMin" min="0" step="0.01" inputmode="decimal" placeholder="Min price" aria-label="Minimum price in euros"></label><label>Max € <input type="number" id="priceMax" min="0" step="0.01" inputmode="decimal" placeholder="Max price" aria-label="Maximum price in euros"></label></div>${facetConfig.fields.map(f=>`<select class="go-filter" data-key="${f.key}" aria-label="Filter by ${esc(f.label)}" ${f.values.length ? '' : 'disabled title="Add this specification to an offer to enable filtering"'}><option value="">${esc(f.label)}: All</option>${f.values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select>`).join('')}<select id="so" aria-label="Sort"><option value="">Newest</option><option value="pa">Price: low to high</option><option value="pd">Price: high to low</option><option value="n">Name A–Z</option></select><button id="ao" type="button">In stock only</button><button id="gv" type="button">&#9638; Grid</button><button id="lv" type="button">&#9776; List</button></div>
+-<div class="gr" id="gr">${cards}</div><p class="no" id="no">${offers.length ? 'No matching products.' : 'No offers yet. Please check back soon.'}</p></div><script>${js}</script></body></html>`;
++<div class="gr" id="gr">${cards}</div><p class="no" id="no">${offers.length ? 'No matching products.' : 'No offers yet. Please check back soon.'}</p></div>${goHostedBranding(user)}<script>${js}</script></body></html>`;
+ }
+ 
+ app.get('/site/:slug/offers', async (req, res) => {
+@@ -4921,7 +4946,7 @@
+   if (user.instagram) cl.push(`<a href="${esc(user.instagram)}" target="_blank" rel="noopener">Instagram</a>`);
+   if (user.facebook) cl.push(`<a href="${esc(user.facebook)}" target="_blank" rel="noopener">Facebook</a>`);
+   const contactHtml = `<div class="ai-contact">${cl.join('') || `<span>${esc(user.siteName)}</span>`}</div>`;
+-  let html = aiCleanHtml(user.aiPage.html);
++  let html = aiCleanHtml(user.aiPage.html).replace(/https:\/\/goldoffer\.onrender\.com/gi, PUBLIC_BASE);
+   // Older AI pages may have been saved with an empty decorative hero; repair it at render time.
+   const editorial = goAiEditorialImage([user.category,user.siteName,user.sellerBio].join(' '));
+   if(editorial && !/<(?:img|video)\b/i.test(html)) {

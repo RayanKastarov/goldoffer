@@ -1,0 +1,38 @@
+--- a/index.html
++++ b/index.html
+@@ -2018,7 +2018,7 @@
+       <div class="ghost"></div><div class="ghost g2"></div>
+ 
+       <div class="device" id="device" aria-hidden="true">
+-        <div class="dev-bar"><i></i><i></i><i></i><span class="url" id="devUrl">goldoffer.onrender.com/site/your-business</span></div>
++        <div class="dev-bar"><i></i><i></i><i></i><span class="url" id="devUrl">goldoffer.net/site/your-business</span></div>
+         <div class="dev-screen">
+           <div class="mock-wrap" id="mockWrap">
+             <div class="mock">
+@@ -2111,7 +2111,7 @@
+         <div class="st rv"><div class="n">3</div><div><h3>Add your offers</h3><p>A title, a price, a short description and a photo for each one. Not sure what to charge? Check the market price.</p>
+           <div class="mini-row"><b>Sourdough loaf</b><span>EUR 3.20</span></div></div></div>
+         <div class="st rv"><div class="n">4</div><div><h3>Publish</h3><p>You get a public link anyone can open, and you can change its name. Requests arrive in your dashboard.</p>
+-          <span class="urlpill">goldoffer.onrender.com/site/<b>your-business</b></span></div></div>
++          <span class="urlpill">goldoffer.net/site/<b>your-business</b></span></div></div>
+       </div>
+       <div style="margin-top:56px"><button class="btn btn-dark btn-lg" type="button" onclick="cta()" data-plan-action="free">Start building</button><div class="go-current-plan" aria-label="Your current plan">✓ Your current plan</div></div>
+     </div>
+@@ -3190,7 +3190,7 @@
+ <script>
+   const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+     ? 'http://localhost:5000'
+-    : (location.hostname.endsWith('onrender.com') ? location.origin : 'https://goldoffer.onrender.com');
++    : ((location.hostname === 'goldoffer.net' || location.hostname === 'www.goldoffer.net' || location.hostname.endsWith('.onrender.com')) ? location.origin : 'https://goldoffer.net');
+ 
+   const THEMES = [
+     ['gold', 'Gold', 'linear-gradient(135deg,#ffd700,#ff8c00)'],
+@@ -3503,7 +3503,7 @@
+     const m = MOCKS[i];
+     $('mkName').textContent = m.name; $('mkH1').textContent = m.name; $('mkSub').textContent = m.sub;
+     $('mkFoot').textContent = m.name; $('mkMeta').textContent = m.meta; $('mkToast').textContent = m.toast;
+-    $('devUrl').textContent = 'goldoffer.onrender.com/site/' + m.slug;
++    $('devUrl').textContent = 'goldoffer.net/site/' + m.slug;
+     setPhoto($('mkHero'), m.prof, m.hue);
+     $('mkGrid').innerHTML = m.cards.map((c, k) =>
+       '<div class="m-card' + (k === 0 ? ' ann' : '') + '"' + (k === 0 ? ' style="--c:var(--lagoon);--s:.55" data-label="Offer with photo and price"' : '') + '>' +
