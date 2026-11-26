@@ -1756,11 +1756,6 @@ body:has(.view.on) .go-workspace,#v-orders .go-workspace,#v-calendar .go-workspa
 @media(max-width:900px){.stu-side{border-top:1px solid #dce3ed!important}}
 </style>
 
-<style id="goPromoCss">
-.go-promo{max-width:520px;margin:18px auto 6px;text-align:left}.go-promo label{display:block;font-size:.86rem;opacity:.8;margin-bottom:6px}
-.go-promo-row{display:flex;gap:8px}.go-promo-row input{flex:1;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:inherit;font:inherit;text-transform:uppercase;letter-spacing:.06em}
-.go-promo-row button{padding:12px 18px;border-radius:10px;border:0;background:#fff;color:#111;font-weight:700;cursor:pointer}.go-promo-msg{min-height:1.3em;margin:8px 0 0;font-size:.9rem}.go-promo-msg.ok{color:#2fe0a0}.go-promo-msg.bad{color:#ff7a8a}
-</style>
 </head>
 <body class="theme-neon-blue font-sans" id="top" data-page="home">
 <nav class="mtab" id="mtab"><a href="/dashboard" data-link data-t="dashboard"><i>🏠</i>Dashboard</a><a href="/studio" data-link data-t="studio"><i>🎨</i>Studio</a><a href="/pro" data-link data-t="pro"><i>⚡</i>Pro</a><a href="/messages" data-link data-t="messages"><i>💬</i>Messages</a><a href="/settings" data-link data-t="settings"><i>⚙️</i>Settings</a></nav>
@@ -2172,7 +2167,6 @@ body:has(.view.on) .go-workspace,#v-orders .go-workspace,#v-calendar .go-workspa
           <ul><li>Everything in Pro</li><li>Up to 2000 offers</li><li>Up to 20 websites in one profile</li><li>50 AI generations / month</li><li>Real custom domains</li><li>White-label: no GoldOffer badge</li><li>Create sites from templates</li></ul>
           <button class="btn btn-dark btn-block" style="margin-top:0" type="button" onclick="proCta('agency')" data-plan-action="agency">Get Agency</button><div class="go-current-plan" aria-label="Your current plan">✓ Your current plan</div></div>
       </div>
-      <div class="go-promo" data-go-promo><label>Have a promo code?</label><div class="go-promo-row"><input type="text" maxlength="60" placeholder="Enter your code" autocomplete="off" spellcheck="false" aria-label="Promo code"><button type="button" onclick="promoApply(this)">Apply</button></div><p class="go-promo-msg" role="status"></p></div>
       <p class="price-note">Free and Pro sites live on an onrender.com link. Real custom domains (for example yourbusiness.com) and white-label are part of Agency.</p>
       <div class="faq">
         <h2>Questions</h2>
@@ -2191,8 +2185,9 @@ body:has(.view.on) .go-workspace,#v-orders .go-workspace,#v-calendar .go-workspa
     <div class="page-head"><h1>About GoldOffer Studio.</h1><p>A small product with one goal: make small businesses look as real online as they are in person.</p></div>
     <div class="section about" style="padding-top:20px">
       <div>
-        <h2 class="rv">Built by one person who wants small businesses to look as real as they are.</h2>
-        <p class="rv">GoldOffer Studio is made by Rayan Katsarov. It is for people who run a bakery, a barbershop, a workshop or a clinic and need a website that earns trust on the first look.</p>
+        <h2 class="rv">Built by a 13-year-old founder in Gotse Delchev, Bulgaria.</h2>
+        <p class="rv">GoldOffer Studio was created from scratch by Rayan Katsarov &mdash; a young developer with a big vision to help small and local businesses compete online. Built over months of relentless late-night coding, GoldOffer combines an AI website generator, visual design studio, live chat, and order management into one simple workspace. No big team, no outside funding &mdash; just pure engineering built to make your business look as real online as it is in person.</p>
+        <p class="rv">It is for people who run a bakery, a barbershop, a workshop or a clinic and need a website that earns trust on the first look.</p>
         <p class="rv">Something not working, or an idea for what the builder should do next? Write or call directly.</p>
         <blockquote class="rv">A real website should bring customers, not headaches.</blockquote>
       </div>
@@ -2327,7 +2322,6 @@ body:has(.view.on) .go-workspace,#v-orders .go-workspace,#v-calendar .go-workspa
               <label>Change the address name</label>
               <div class="row" style="flex-wrap:nowrap"><input type="text" id="slugInput" placeholder="my-business"><button class="btn" onclick="changeSlug()">Save</button></div>
             </div>
-            <div class="go-promo" data-go-promo><label>Have a promo code?</label><div class="go-promo-row"><input type="text" maxlength="60" placeholder="Enter your code" autocomplete="off" spellcheck="false" aria-label="Promo code"><button type="button" onclick="promoApply(this)">Apply</button></div><p class="go-promo-msg" role="status"></p></div>
             <button class="btn btn-block" data-live-upgrade="pro" onclick="payNow('pro')">Pro: EUR 19.99 / month · More tools</button>
             <button class="btn-ghost btn-block" data-live-upgrade="agency" style="margin-top:8px" onclick="payNow('agency')">Agency: EUR 99 / month · 20 sites</button>
             <p class="note" id="planNote">Free and Pro sites are hosted on an onrender.com link. Custom domains are an Agency feature.</p>
@@ -4203,19 +4197,8 @@ async function deleteSite(id) {
     try { const d = await api('/api/site/slug', { method: 'PUT', body: JSON.stringify({ slug }) }); S.user = d.user; showLive(); notify('Address updated.'); }
     catch (e) { notify(e.message, 'Error'); }
   }
-  function promoMsg(text, kind) { document.querySelectorAll('[data-go-promo] .go-promo-msg').forEach(m => { m.textContent = text; m.className = 'go-promo-msg' + (kind ? ' ' + kind : ''); }); }
-  document.addEventListener('input', e => { const i = e.target.closest && e.target.closest('[data-go-promo] input'); if (!i) return; document.querySelectorAll('[data-go-promo] input').forEach(x => { if (x !== i) x.value = i.value; }); promoMsg('', ''); });
-  async function promoApply(btn) {
-    const box = btn.closest('[data-go-promo]'), code = box.querySelector('input').value.trim();
-    if (!code) { promoMsg('Type your code first.', 'bad'); return; }
-    if (!S.user) { openAuth('signup'); return; }
-    btn.disabled = true;
-    try { const d = await api('/api/stripe/check-promo', { method: 'POST', body: JSON.stringify({ code }) }); promoMsg('Code applied: ' + d.label + '. Choose a plan to continue.', 'ok'); }
-    catch (e) { promoMsg(e.message, 'bad'); }
-    btn.disabled = false;
-  }
   async function payNow(plan) {
-    try { const code = Array.from(document.querySelectorAll('[data-go-promo] input')).map(i => i.value.trim()).find(Boolean) || ''; const d = await api('/api/stripe/create-checkout', { method: 'POST', body: JSON.stringify({ plan: plan || 'pro', promoCode: code }) }); if (d.url) window.location.href = d.url; }
+    try { const d = await api('/api/stripe/create-checkout', { method: 'POST', body: JSON.stringify({ plan: plan || 'pro' }) }); if (d.url) window.location.href = d.url; }
     catch (e) { notify(e.message, 'Error'); }
   }
 
