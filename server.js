@@ -651,6 +651,8 @@ async function spendCredits(root, cost) {
     monthly: { $max: [0, { $subtract: ['$monthly', cost] }] },
     bonus: { $subtract: ['$bonus', { $max: [0, { $subtract: [cost, '$monthly'] }] }] }
   } }], { new: false, updatePipeline: true });
+    if (!c) return false;
+  return { fromM: Math.min(c.monthly, cost), fromB: Math.max(0, cost - c.monthly), refunded: false };
 }
 async function refundCredits(root, spent) {
   if (!spent || spent.refunded) return;
