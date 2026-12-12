@@ -2279,6 +2279,196 @@ html body#top#top#top .go-settings-points-number span{color:#CBD5E1}
 .go-ai-intake button { border-radius:9px; padding:9px 13px; cursor:pointer }
 .go-ai-intake .go-voice { background:#173453; color:#c5eaff; border:1px solid #49749f }
 </style>
+
+<style id="go-floating-menu-fixed">
+/* Desktop floating dropdown: centered within viewport, detached from nav bar. */
+@media (min-width:901px) {
+ html body#top#top#top header.nav { overflow:visible!important; }
+ html body#top#top#top header.nav .mi > .mega {
+   position:fixed!important; left:50%!important; right:auto!important;
+   top:calc(12px + 62px + 14px)!important;
+   width:min(980px,calc(100vw - 64px))!important;
+   max-height:calc(100dvh - 112px)!important; overflow-y:auto!important;
+   border-radius:22px!important; padding:0!important;
+   background:rgba(9,15,27,.98)!important; color:#f8fafc!important;
+   box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 0 1px rgba(75,155,220,.13)!important;
+   transform:translate(-50%,-12px)!important;
+ }
+ html body#top#top#top header.nav .mi.open > .mega {transform:translate(-50%,0)!important;}
+ html body#top#top#top header.nav .mega-in,
+ html body#top#top#top header.nav .mega-in.mega-s {
+   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+   gap:18px!important;padding:24px!important;max-width:none!important;
+ }
+ html body#top#top#top header.nav .mega-in .mcard {display:block!important; min-width:0!important;}
+ html body#top#top#top header.nav .mega-in .mcard .ph {height:95px!important;}
+ html body#top#top#top header.nav .mcol a {font-size:1rem!important;overflow-wrap:normal!important;word-break:normal!important;}
+ html body#top#top#top header.nav .mcol a small {font-size:.77rem!important;}
+}
+@media (max-width:900px){
+ html body#top#top#top header.nav .mega {position:static!important;width:100%!important;max-height:55dvh;overflow-y:auto!important;transform:none!important;border-radius:12px!important;}
+ html body#top#top#top header.nav .mega-in,html body#top#top#top header.nav .mega-in.mega-s {display:grid!important;grid-template-columns:1fr!important;padding:16px!important;}
+}
+/* Compact form: optional settings stay available, never deleted. */
+#v-aisites #aiFormPanel {background:#0d1626!important;border:1px solid #253b52!important;padding:22px!important;max-width:920px!important;}
+#v-aisites #aiFormPanel .ai-form {max-width:none!important;gap:12px!important;}
+#v-aisites #aiFormPanel input:not([type=radio]):not([type=checkbox]),#v-aisites #aiFormPanel textarea,#v-aisites #aiFormPanel select {background:#0b1220!important;color:#ecf6ff!important;border:1px solid #37506d!important;border-radius:11px!important;}
+#v-aisites #aiDesc {min-height:110px!important;}
+#v-aisites .go-output-choice {background:#111e31!important;border-color:#38516d!important;color:#eff8ff!important;padding:12px!important;}
+#v-aisites .go-small-help {font-size:.76rem;line-height:1.55;color:#91aac4;}
+#v-aisites .go-optional-settings {margin:4px 0 8px;padding:12px;border:1px solid #31445d;border-radius:13px;background:#0a1322;}
+#v-aisites .go-optional-settings summary {cursor:pointer;font-weight:700;color:#9bdcff;}
+#v-aisites .go-optional-settings[open] summary {margin-bottom:14px;}
+#v-aisites .go-optional-settings .go-ai-intake {background:#101b2c!important;}
+.go-cal-photo-action {padding:18px 20px;margin-bottom:16px;border:1px solid #3a85af;border-radius:16px;background:linear-gradient(110deg,#122b42,#0e1728);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+.go-cal-photo-action button {background:#45c1f3;border:0;border-radius:11px;padding:11px 17px;color:#061320;font-weight:800;cursor:pointer;}
+</style>
+
+<style id="go-menu-viewport-fix-v2">
+/* Menus are ABSOLUTE to the full-width header, not fixed to its blur containing block. */
+@media (min-width:901px) {
+ html body#top#top#top header#nav.nav { overflow:visible!important; }
+ html body#top#top#top header#nav.nav .menu > .mi { position:static!important; }
+ html body#top#top#top header#nav.nav .menu > .mi > .mega {
+   position:absolute!important;
+   top:calc(100% + 13px)!important;
+   left:50%!important;
+   right:auto!important;
+   width:min(940px,calc(100vw - 72px))!important;
+   max-width:calc(100vw - 72px)!important;
+   max-height:calc(100dvh - 112px)!important;
+   overflow-x:hidden!important;
+   overflow-y:auto!important;
+   margin:0!important;
+   padding:0!important;
+   box-sizing:border-box!important;
+   border-radius:20px!important;
+   border:1px solid rgba(95,164,217,.3)!important;
+   background:rgba(9,15,27,.98)!important;
+   color:#f8fafc!important;
+   box-shadow:0 24px 75px rgba(0,0,0,.62)!important;
+   transform:translateX(-50%) translateY(-9px)!important;
+   opacity:0!important;
+   visibility:hidden!important;
+   pointer-events:none!important;
+   z-index:200!important;
+ }
+ html body#top#top#top header#nav.nav .menu > .mi.open > .mega {
+   opacity:1!important; visibility:visible!important; pointer-events:auto!important;
+   transform:translateX(-50%) translateY(0)!important;
+ }
+ html body#top#top#top header#nav.nav .mega-in,
+ html body#top#top#top header#nav.nav .mega-in.mega-s {
+   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+   gap:22px!important;padding:26px!important;width:100%!important;max-width:none!important;
+   align-items:start!important;
+ }
+ html body#top#top#top header#nav.nav .mega-in .mcol,
+ html body#top#top#top header#nav.nav .mega-in .mcard {min-width:0!important;}
+ html body#top#top#top header#nav.nav .mega-in .mcard {display:block!important;}
+ html body#top#top#top header#nav.nav .mega-in .mcol a {overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important;}
+}
+@media (min-width:901px) and (max-width:1100px) {
+ html body#top#top#top header#nav.nav .mega-in,
+ html body#top#top#top header#nav.nav .mega-in.mega-s {
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media (max-width:900px) {
+ html body#top#top#top header#nav.nav .menu > .mi > .mega {
+   position:static!important;left:auto!important;right:auto!important;top:auto!important;
+   width:100%!important;max-width:100%!important;transform:none!important;
+   overflow-x:hidden!important;box-shadow:none!important;
+ }
+}
+</style>
+
+<style id="go-menu-viewport-final-v3">
+/* Fix: blur on the header creates a containing block for fixed descendants.
+   Keep the floating visual on ::before, never on the header element. */
+@media (min-width:901px) {
+ html body#top#top#top header#nav.nav,
+ html body#top#top#top header#nav.nav.solid,
+ html body#top#top#top header#nav.nav.menu-open,
+ html body#top#top#top header#nav.nav.light {
+   -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
+   filter:none!important; transform:none!important; perspective:none!important;
+   contain:none!important; overflow:visible!important;
+ }
+ html body#top#top#top header#nav.nav::before {
+   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+   background:rgba(5,9,20,.62);border-radius:inherit;
+   backdrop-filter:blur(16px) saturate(140%);
+   -webkit-backdrop-filter:blur(16px) saturate(140%);
+ }
+ html body#top#top#top header#nav.nav nav#menu.menu { transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;perspective:none!important;contain:none!important;}
+ html body#top#top#top header#nav.nav .menu > .mi {position:static!important;}
+ html body#top#top#top header#nav.nav .menu > .mi > .mega {
+   position:fixed!important;
+   top:90px!important;left:50vw!important;right:auto!important;bottom:auto!important;
+   width:min(940px,calc(100vw - 48px))!important;max-width:calc(100vw - 48px)!important;
+   margin:0!important; padding:0!important; box-sizing:border-box!important;
+   max-height:calc(100dvh - 105px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+   transform:translateX(-50%) translateY(-8px)!important;
+   border-radius:20px!important;border:1px solid rgba(95,164,217,.3)!important;
+   background:rgba(9,15,27,.98)!important;
+   box-shadow:0 28px 80px rgba(0,0,0,.65)!important;
+   opacity:0!important;visibility:hidden!important;pointer-events:none!important;z-index:2000!important;
+ }
+ html body#top#top#top header#nav.nav .menu > .mi.open > .mega {
+   opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+   transform:translateX(-50%) translateY(0)!important;
+ }
+ html body#top#top#top header#nav.nav .mega-in,
+ html body#top#top#top header#nav.nav .mega-in.mega-s {
+   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+   gap:18px!important; padding:24px!important;width:100%!important;max-width:none!important;
+ }
+ html body#top#top#top header#nav.nav .mega-in .mcol,
+ html body#top#top#top header#nav.nav .mega-in .mcard {min-width:0!important;}
+}
+@media (min-width:901px) and (max-width:1150px) {
+ html body#top#top#top header#nav.nav .mega-in,
+ html body#top#top#top header#nav.nav .mega-in.mega-s {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
+</style>
+
+<style id="go-menu-portal-css">
+@media (min-width:901px) {
+ html body#top#top#top > .go-viewport-mega {
+  display:block!important;position:fixed!important;z-index:9999!important;
+  top:91px!important;left:50vw!important;right:auto!important;bottom:auto!important;
+  width:min(940px,calc(100vw - 48px))!important;max-width:calc(100vw - 48px)!important;
+  margin:0!important;padding:0!important;box-sizing:border-box!important;
+  max-height:calc(100dvh - 106px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+  border:1px solid rgba(95,164,217,.32)!important;border-radius:20px!important;
+  background:rgba(9,15,27,.98)!important;color:#f8fafc!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+  box-shadow:0 28px 80px rgba(0,0,0,.7)!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translateX(-50%) translateY(-8px)!important;
+  transition:opacity .15s,transform .15s,visibility .15s!important;
+ }
+ html body#top#top#top > .go-viewport-mega.go-visible {
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  transform:translateX(-50%) translateY(0)!important;
+ }
+ html body#top#top#top > .go-viewport-mega .mega-in,
+ html body#top#top#top > .go-viewport-mega .mega-in.mega-s {
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:20px!important;padding:24px!important;max-width:none!important;width:100%!important;
+ }
+ html body#top#top#top > .go-viewport-mega .mcard {display:block!important;min-width:0!important;}
+ html body#top#top#top > .go-viewport-mega .mcard .ph {height:95px!important;}
+ html body#top#top#top > .go-viewport-mega .mcol {min-width:0!important;}
+ html body#top#top#top > .go-viewport-mega .mcol a {font-size:1rem!important;white-space:normal!important;overflow-wrap:normal!important;}
+ html body#top#top#top > .go-viewport-mega .mcol a small {font-size:.77rem!important;}
+}
+@media (min-width:901px) and (max-width:1150px) {
+ html body#top#top#top > .go-viewport-mega .mega-in,
+ html body#top#top#top > .go-viewport-mega .mega-in.mega-s {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+}
+</style>
 </head>
 <body class="theme-neon-blue font-sans" id="top" data-page="home">
 <nav class="mtab" id="mtab"><a href="/dashboard" data-link data-t="dashboard"><i>🏠</i>Dashboard</a><a href="/studio" data-link data-t="studio"><i>🎨</i>Studio</a><a href="/pro" data-link data-t="pro"><i>⚡</i>Pro</a><a href="/messages" data-link data-t="messages"><i>💬</i>Messages</a><a href="/settings" data-link data-t="settings"><i>⚙️</i>Settings</a></nav>
@@ -2345,7 +2535,7 @@ html body#top#top#top .go-settings-points-number span{color:#CBD5E1}
       <div class="mi"><a class="ml" href="/pricing" data-link>Pricing</a></div>
     </nav>
 
-    <div class="nav-end"><span id="authArea" class="row" style="flex-wrap:nowrap"></span></div>
+    <div class="nav-end"><span id="authArea" class="row" style="flex-wrap:nowrap"><button class="btn-ghost" type="button" onclick="openAuth('login')">Log in</button><button class="btn" type="button" onclick="openAuth('signup')">Get started</button></span></div>
     <button class="burger" id="burger" type="button" aria-label="Open menu" onclick="toggleBurger()"><span></span></button>
   </div>
 </header>
@@ -3149,9 +3339,10 @@ html body#top#top#top .go-settings-points-number span{color:#CBD5E1}
   <div class="panel" id="aiPaywall" style="display:none;text-align:center"><div style="font-size:2rem">\uD83D\uDD12</div><h2>AI website generator is locked</h2><p style="opacity:.8">You need a paid plan to create websites with AI. Upgrade to unlock it.</p><button class="btn" type="button" onclick="payNow('pro')">Get Pro \u00b7 EUR 19.99 / month</button> <button class="btn-ghost" type="button" onclick="payNow('agency')">Get Agency \u00b7 EUR 99 / month</button></div>
   <div class="go-free-guide" id="goFreeGuide" aria-live="polite"><div><strong id="goAiQuotaTitle">Checking plan…</strong><span id="goFreeCodeStatus">Loading allowance…</span><small id="goAiQuotaNote">Your plan and usage are checked with the server.</small></div><div><strong id="goAiSitesTitle">Published websites</strong><span id="goFreeLinkStatus">Loading sites…</span><small id="goAiSitesNote">Website availability depends on your account plan.</small></div></div>
   <div class="panel" id="aiFormPanel"><h2>Create a new website</h2>
-    <div class="ai-form"><input id="aiName" maxlength="60" placeholder="Website name (e.g. Sunny Barber)"><textarea id="aiDesc" rows="5" maxlength="1500" placeholder="Describe the business: what you do, services, prices, city, style you like..."></textarea>
+    <div class="ai-form"><input id="aiName" maxlength="60" placeholder="Website name (e.g. Sunny Barber)"><textarea id="aiDesc" rows="3" maxlength="1500" placeholder="Describe the business: what you do, services, prices, city, style you like..."></textarea>
     <select id="aiLang" onchange="this.dataset.chosen='1'" aria-label="Language for AI generated site"><option value="en">English</option><option value="bg">Bulgarian</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="tr">Turkish</option><option value="ro">Romanian</option><option value="el">Greek</option><option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="hi">Hindi</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="sq">Albanian</option><option value="ab">Abkhazian</option><option value="aa">Afar</option><option value="af">Afrikaans</option><option value="ak">Akan</option><option value="am">Amharic</option><option value="an">Aragonese</option><option value="hy">Armenian</option><option value="as">Assamese</option><option value="av">Avaric</option><option value="ae">Avestan</option><option value="ay">Aymara</option><option value="az">Azerbaijani</option><option value="bm">Bambara</option><option value="bn">Bangla</option><option value="ba">Bashkir</option><option value="eu">Basque</option><option value="be">Belarusian</option><option value="bi">Bislama</option><option value="bs">Bosnian</option><option value="br">Breton</option><option value="my">Burmese</option><option value="ca">Catalan</option><option value="ch">Chamorro</option><option value="ce">Chechen</option><option value="zh-Hans">Chinese (Simplified)</option><option value="zh-Hant">Chinese (Traditional)</option><option value="cu">Church Slavic</option><option value="cv">Chuvash</option><option value="kw">Cornish</option><option value="co">Corsican</option><option value="cr">Cree</option><option value="hr">Croatian</option><option value="cs">Czech</option><option value="da">Danish</option><option value="dv">Divehi</option><option value="dz">Dzongkha</option><option value="en-GB">English (United Kingdom)</option><option value="en-US">English (United States)</option><option value="eo">Esperanto</option><option value="et">Estonian</option><option value="ee">Ewe</option><option value="fo">Faroese</option><option value="fj">Fijian</option><option value="fi">Finnish</option><option value="fr-CA">French (Canada)</option><option value="ff">Fula</option><option value="gl">Galician</option><option value="lg">Ganda</option><option value="ka">Georgian</option><option value="gn">Guarani</option><option value="gu">Gujarati</option><option value="ht">Haitian Creole</option><option value="ha">Hausa</option><option value="he">Hebrew</option><option value="hz">Herero</option><option value="ho">Hiri Motu</option><option value="hu">Hungarian</option><option value="is">Icelandic</option><option value="io">Ido</option><option value="ig">Igbo</option><option value="id">Indonesian</option><option value="ia">Interlingua</option><option value="ie">Interlingue</option><option value="iu">Inuktitut</option><option value="ik">Inupiaq</option><option value="ga">Irish</option><option value="jv">Javanese</option><option value="kl">Kalaallisut</option><option value="kn">Kannada</option><option value="kr">Kanuri</option><option value="ks">Kashmiri</option><option value="kk">Kazakh</option><option value="km">Khmer</option><option value="ki">Kikuyu</option><option value="rw">Kinyarwanda</option><option value="kv">Komi</option><option value="kg">Kongo</option><option value="kj">Kuanyama</option><option value="ku">Kurdish</option><option value="ky">Kyrgyz</option><option value="lo">Lao</option><option value="la">Latin</option><option value="lv">Latvian</option><option value="li">Limburgish</option><option value="ln">Lingala</option><option value="lt">Lithuanian</option><option value="lu">Luba-Katanga</option><option value="lb">Luxembourgish</option><option value="mk">Macedonian</option><option value="mg">Malagasy</option><option value="ms">Malay</option><option value="ml">Malayalam</option><option value="mt">Maltese</option><option value="gv">Manx</option><option value="mr">Marathi</option><option value="mh">Marshallese</option><option value="mn">Mongolian</option><option value="mi">Māori</option><option value="na">Nauru</option><option value="nv">Navajo</option><option value="ng">Ndonga</option><option value="ne">Nepali</option><option value="nd">North Ndebele</option><option value="se">Northern Sami</option><option value="no">Norwegian</option><option value="nb">Norwegian Bokmål</option><option value="nn">Norwegian Nynorsk</option><option value="ny">Nyanja</option><option value="oc">Occitan</option><option value="or">Odia</option><option value="oj">Ojibwa</option><option value="om">Oromo</option><option value="os">Ossetic</option><option value="pi">Pali</option><option value="ps">Pashto</option><option value="fa">Persian</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="pa">Punjabi</option><option value="qu">Quechua</option><option value="rm">Romansh</option><option value="rn">Rundi</option><option value="sm">Samoan</option><option value="sg">Sango</option><option value="sa">Sanskrit</option><option value="sc">Sardinian</option><option value="gd">Scottish Gaelic</option><option value="sr">Serbian</option><option value="sr-Latn">Serbian (Latin)</option><option value="sh">Serbo-Croatian</option><option value="sn">Shona</option><option value="ii">Sichuan Yi</option><option value="sd">Sindhi</option><option value="si">Sinhala</option><option value="sk">Slovak</option><option value="sl">Slovenian</option><option value="so">Somali</option><option value="nr">South Ndebele</option><option value="st">Southern Sotho</option><option value="es-MX">Spanish (Mexico)</option><option value="su">Sundanese</option><option value="sw">Swahili</option><option value="ss">Swati</option><option value="tl">Tagalog</option><option value="ty">Tahitian</option><option value="tg">Tajik</option><option value="ta">Tamil</option><option value="tt">Tatar</option><option value="te">Telugu</option><option value="th">Thai</option><option value="bo">Tibetan</option><option value="ti">Tigrinya</option><option value="to">Tongan</option><option value="ts">Tsonga</option><option value="tn">Tswana</option><option value="tk">Turkmen</option><option value="tw">Twi</option><option value="ur">Urdu</option><option value="ug">Uyghur</option><option value="uz">Uzbek</option><option value="ve">Venda</option><option value="vi">Vietnamese</option><option value="vo">Volapük</option><option value="wa">Walloon</option><option value="cy">Welsh</option><option value="fy">Western Frisian</option><option value="wo">Wolof</option><option value="xh">Xhosa</option><option value="yi">Yiddish</option><option value="yo">Yoruba</option><option value="za">Zhuang</option><option value="zu">Zulu</option></select>
 
+<details class="go-optional-settings"><summary>Допълнителни опции · снимки, AI разчитане, медия</summary>
 <div class="go-ai-intake" id="goBusinessIntake">
   <h3>📸 AI Vision — understand your business</h3>
   <p>Upload a photo of a price list, storefront, menu or Instagram/Google Maps screenshot. Or paste a public website URL. AI reads the details to help build your site and genuine offers. Review the extracted facts first.</p>
@@ -3162,7 +3353,9 @@ html body#top#top#top .go-settings-points-number span{color:#CBD5E1}
   <button type="button" id="goBusinessVisionApply" class="btn" onclick="goApplyBusinessFacts()" hidden>✓ Use detected information for this website</button>
 </div>
     <div class="go-ai-media-box" style="margin:12px 0;padding:15px;border:1px solid #36465c;border-radius:14px;background:#101824"><label for="goAiMedia" style="display:block;font-weight:700;color:#e4eefa;margin-bottom:7px">Add photos or a video to the AI website</label><input id="goAiMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple style="max-width:100%;color:#d7e2f2"><div id="goAiMediaList" aria-live="polite" style="font-size:12px;color:#bfd4f3"></div></div>
-    <div class="go-output-choice"><span>Choose your result</span><label><input name="goExportMode" type="radio" value="link" checked> Publish a link</label><label><input name="goExportMode" type="radio" value="code"> Download source code</label></div><label class="go-code-language" id="goCodeFmtRow" hidden>Code format <select id="goCodeLanguage"><option value="fullstack">Full-stack: frontend + backend (Node.js + Express, ZIP)</option><option value="html">HTML + CSS (standalone .html)</option><option value="react">React (JSX component)</option><option value="react-ts">React + TypeScript (TSX)</option><option value="vue">Vue 3 (single-file component)</option><option value="svelte">Svelte (single-file component)</option><option value="astro">Astro (single-file page)</option><option value="php">PHP (standalone .php)</option><option value="python">Python (Flask app)</option><option value="node">Node.js (HTTP server)</option><option value="go">Go (HTTP server)</option><option value="java">Java (HTTP server)</option><option value="csharp">C# (ASP.NET Core)</option></select></label><p class="go-small-help">Free plan: one lifetime source-code generation plus one replaceable AI website link. Source-code use never resets when a website is deleted. Select a source format to download your generated website. HTML works directly in a browser; React, TypeScript, Vue, Svelte, Astro, PHP, Python, Node.js, Go, Java and C# require their normal development environment. These exports contain the generated public page; GoldOffer orders, bookings and messages work only on a hosted GoldOffer link.</p><button class="btn" id="aiGo" onclick="generateSite()">Generate website</button><div id="aiMsg" aria-live="polite" style="opacity:.8"></div></div></div>
+    
+</details>
+<div class="go-output-choice"><span>Choose your result</span><label><input name="goExportMode" type="radio" value="link" checked> Publish a link</label><label><input name="goExportMode" type="radio" value="code"> Download source code</label></div><label class="go-code-language" id="goCodeFmtRow" hidden>Code format <select id="goCodeLanguage"><option value="fullstack">Full-stack: frontend + backend (Node.js + Express, ZIP)</option><option value="html">HTML + CSS (standalone .html)</option><option value="react">React (JSX component)</option><option value="react-ts">React + TypeScript (TSX)</option><option value="vue">Vue 3 (single-file component)</option><option value="svelte">Svelte (single-file component)</option><option value="astro">Astro (single-file page)</option><option value="php">PHP (standalone .php)</option><option value="python">Python (Flask app)</option><option value="node">Node.js (HTTP server)</option><option value="go">Go (HTTP server)</option><option value="java">Java (HTTP server)</option><option value="csharp">C# (ASP.NET Core)</option></select></label><p class="go-small-help">Free plan: one lifetime source-code generation plus one replaceable AI website link. Source-code use never resets when a website is deleted. Select a source format to download your generated website. HTML works directly in a browser; React, TypeScript, Vue, Svelte, Astro, PHP, Python, Node.js, Go, Java and C# require their normal development environment. These exports contain the generated public page; GoldOffer orders, bookings and messages work only on a hosted GoldOffer link.</p><button class="btn" id="aiGo" onclick="generateSite()">Generate website</button><div id="aiMsg" aria-live="polite" style="opacity:.8"></div></div></div>
   <div class="panel"><h2>Your websites</h2><div id="sitesList">Loading...</div></div>
 </div></main>
 
@@ -3425,10 +3618,10 @@ async function loadSites() {
         if (plan !== 'free') S.user.subscriptionStatus = 'active';
       }
       if (plan === 'free') {
-        $('goAiQuotaTitle').textContent = 'FREE · Source code';
-        $('goFreeCodeStatus').textContent = d.freeCodeUsed ? 'Used · 0 of 1 remaining' : 'Available · 1 of 1';
+        $('goAiQuotaTitle').textContent = 'FREE · AI points';
+        $('goFreeCodeStatus').textContent = d.credits ? d.credits.balance + ' points available' : 'Checking points…';
         $('goFreeCodeStatus').classList.toggle('go-used', !!d.freeCodeUsed);
-        $('goAiQuotaNote').textContent = 'One lifetime code export. Deleting a website does not reset it.';
+        $('goAiQuotaNote').textContent = '30 one-time plan points · AI site costs 10 · Source code export: ' + (d.freeCodeUsed ? 'used' : '1 available') + '.';
         $('goAiSitesTitle').textContent = 'FREE · Published link';
         $('goFreeLinkStatus').textContent = d.freeLinkUsed ? 'Occupied by: ' + (d.freeActiveSite?.siteName || 'AI website') : 'Available · 0 of 1 active';
         $('goAiSitesNote').textContent = 'Delete your active AI website to free the slot.';
@@ -3436,17 +3629,17 @@ async function loadSites() {
           $('goAiQuotaNote').textContent = 'Owner email is not verified. Confirm it to activate Agency benefits.';
         }
       } else {
-        const cap = Math.max(0, Number(d.aiMonthlyLimit) || Number(d.planLimits?.aiGen) || 0);
-        const used = Math.max(0, Number(d.aiMonthlyUsed) || 0);
-        $('goAiQuotaTitle').textContent = plan.toUpperCase() + ' · AI generations / month';
-        $('goFreeCodeStatus').textContent = Math.max(0, cap - used) + ' of ' + cap + ' remaining';
-        $('goFreeCodeStatus').classList.remove('go-used');
-        $('goAiQuotaNote').textContent = used + ' used this calendar month · counts code and link generations.';
+        const wallet = d.credits;
+        $('goAiQuotaTitle').textContent = plan.toUpperCase() + ' · AI points';
+        $('goFreeCodeStatus').textContent = wallet ? Number(wallet.balance).toLocaleString('en-US') + ' points available' : 'Could not load balance';
+        $('goFreeCodeStatus').classList.toggle('go-used', !!wallet && wallet.balance <= 0);
+        $('goAiQuotaNote').textContent = wallet ? Number(wallet.monthly) + ' plan points + ' + Number(wallet.bonus) + ' bonus · ' + Number(wallet.allowance) + ' included per month · Website: 10 points' : 'Refresh to check your MongoDB wallet.';
         $('goAiSitesTitle').textContent = plan.toUpperCase() + ' · Website capacity';
         $('goFreeLinkStatus').textContent = (d.sites?.length || 0) + ' of ' + (d.cap || d.planLimits?.sites || 0) + ' websites';
         $('goAiSitesNote').textContent = 'Pro tools are unlocked on this plan. The main site counts toward capacity.';
       }
     }
+    if (typeof refreshPoints === 'function') refreshPoints();
     box.innerHTML = d.sites.map(x => '<div class="site-card' + (x.id === d.currentId ? ' cur' : '') + '"><div><b>' + esc(x.siteName) + '</b>' + (x.isMain ? ' · <span>Main site</span>' : '') + (x.aiGenerated ? ' · AI' : '') + '<br><small style="opacity:.7">' + esc(x.siteUrl || '—') + '</small></div><div class="acts">' + (x.siteUrl ? '<a class="btn-ghost" target="_blank" rel="noopener" href="' + esc(x.siteUrl) + '">Open</a>' : '') + (x.id === d.currentId ? '<span class="btn-ghost" data-notr>✓ Current</span>' : '<button class="btn-ghost" onclick="switchSite(\'' + x.id + '\')">Switch to this site</button>') + (!x.isMain ? '<button class="btn-ghost" onclick="deleteSite(\'' + x.id + '\')">Delete</button>' : '') + '</div></div>').join('');
     if (!d.aiReady && $('aiMsg')) $('aiMsg').textContent = 'AI key is not set on the server yet (OPENROUTER_API_KEY).';
   } catch (e) { box.textContent = e.message; }
@@ -4032,6 +4225,7 @@ async function deleteSite(id) {
 
   // ---------- Navigation menus and light/dark switching ----------
   function closeMenus() {
+    document.querySelectorAll('.go-viewport-mega').forEach(p => p.classList.remove('go-visible'));
     document.querySelectorAll('[data-menu]').forEach(i => { i.classList.remove('open'); i.querySelector('.mb').setAttribute('aria-expanded', 'false'); });
     $('nav').classList.remove('menu-open');
   }
@@ -4041,15 +4235,34 @@ async function deleteSite(id) {
   }
   function initMenu() {
     const items = [...document.querySelectorAll('[data-menu]')];
+    // Move desktop dropdowns to document.body so header/menu transforms and blur cannot shift them.
+    const portalRecords = items.map(it => ({it, panel:it.querySelector('.mega')}));
+    function placeMegaPanels() {
+      const desktop = window.innerWidth > 900;
+      portalRecords.forEach(({it,panel}) => {
+        if (!panel) return;
+        if (desktop) { panel.classList.add('go-viewport-mega'); document.body.appendChild(panel); }
+        else { panel.classList.remove('go-viewport-mega','go-visible'); it.appendChild(panel); }
+      });
+    }
+    placeMegaPanels();
+    window.addEventListener('resize', () => { closeMenus(); placeMegaPanels(); }, {passive:true});
     const canHover = () => window.matchMedia('(hover: hover) and (min-width: 901px)').matches;
-    const open = (it) => { closeMenus(); it.classList.add('open'); it.querySelector('.mb').setAttribute('aria-expanded', 'true'); $('nav').classList.add('menu-open'); };
+    const open = (it) => { clearTimeout(window.goMenuCloseTimer); closeMenus(); it.classList.add('open'); if (window.innerWidth > 900) portalRecords.find(x => x.it === it)?.panel?.classList.add('go-visible'); it.querySelector('.mb').setAttribute('aria-expanded', 'true'); $('nav').classList.add('menu-open'); };
     items.forEach(it => {
       const b = it.querySelector('.mb');
       it.addEventListener('mouseenter', () => { if (canHover()) open(it); });
-      it.addEventListener('mouseleave', () => { if (canHover()) closeMenus(); });
+      it.addEventListener('mouseleave', () => { if (canHover()) { clearTimeout(window.goMenuCloseTimer); window.goMenuCloseTimer = setTimeout(closeMenus, 230); } });
+      // The desktop panel is portaled to body, so it is no longer a descendant of `it`.
+      // Keep using its original, stable reference instead of querying the moved node.
+      const panel = portalRecords.find(record => record.it === it)?.panel;
+      if (panel) {
+        panel.addEventListener('mouseenter', () => clearTimeout(window.goMenuCloseTimer));
+        panel.addEventListener('mouseleave', () => { if (canHover()) { clearTimeout(window.goMenuCloseTimer); window.goMenuCloseTimer = setTimeout(closeMenus, 160); } });
+      }
       b.addEventListener('click', (e) => { e.stopPropagation(); if (it.classList.contains('open')) closeMenus(); else open(it); });
     });
-    document.addEventListener('click', (e) => { if (!e.target.closest('[data-menu]')) closeMenus(); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('[data-menu]') && !e.target.closest('.go-viewport-mega')) closeMenus(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenus(); $('nav').classList.remove('open'); } });
   }
   function setNavTheme() {
@@ -5573,7 +5786,7 @@ function renderCalendar() {
   const hrs = DOW.map(([k, l]) => { const h = c.hours[k] || { on: false, from: '09:00', to: '18:00' }; return '<div class="wk-hrs"><b>' + l + '</b><input type="checkbox" id="ch_' + k + '"' + (h.on ? ' checked' : '') + '><input type="time" id="cf_' + k + '" value="' + h.from + '"><input type="time" id="ct_' + k + '" value="' + h.to + '"></div>'; }).join('');
   const brk = (c.breaks || [])[0] || { from: '', to: '' };
   const byDay = {}; CAL.appointments.forEach(a => { const d = new Date(a.startsAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); (byDay[d] = byDay[d] || []).push(a); });
-  $('calBody').innerHTML = '<div class="wk-panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h3>Online booking is ' + (c.enabled ? '<span class="wk-chip ok">ON</span>' : '<span class="wk-chip warn">OFF</span>') + '</h3><button class="btn" onclick="calSave(' + (!c.enabled) + ')">' + (c.enabled ? 'Turn off' : 'Turn on and save') + '</button></div>'
+  $('calBody').innerHTML = '<div class="go-cal-photo-action"><div><strong>📸 Работно време от снимка</strong><p style="color:#acc7df;margin:4px 0 0">Снимай графика или качи изображение. AI ще попълни часовете само след потвърждение.</p></div><button type="button" onclick="document.getElementById(\'goScheduleImage\').click()">📷 Снимай / избери снимка</button></div><div class="wk-panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><h3>Online booking is ' + (c.enabled ? '<span class="wk-chip ok">ON</span>' : '<span class="wk-chip warn">OFF</span>') + '</h3><button class="btn" onclick="calSave(' + (!c.enabled) + ')">' + (c.enabled ? 'Turn off' : 'Turn on and save') + '</button></div>'
     + '<h4 style="margin:14px 0 4px">Working hours</h4>' + '<div class="go-ai-intake"><h3>📷 AI working hours</h3><p>Photograph your schedule or describe the days and hours. Preview the interpretation before applying it to bookings.</p><textarea id="goScheduleText" rows="3" placeholder="Example: Monday–Friday 09:00–19:00, Saturday 10:00–15:00, Sunday closed; break 13:00–14:00"></textarea><input type="file" id="goScheduleImage" accept="image/png,image/jpeg,image/webp" capture="environment"><div class="go-intake-buttons"><button type="button" class="btn-ghost" onclick="goAnalyzeSchedule()">✨ Read schedule</button><button type="button" class="go-voice" onclick="goDictateTo(\'goScheduleText\')">🎙 Speak hours</button></div><div class="go-intake-feedback" id="goSchedulePreview">Review the suggested hours. No changes are saved automatically.</div><button id="goApplyScheduleBtn" class="btn" type="button" onclick="goApplySchedule()" hidden>✓ Fill calendar fields</button></div>' + hrs
     + '<div class="wk-grid" style="margin-top:12px"><label>Break from<input type="time" id="cbf" value="' + brk.from + '"></label><label>Break to<input type="time" id="cbt" value="' + brk.to + '"></label><label>Visit length (min)<input type="number" id="cdur" min="5" max="600" value="' + c.durationMin + '"></label><label>Slot step (min)<select id="cstep">' + [10, 15, 20, 30, 45, 60].map(n => '<option' + (c.stepMin === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label>Buffer after (min)<input type="number" id="cbuf" min="0" max="120" value="' + c.bufferMin + '"></label><label>Min. notice (hours)<input type="number" id="cnot" min="0" max="168" value="' + c.noticeHours + '"></label><label>Book up to (days)<input type="number" id="cdays" min="1" max="365" value="' + c.daysAhead + '"></label><label>Time zone<input id="ctz" value="' + esc(c.tz) + '"></label></div>'
     + '<label style="display:block;margin-top:12px;font-size:.78rem;color:#9aa6ba">Days off (YYYY-MM-DD, one per line)<textarea id="cclosed" rows="2">' + esc((c.closedDates || []).join('\n')) + '</textarea></label>'

@@ -567,8 +567,8 @@ async function sendMail({ to, subject, html, text }) {
 const FREE_OFFER_LIMIT = 3;
 const PLANS = {
   free:   { name: 'Free',   price: 0,  offers: 3,    sites: 1,  aiGen: 1, credits: 30, creditsPeriod: 'once',  aiGenPeriod: 'lifetime-code / replaceable-link', proModules: false, whiteLabel: false, customDomain: false, templateSites: false },
-  pro:    { name: 'Pro',    price: 19.99, offers: 500,  sites: 15,  aiGen: 9999, credits: 300, creditsPeriod: 'month',  aiGenPeriod: 'month', proModules: true, whiteLabel: false, customDomain: false, templateSites: false },
-  agency: { name: 'Agency', price: 99, offers: 2000, sites: 45, aiGen: 9999, credits: 1500, creditsPeriod: 'month', prioritizedAi: true, aiGenPeriod: 'month', proModules: true, whiteLabel: true,  customDomain: true,  templateSites: true }
+  pro:    { name: 'Pro',    price: 19.99, offers: 500,  sites: 15,  aiGen: null, credits: 300, creditsPeriod: 'month',  aiGenPeriod: 'month', proModules: true, whiteLabel: false, customDomain: false, templateSites: false },
+  agency: { name: 'Agency', price: 99, offers: 2000, sites: 45, aiGen: null, credits: 1500, creditsPeriod: 'month', prioritizedAi: true, aiGenPeriod: 'month', proModules: true, whiteLabel: true,  customDomain: true,  templateSites: true }
 };
 // Existing paying users without a plan field are treated as Pro.
 // Owner accounts (comma-separated emails in OWNER_EMAILS, default: the creator) always get the Agency plan for free.
@@ -603,21 +603,27 @@ const CREDIT_PACKS = {
 };
 const GOCredit = mongoose.model('GOCredit', new mongoose.Schema({
   sellerId: { type: mongoose.Schema.Types.ObjectId, required: true, unique: true, index: true },
-  monthly: { type: Number, default: 0 }, bonus: { type: Number, default: 0 },
+  monthly: { type: Number, default: 0 }, bonus: { type: Number, default: 0 }, planAtRefill: String,
   period: String, granted: { type: [String], default: [] }, historicalReconciled: { type: Boolean, default: false }, historicalSiteCount: { type: Number, default: 0 }, createdAt: { type: Date, default: Date.now }
 }));
 async function creditState(root) {
   const plan = planOf(root), L = PLANS[plan] || PLANS.free, mk = new Date().toISOString().slice(0, 7);
   let c = await GOCredit.findOne({ sellerId: root._id });
   if (!c) {
-    try { c = await GOCredit.create({ sellerId: root._id, monthly: L.credits, period: plan === 'free' ? 'once' : mk }); }
+    try { c = await GOCredit.create({ sellerId: root._id, monthly: L.credits, period: plan === 'free' ? 'once' : mk, planAtRefill: plan }); }
     catch (e) { c = await GOCredit.findOne({ sellerId: root._id }); }
-  } else if (plan !== 'free' && c.period !== mk) {
-    // New month on a paid plan: the monthly allowance refills (unused monthly points do not roll over).
-    await GOCredit.updateOne({ _id: c._id, period: { $ne: mk } }, { $set: { monthly: L.credits, period: mk } });
+  } else if (plan !== 'free' && (c.period !== mk || (c.planAtRefill && c.planAtRefill !== plan))) {
+    // MongoDB is authoritative. Refill only on a new UTC month or verified plan change.
+    // A missing planAtRefill is legacy data: do not refill it again on a page refresh.
+    const filter = { _id: c._id, period: c.period };
+    if (c.planAtRefill) filter.planAtRefill = c.planAtRefill;
+    else filter.planAtRefill = { $exists: false };
+    await GOCredit.updateOne(filter, { $set: { monthly: L.credits, period: mk, planAtRefill: plan } });
     c = await GOCredit.findOne({ sellerId: root._id });
-  } else if (plan !== 'free' && c.period === 'once') {
-    await GOCredit.updateOne({ _id: c._id }, { $set: { monthly: Math.max(c.monthly, L.credits), period: mk } });
+  } else if (plan === 'free' && c.period !== 'once' && c.planAtRefill && c.planAtRefill !== 'free') {
+    // Downgrades do not retain paid monthly credits; purchased bonus points stay intact.
+    await GOCredit.updateOne({ _id: c._id, period: c.period, planAtRefill: c.planAtRefill },
+      { $set: { monthly: 0, period: 'once', planAtRefill: 'free' } });
     c = await GOCredit.findOne({ sellerId: root._id });
   }
   // One-time migration: sites made before the first credits ledger existed.
@@ -635,15 +641,26 @@ async function creditState(root) {
   return { monthly: c.monthly || 0, bonus: c.bonus || 0, balance: (c.monthly || 0) + (c.bonus || 0), plan, monthlyAllowance: L.credits, historicalSiteCount: c.historicalSiteCount || 0, doc: c };
 }
 async function spendCredits(root, cost) {
-  const st = await creditState(root);
-  if (st.balance < cost) return false;
-  const fromM = Math.min(st.monthly, cost), fromB = cost - fromM;
-  const r = await GOCredit.updateOne({ _id: st.doc._id, monthly: { $gte: fromM }, bonus: { $gte: fromB } }, { $inc: { monthly: -fromM, bonus: -fromB } });
-  return ((r.modifiedCount != null ? r.modifiedCount : r.nModified) || 0) > 0 ? { fromM, fromB } : false;
+  if (!Number.isSafeInteger(cost) || cost <= 0) return false;
+  await creditState(root);
+  // Single-document atomic update: no two requests can spend the same remaining points.
+  const c = await GOCredit.findOneAndUpdate({
+    sellerId: root._id,
+    $expr: { $gte: [{ $add: ['$monthly', '$bonus'] }, cost] }
+  }, [{ $set: {
+    monthly: { $max: [0, { $subtract: ['$monthly', cost] }] },
+    bonus: { $subtract: ['$bonus', { $max: [0, { $subtract: [cost, '$monthly'] }] }] }
+  } }], { new: false });
+  if (!c) return false;
+  return { fromM: Math.min(c.monthly, cost), fromB: Math.max(0, cost - c.monthly), refunded: false };
 }
 async function refundCredits(root, spent) {
-  if (!spent) return;
-  await GOCredit.updateOne({ sellerId: root._id }, { $inc: { monthly: spent.fromM || 0, bonus: spent.fromB || 0 } }).catch(() => {});
+  if (!spent || spent.refunded) return;
+  spent.refunded = true; // finish + close can both fire; never refund twice
+  try {
+    await GOCredit.updateOne({ sellerId: root._id },
+      { $inc: { monthly: spent.fromM || 0, bonus: spent.fromB || 0 } });
+  } catch (e) { console.error('AI point refund failed', e); }
 }
 async function grantCreditPack(sess) {
   try {
@@ -5206,10 +5223,12 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
     const freeLinkUsed = subs.filter(x => x.aiGenerated).length;
     const monthUsage = await GOAiUsage.findOne({ sellerId: root._id, day: monthKey() }).select('count').lean();
     const currentPlan = planOf(root);
-    res.json({
+    const wallet = await creditState(root);
+    res.set('Cache-Control', 'no-store').json({
       freeCodeUsed, freeLinkUsed, freeLinkLimit: 1,
       aiMonthlyUsed: (monthUsage && monthUsage.count) || 0,
-      aiMonthlyLimit: currentPlan === 'free' ? null : limitsOf(root).aiGen,
+      aiMonthlyLimit: null,
+      credits: { balance: wallet.balance, monthly: wallet.monthly, bonus: wallet.bonus, allowance: wallet.monthlyAllowance },
       ownerStatus: {
         mainAccount: String(req.user.id) === String(root._id),
         emailVerified: root.emailVerified !== false,
@@ -5861,7 +5880,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       });
     }
     const genCap = limitsOf(root).aiGen;
-    if (!isFree && genCap <= 0) return res.status(402).json({ message: 'AI website generation is unavailable for your account.', upgrade: true });
+    if (!isFree && genCap === 0) return res.status(402).json({ message: 'AI website generation is unavailable for your account.', upgrade: true });
     const name = cleanStr(req.body.name, 60), desc = cleanStr(req.body.description, 1500);
     const uploadedMedia = goAiMediaFromRequest(req.body.media);
     for (const m of uploadedMedia) {

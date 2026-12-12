@@ -1,0 +1,61 @@
+--- a/server/server.js
++++ b/server/server.js
+@@ -5802,7 +5802,7 @@
+       res.on('finish', () => { if (res.statusCode >= 400) GOFreeCodeExport.deleteOne({ sellerId: root._id }).catch(() => {}); });
+     } else {
+       const spent = await spendCredits(root, CREDIT_COST.site);
+-      if (!spent) return res.status(402).json({ message: `Not enough AI points. Creating a website costs ${CREDIT_COST.site} points. Buy a points pack or upgrade your plan.`, needCredits: true, upgrade: true });
++      if (!spent) return res.status(402).json({ message: `Not enough AI points. Creating a website costs ${CREDIT_COST.site} points. Your plan allowance has been used; upgrade your plan or wait for the next renewal.`, needCredits: true, upgrade: true });
+       res.on('finish', () => { if (res.statusCode >= 400) refundCredits(root, spent); });
+       res.on('close', () => { if (!res.writableEnded) refundCredits(root, spent); });
+     }
+@@ -6243,7 +6243,7 @@
+     const [offers, usage] = await Promise.all([Offer.countDocuments({ userId: req.user.id }), GOAiUsage.findOne({ sellerId: root._id, day: monthKey() }).lean()]);
+     const freeCodeUsed = planOf(root) === 'free' ? !!(await GOFreeCodeExport.exists({ sellerId: root._id })) : null;
+     const _cs = await creditState(root).catch(() => null);
+-    res.json({ credits: _cs ? { balance: _cs.balance, monthly: _cs.monthly, bonus: _cs.bonus, costs: CREDIT_COST } : null, plan: planOf(root), limits: L, plans: PLANS, usage: { offers, sites: ids.length, aiGen: usage ? usage.count : 0, freeCodeUsed }, freeBenefits: { sourceCodeGenerations: 1, simultaneousAiLinks: 1, deleteLinkToCreateAnother: true } });
++    res.json({ credits: _cs ? { balance: _cs.balance, monthly: _cs.monthly, bonus: _cs.bonus, monthlyAllowance: _cs.monthlyAllowance, costs: CREDIT_COST } : null, plan: planOf(root), limits: L, plans: PLANS, usage: { offers, sites: ids.length, aiGen: usage ? usage.count : 0, freeCodeUsed }, freeBenefits: { sourceCodeGenerations: 1, simultaneousAiLinks: 1, deleteLinkToCreateAnother: true } });
+   } catch (e) { res.status(500).json({ message: 'Could not load plan.' }); }
+ });
+ 
+@@ -6307,25 +6307,13 @@
+     if (!root) return res.status(404).json({ message: 'Account not found.' });
+     const st = await creditState(root);
+     res.json({ balance: st.balance, monthly: st.monthly, bonus: st.bonus, plan: st.plan, monthlyAllowance: st.monthlyAllowance, costs: CREDIT_COST,
+-      packs: Object.entries(CREDIT_PACKS).map(([id, p]) => ({ id, points: p.points, price: p.amount / 100, label: p.label })) });
++      planRemaining: st.monthly, planUsed: Math.max(0, st.monthlyAllowance - st.monthly), period: st.doc.period });
+   } catch (e) { res.status(500).json({ message: 'Could not load AI points.' }); }
+ });
+-app.post('/api/credits/checkout', authenticateToken, async (req, res) => {
+-  try {
+-    const root = await familyOf(req.user.id);
+-    if (!root) return res.status(404).json({ message: 'Account not found.' });
+-    if (!process.env.STRIPE_SECRET_KEY) return res.status(503).json({ message: 'Payments are not configured. Add STRIPE_SECRET_KEY in Render environment settings.' });
+-    const id = String((req.body && req.body.pack) || '');
+-    const pack = CREDIT_PACKS[id];
+-    if (!pack) return res.status(400).json({ message: 'Unknown points pack.' });
+-    const session = await stripe.checkout.sessions.create({
+-      mode: 'payment', metadata: { kind: 'credits', pack: id },
+-      line_items: [{ price_data: { currency: 'eur', unit_amount: pack.amount, product_data: { name: 'GoldOffer ' + pack.label } }, quantity: 1 }],
+-      client_reference_id: String(root._id), customer_email: root.email,
+-      success_url: `${PUBLIC_BASE}/dashboard?points=1&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${PUBLIC_BASE}/pricing`
+-    });
+-    res.json({ url: session.url });
+-  } catch (e) { console.error('Credits checkout', e.message); res.status(500).json({ message: 'Could not start checkout.' }); }
++// Additional AI point purchases are disabled. Keep historical payment confirmation below
++// so already-paid sessions can still be reconciled without losing customer credits.
++app.post('/api/credits/checkout', authenticateToken, (req, res) => {
++  res.status(410).json({ message: 'Extra AI point packs are no longer sold. Your plan points renew according to your subscription.' });
+ });
+ app.post('/api/credits/confirm', authenticateToken, async (req, res) => {
+   try {
+@@ -6406,7 +6394,8 @@
+ 
+ 
+ // ======================= Smart notifications: Web Push, AI Radar, Evening Review =======================
+-// Needs: npm i web-push   and env VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (npx web-push generate-vapid-keys), optional VAPID_EMAIL.
++// Requires web-push in package.json plus VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Render.
++// Generate keys once with: npx web-push generate-vapid-keys; never commit private keys.
+ let webpush = null;
+ try {
+   webpush = require('web-push');
