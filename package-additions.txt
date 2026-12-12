@@ -1,0 +1,6 @@
+Добави в package.json -> "dependencies":  "web-push": "^3.6.7"
+(или в терминала:  npm i web-push)
+
+Render -> Environment:
+  VAPID_PUBLIC_KEY=...   VAPID_PRIVATE_KEY=...   VAPID_EMAIL=твой@имейл
+Генерирай ключовете с:  npx web-push generate-vapid-keys
