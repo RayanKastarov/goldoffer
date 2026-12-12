@@ -3726,15 +3726,15 @@ function goHostedBranding(user) {
   if (!user || hasFeature(user, 'whiteLabel') || (user._studio && !goAiActive(user))) return '';
   // AI-built websites use an unobtrusive centre watermark instead of a top bar.
   // It is inserted by the server, not editable model HTML, and never intercepts clicks.
-  if (goAiActive(user)) return `<div id="go-ai-watermark" aria-label="Made with GoldOffer Studio"><span>GoldOffer</span><small>MADE WITH GOLD OFFER STUDIO</small></div>
+  if (goAiActive(user)) return `<aside id="go-ai-watermark" aria-label="Made with GoldOffer Studio"><strong>GoldOffer</strong><small>MADE WITH GOLD OFFER STUDIO</small></aside>
 <style id="go-ai-watermark-css">
-/* One discreet mark at a single document coordinate. It scrolls away with the page. */
-#go-ai-watermark{position:absolute!important;z-index:2147482000!important;left:50%!important;top:clamp(190px,42vh,390px)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(-9deg)!important;pointer-events:none!important;user-select:none!important;touch-action:none!important;display:flex!important;flex-direction:column!important;gap:5px!important;align-items:center!important;justify-content:center!important;width:max-content!important;max-width:85vw!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;mix-blend-mode:normal!important;filter:none!important;opacity:.17!important;color:#dceeff!important;text-align:center!important;white-space:nowrap!important}
-#go-ai-watermark span{font:850 clamp(36px,6.3vw,90px)/1 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:-.065em!important;color:#dceeff!important;-webkit-text-stroke:.6px rgba(9,24,45,.4)!important;text-shadow:0 2px 2px rgba(0,0,0,.25)!important}
-#go-ai-watermark small{font:750 clamp(7px,.8vw,11px)/1.2 system-ui,sans-serif!important;letter-spacing:.20em!important;color:#dceeff!important}
-@media(max-width:600px){#go-ai-watermark{opacity:.15!important;top:240px!important}#go-ai-watermark span{font-size:clamp(36px,10vw,55px)!important}#go-ai-watermark small{font-size:8px!important;letter-spacing:.12em!important}}
-@media print{#go-ai-watermark{position:absolute!important;opacity:.17!important}}
-</style>`;
+#go-ai-watermark{position:fixed!important;z-index:2147482000!important;left:auto!important;right:16px!important;top:auto!important;bottom:16px!important;display:flex!important;align-items:center!important;gap:8px!important;width:max-content!important;max-width:calc(100vw - 32px)!important;padding:9px 13px!important;border-radius:12px!important;background:rgba(7,15,28,.88)!important;border:1px solid rgba(255,255,255,.32)!important;color:#fff!important;box-shadow:0 6px 24px rgba(0,0,0,.24)!important;pointer-events:none!important;user-select:none!important;opacity:1!important;transform:none!important;filter:none!important;mix-blend-mode:normal!important;visibility:visible!important}
+#go-ai-watermark strong{font:800 16px/1 system-ui,sans-serif!important;letter-spacing:-.04em!important;color:#fff!important}
+#go-ai-watermark small{font:700 8px/1.2 system-ui,sans-serif!important;letter-spacing:.08em!important;color:#c9e8ff!important}
+@media(max-width:600px){#go-ai-watermark{padding:7px 10px!important;gap:5px!important}#go-ai-watermark strong{font-size:13px!important}#go-ai-watermark small{font-size:7px!important}}
+@media print{#go-ai-watermark{position:absolute!important}}
+</style>
+<script>(function(){var w=document.getElementById('go-ai-watermark');if(!w)return;var raf=0;function check(){raf=0;var ww=w.offsetWidth,hh=w.offsetHeight,margin=16,W=innerWidth,H=innerHeight;var spots=[[W-ww-margin,H-hh-margin],[margin,H-hh-margin],[W-ww-margin,margin],[margin,margin]];w.style.setProperty('visibility','hidden','important');var best=0,bestScore=Infinity;spots.forEach(function(a,i){var r={left:a[0],top:a[1],right:a[0]+ww,bottom:a[1]+hh},score=0;document.querySelectorAll('h1,h2,h3,p,button,a,input,video,img').forEach(function(el){if(el.closest('#go-ai-watermark'))return;var b=el.getBoundingClientRect();if(b.width===0||b.height===0)return;var x=Math.max(0,Math.min(r.right,b.right)-Math.max(r.left,b.left)),y=Math.max(0,Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top));score+=x*y*(el.matches('button,a,input')?3:1)});if(score<bestScore){bestScore=score;best=i}});w.style.setProperty('left',best%2?margin+'px':'auto','important');w.style.setProperty('right',best%2?'auto':margin+'px','important');w.style.setProperty('top',best>=2?margin+'px':'auto','important');w.style.setProperty('bottom',best>=2?'auto':margin+'px','important');w.style.setProperty('visibility','visible','important')}function schedule(){if(!raf)raf=requestAnimationFrame(check)}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule);else schedule()})();</script>`;
   return `<aside id="go-hosted-branding" data-go-site-type="${goAiActive(user) ? 'ai' : 'standard'}" role="note" aria-label="Website powered by GoldOffer"><i aria-hidden="true">G</i><span>Powered by</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
 <style id="go-hosted-branding-css">
 html body{padding-top:38px!important}
@@ -4675,6 +4675,23 @@ function prepSite(req, user) {
   return true;
 }
 
+// Extra AI pages are stored under the same website record and do not consume site slots.
+app.get('/site/:slug/page/:pageKey', async (req,res) => {
+  try {
+    const user=await User.findOne({slug:req.params.slug});
+    if(!prepSite(req,user) || !goAiActive(user))return res.status(404).send('Page not found.');
+    const key=String(req.params.pageKey||'').toLowerCase();
+    const pages=user.aiPage && Array.isArray(user.aiPage.pages)?user.aiPage.pages:[];
+    if(!pages.some(p=>p && p.slug===key))return res.status(404).send('Page not found.');
+    const offers=await Offer.find({userId:user._id}).sort({createdAt:-1});
+    const inv=await ShopSetting.findOne({sellerId:user._id}).select('stock').lean();
+    user._stockMap=inv?.stock?Object.fromEntries(Object.entries(inv.stock)):{};
+    res.setHeader('Content-Security-Policy',SITE_CSP);
+    res.setHeader('Cache-Control','no-store, max-age=0');
+    res.send(renderAiSite(user,offers,false,key));
+  }catch(e){console.error('[AI page]',e.message);res.status(500).send('Server error');}
+});
+
 app.get('/site/:slug', async (req, res) => {
   try {
     const user = await User.findOne({ slug: req.params.slug });
@@ -5092,9 +5109,10 @@ img{max-width:100%;height:auto}a{color:inherit}
 .ai-float{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80}.ai-float a{display:inline-block;padding:11px 18px;border-radius:999px;background:var(--a);color:var(--on);font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0005}
 .go-public-announcement{margin:12px auto!important;max-width:1100px}`;
 }
+const GO_AI_PAGE_LINK_CSS='<style>.go-ai-page-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:26px 18px;font:600 14px system-ui,sans-serif;background:var(--panel)}.go-ai-page-links a{color:var(--text);text-decoration:underline;text-underline-offset:3px}</style>';
 const AI_STORE_CSS = `<style id="go-ai-theme-cards">.go-ai-recovered-photo{display:block;width:100%;height:100%;min-height:300px;max-height:650px;object-fit:cover;border-radius:inherit}.ai-original{overflow-wrap:anywhere}.ai-original h1{font-size:clamp(2.35rem,6.8vw,6.5rem);max-width:100%;overflow-wrap:normal;word-break:normal}.ai-original img{object-fit:cover}.ai-original section{min-width:0}.ai-original a{cursor:pointer}@media(max-width:760px){.ai-original{overflow-x:clip}.ai-original h1{font-size:clamp(2.3rem,11vw,4.4rem)}.go-ai-recovered-photo{min-height:210px}}.ai-offers{gap:clamp(12px,2vw,24px)}body .ai-offer{background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 19%,transparent);border-radius:var(--go-card-radius,18px)}body .ai-offer-body,body .ai-offer-title,body .ai-offer-desc{color:var(--text);-webkit-text-fill-color:var(--text)}body .ai-offer-desc{opacity:.82}body .ai-offer-price{color:var(--a);-webkit-text-fill-color:var(--a)}body .ai-offer .go-ai-stock{top:12px;left:12px;right:auto;bottom:auto}body .go-ai-stock.is-out{background:#b91c39;color:#fff}body #goAISearch{color:var(--text);background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 28%,transparent)!important}</style>`;
 const AI_READABILITY_SCRIPT = "<script id=\"go-ai-accessible-contrast\">(function(){\nfunction rgb(c){var m=String(c).match(/^rgba?\\(\\s*(\\d+)[ ,]+(\\d+)[ ,]+(\\d+)(?:[ ,/]+([\\d.]+))?/i);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null}\nfunction lum(c){var a=c.slice(0,3).map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}\nfunction ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}\nfunction effectiveBackground(el){var chain=[],p=el;while(p&&p.nodeType===1){chain.unshift(p);p=p.parentElement}var out=[255,255,255];for(var j=0;j<chain.length;j++){var st=getComputedStyle(chain[j]);if(st.backgroundImage&&st.backgroundImage!=='none')return null;var v=rgb(st.backgroundColor);if(v&&v[3]>0){var a=v[3];out=[v[0]*a+out[0]*(1-a),v[1]*a+out[1]*(1-a),v[2]*a+out[2]*(1-a)]}}return out}\nfunction fix(){document.querySelectorAll('main h1,main h2,main h3,main h4,main p,main span,main small,main li,main a,main label,main strong,section h1,section h2,section h3,section p,section a,header a,nav a,.ai-offer-title,.ai-offer-desc,.ai-offer-price').forEach(function(el){if(el.closest('.go-ai-stock,.ai-float,.go-owner-banner,button,[role=button]'))return;var cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||parseFloat(cs.opacity)<.65)return;var bg=effectiveBackground(el);if(!bg)return;var fg=rgb(cs.color);if(!fg)return;var thresh=parseFloat(cs.fontSize)>=24?3:4.5;if(ratio(fg,bg)>=thresh)return;var dark=[20,33,54],light=[255,255,255],best=ratio(dark,bg)>=ratio(light,bg)?dark:light;el.style.setProperty('color','rgb('+best.join(',')+')','important');el.style.setProperty('-webkit-text-fill-color','rgb('+best.join(',')+')','important');if(el.tagName==='A')el.style.textDecorationThickness='2px'})}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();window.addEventListener('load',fix,{once:true});\n})();</script>";
-function renderAiSite(user, offers, sent) {
+function renderAiSite(user, offers, sent, pageKey = null) {
   const slug = esc(user.slug);
   const offersHtml = offers.length ? `<div class="ai-offers">${offers.map(o => {
     const g = galleryOf(o);
@@ -5111,16 +5129,34 @@ function renderAiSite(user, offers, sent) {
   if (user.instagram) cl.push(`<a href="${esc(user.instagram)}" target="_blank" rel="noopener">Instagram</a>`);
   if (user.facebook) cl.push(`<a href="${esc(user.facebook)}" target="_blank" rel="noopener">Facebook</a>`);
   const contactHtml = `<div class="ai-contact">${cl.join('') || `<span>${esc(user.siteName)}</span>`}</div>`;
-  let html = aiCleanHtml(user.aiPage.html).replace(/https:\/\/goldoffer\.onrender\.com/gi, PUBLIC_BASE);
+  const extraPage = pageKey && Array.isArray(user.aiPage.pages)
+    ? user.aiPage.pages.find(p=>p && p.slug===pageKey) : null;
+  if(pageKey && !extraPage)throw new Error('Unknown AI page');
+  let html = aiCleanHtml(extraPage ? extraPage.html : user.aiPage.html)
+    .replace(/https:\/\/goldoffer\.onrender\.com/gi, PUBLIC_BASE)
+    .replace(/__GO_SITE_SLUG__/g, encodeURIComponent(user.slug));
   // The model's page structure is authoritative: do not append storefront components.
   // Optional backend-controlled blocks appear only if the AI deliberately placed a token.
+  // If the model forgot cross-page navigation entirely, provide a small accessible sitemap.
+  // Otherwise the model's chosen navigation and layout are left untouched.
+  const sitePages=Array.isArray(user.aiPage.pages)?user.aiPage.pages:[];
+  if(sitePages.length && !html.includes('/page/')){
+    const links=[`<a href="/site/${slug}">Home</a>`,...sitePages.map(p=>`<a href="/site/${slug}/page/${esc(p.slug)}">${esc(p.title)}</a>`)];
+    html+=`<nav aria-label="Site pages" class="go-ai-page-links">${links.join('')}</nav>`;
+  }
   html = html.replace(/\{\{OFFERS\}\}/g, offers.length ? offersHtml : '')
     .replace(/\{\{FAQ\}\}/g, faqHtml)
     .replace(/\{\{CONTACT\}\}/g, contactHtml);
   const credits=((user.aiPage&&user.aiPage.photoCredits)||[]).map(x=>`<span>${esc(x.credit||'Wikimedia Commons')} · ${x.licenseUrl?`<a href="${esc(x.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(x.license||'CC license')}</a>`:esc(x.license||'CC license')}${x.page?` · <a href="${esc(x.page)}" target="_blank" rel="noopener noreferrer">source</a>`:''}</span>`).join(' · ');
   const creditHtml=credits?`<aside style="padding:12px 5%;font-size:11px;opacity:.75" aria-label="Photo credits">Photo credits: ${credits}</aside>`:'';
-  const body = `${html}${creditHtml}` + AI_READABILITY_SCRIPT;
-  return pageShell(user, { title: user.siteName, desc: String(user.sellerBio || user.siteName).slice(0, 160), body, page: 'home' });
+  const body = `${html}${creditHtml}` + GO_AI_PAGE_LINK_CSS + AI_READABILITY_SCRIPT;
+  const pageUser=extraPage ? Object.assign({},user.toObject ? user.toObject() : user, {
+    _studio:user._studio,_gd:user._gd,_stockMap:user._stockMap,
+    aiPage:Object.assign({},user.aiPage.toObject?user.aiPage.toObject():user.aiPage,{
+      html:extraPage.html,css:String(user.aiPage.css||'')+'\n'+String(extraPage.css||'')
+    })
+  }) : user;
+  return pageShell(pageUser, { title: extraPage ? extraPage.title+' — '+user.siteName : user.siteName, desc: String(user.sellerBio || user.siteName).slice(0, 160), body, page: 'home' });
 }
 
 // ---------- Translations for every language (AI, cached in the database) ----------
@@ -5865,7 +5901,7 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
       const candidates=result.status==='fulfilled'?result.value:[];
       for(const image of candidates){
         if(seen.has(image.url))continue;
-        seen.add(image.url); photos.push(image);
+        seen.add(image.url); photos.push({...image,subject:topics[offset+batch.indexOf(result)]});
         if(photos.length>=target)break;
       }
       if(photos.length>=target)break;
@@ -5876,7 +5912,7 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
     const extras=await Promise.allSettled(topics.slice(0,Math.min(3,topics.length)).map(goAiSearchPhoto));
     for(const r of extras){
       const image=r.status==='fulfilled'?r.value:null;
-      if(image && image.url && !seen.has(image.url)){seen.add(image.url);photos.push(image);}
+      if(image && image.url && !seen.has(image.url)){seen.add(image.url);photos.push({...image,subject:topics[extras.indexOf(r)]});}
       if(photos.length>=target)break;
     }
   }
@@ -5918,17 +5954,34 @@ const goAiLayouts=['split','cinematic','editorial','mosaic','minimal','showcase'
 // AI free-design pass: no preset layout names or server-side page grids.
 // The provider produces semantic HTML + authored CSS on every invocation;
 // the server keeps offer / FAQ / contact modules authoritative and safe.
-async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[] }) {
+// Page keys are internal and must not collide with existing storefront routes.
+function goAiPagePlan(brief, description) {
+  const forbidden=new Set(['home','index']);
+  const plan=[], seen=new Set();
+  const raw=Array.isArray(brief.pages)?brief.pages:[];
+  for(const item of raw){
+    const title=cleanStr(item && item.title,70),purpose=cleanStr(item && item.purpose,240);
+    const slug=String(item && item.slug || title).toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,45);
+    if(!title||!slug||forbidden.has(slug)||seen.has(slug))continue;
+    seen.add(slug);plan.push({title,slug,purpose:purpose||title});
+    if(plan.length>=5)break;
+  }
+  return plan;
+}
+async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[], pagePlan=[], activePage=null, sharedStyle=null }) {
   const colors = brief.palette || {};
   const uploads = (media || []).map((m,i) => ({ id:'user-'+(i+1),type:m.type,url:m.url,name:m.name }));
-  const discovered = (photos || []).filter(x=>x&&x.url).map((m,i)=>({id:'photo-'+(i+1),type:'image',url:m.url,credit:m.credit||'',license:m.license||'',sourcePage:m.page||'',illustrative:!!m.illustrative}));
+  const discovered = (photos || []).filter(x=>x&&x.url).map((m,i)=>({id:'photo-'+(i+1),type:'image',url:m.url,credit:m.credit||'',license:m.license||'',sourcePage:m.page||'',subject:m.subject||'',illustrative:!!m.illustrative}));
   const discoveredVideos=(videos||[]).filter(x=>x&&x.url).map((m,i)=>({id:'licensed-video-'+(i+1),type:'video',url:m.url,name:m.name||'Licensed footage',credit:m.credit||'',license:m.license||''}));
   const supplied = [...uploads,...discovered,...discoveredVideos];
   const userBg = goAiRequestedBg(description);
-  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. For a store when real products are supplied, create a premium editorial storefront (as polished as leading ecommerce themes) with product storytelling, carefully selected photography and well-written, user-grounded descriptions, but never invent items, fake prices or checkout/payment functions. For a portfolio, create an equally rich visual experience without shop cards. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When image URLs are supplied, include AT LEAST TWO DISTINCT <img src="exact supplied URL"> elements if two or more images are available, and at least one if only one image is available. These are editorial / illustrative unless uploaded by the site owner; do not pretend they show specific stock. Place them in the actual page, not just CSS or metadata. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. For site links, use #anchor targets for actual sections; do not invent URLs. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
+  const siteRoutes=[{title:'Home',path:'/site/__GO_SITE_SLUG__'},...pagePlan.map(p=>({title:p.title,path:'/site/__GO_SITE_SLUG__/page/'+p.slug,purpose:p.purpose}))];
+  const activeTitle=activePage ? activePage.title : 'Home';
+  const activePurpose=activePage ? activePage.purpose : 'The primary entry page';
+  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. For a store when real products are supplied, create a premium editorial storefront (as polished as leading ecommerce themes) with product storytelling, carefully selected photography and well-written, user-grounded descriptions, but never invent items, fake prices or checkout/payment functions. For a portfolio, create an equally rich visual experience without shop cards. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When image URLs are supplied, include AT LEAST TWO DISTINCT <img src="exact supplied URL"> elements if two or more images are available, and at least one if only one image is available. These are editorial / illustrative unless uploaded by the site owner; do not pretend they show specific stock. Place them in the actual page, not just CSS or metadata. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. Create a coherent navigation system for the real siteRoutes in the input, using their exact paths; include a link to each important route, and highlight the activePage. For links within this page, use #anchor targets. Never use a nonexistent path. The current page is activePage and must be designed as its OWN page, not another variation of the homepage. Ensure page-specific content answers the page purpose and the original customer brief. If supplied images have a subject, place each beside semantically related writing, using accurate alt text and avoid placing unrelated pictures next to services or products. Distinguish illustrative imagery from authentic business/product photos; do not misrepresent stock or claims. Maintain brand-wide visual consistency with sharedStyle while giving each page its own strong layout. The visual design MUST respond to the specific brief rather than generic luxury/shop patterns. Read artDirection and contentGoals; design around those rather than treating them as placeholder marketing text. Create an intentional visual system and memorable compositions, without sacrificing loading performance. Use loading="lazy" on non-hero images, width and height where known, and avoid giant image backgrounds when an optimized image element would work. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
   const payload={
     model,
-    messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,designChallenge:crypto.randomBytes(12).toString('hex')})}],
+    messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,siteRoutes,activePage:{title:activeTitle,purpose:activePurpose},sharedStyle:sharedStyle||null,designChallenge:crypto.randomBytes(12).toString('hex')})}],
     temperature:0.95,max_tokens:9200
   };
   let diagnostics='';
@@ -5951,10 +6004,10 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     const css=obj&&aiCleanCss(obj.css);
     diagnostics=choice&&choice.finish_reason||'invalid-json';
     const hasSections=!!html; // All content modules are optional; no compulsory page skeleton.
-    const uploadsIncluded=uploads.every(m=>html&&html.includes(m.url.replace(/&/g,'&amp;')) || html&&html.includes(m.url));
+    const uploadsIncluded=activePage ? true : uploads.every(m=>html&&html.includes(m.url.replace(/&/g,'&amp;')) || html&&html.includes(m.url));
     const suppliedPhotos=[...uploads,...discovered].filter(m=>m.type==='image');
     const imagesUsed=suppliedPhotos.filter(m=>html && (html.includes(m.url)||html.includes(m.url.replace(/&/g,'&amp;')))).length;
-    const requiredImages=suppliedPhotos.length>=2?2:suppliedPhotos.length;
+    const requiredImages=activePage ? Math.min(1,suppliedPhotos.length) : suppliedPhotos.length>=2?2:suppliedPhotos.length;
     if(html && html.length>200 && css && css.length>80 && hasSections && uploadsIncluded && imagesUsed>=requiredImages && /class\s*=\s*["'][^"']*ai-original/i.test(html)){
       const aiPalette=(obj.palette&&typeof obj.palette==='object')?obj.palette:{};
       const p={};
@@ -6024,7 +6077,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     // Short structured generation: keep design/code assembly on the server.
     // This avoids asking the model to JSON-escape thousands of bytes of HTML/CSS.
-    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Use only facts supplied by the user. Include imageQueries: 4 to 6 short concrete ENGLISH visual photo search phrases matching the actual business/website, suitable for Wikimedia Commons; avoid company names and generic "photography" words. Allowed keys: imageQueries, category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
+    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Create a content hierarchy tailored to the requested business. Include a short artDirection field specifying the visual concept, type scale, rhythm and photographic treatment, and a contentGoals field giving what the visitor should learn or accomplish; reject generic slogans and generic dark-blue dashboard aesthetics unless requested. Use only facts supplied by the user. Include imageQueries: 4 to 6 short concrete ENGLISH visual photo search phrases matching the actual business/website, suitable for Wikimedia Commons; avoid company names and generic "photography" words. When the user requests a complete multi-page website, a complex platform, or multiple sections that deserve dedicated routes, include pages as an array of page objects [{"title":"About","slug":"about","purpose":"Brand story and values"},...]. Each page has a distinct purpose and slug (lowercase a-z, digits, hyphens). Home page is handled separately, so do not list home. For small landing pages, pages must be []. Plan at most 5 high-value extra pages for this generation; never pretend the system can create hundreds in one request. Prioritize pages explicitly requested by the customer over generic boilerplate. Allowed keys: pages, artDirection, contentGoals, imageQueries, category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
     const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
     let j = null;
     let diagnostics = null;
@@ -6105,9 +6158,25 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const foundVideo=videoRequested && !uploadedMedia.some(x=>x.type==='video')
       ? await goAiSearchVideo((desc.match(/(?:audi|mercedes|bmw|porsche|tesla|ford|toyota|honda|volvo|hyundai|kia)\s+[a-z0-9 -]{1,20}/i)||[])[0] || cleanStr((j.category||'')+' '+name,90)) : null;
     const licensedVideos=foundVideo?[foundVideo]:[];
-    j=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:j,media:uploadedMedia,photos:searched,videos:licensedVideos});
+    const pagePlan=goAiPagePlan(j,desc);
+    const siteBrief=j;
+    j=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:j,media:uploadedMedia,photos:searched,videos:licensedVideos,pagePlan});
+    // Generate separate HTML/CSS for each planned route, keeping the home design as a brand reference.
+    // Bound the number of pages so a normal HTTP request does not generate an unbounded bill.
+    const extraPages=[];
+    if(pagePlan.length && req.body.output!=='code'){
+      const sharedStyle={palette:j.palette,homeCss:String(j.css||'').slice(0,6500),homeStructure:String(j.html||'').replace(/<[^>]*>/g,' ').slice(0,1400)};
+      for(let offset=0;offset<pagePlan.length;offset+=3){
+        if(clientGone)return;
+        const batch=await Promise.all(pagePlan.slice(offset,offset+3).map(async p=>{
+          const generated=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:siteBrief,media:uploadedMedia,photos:searched,videos:licensedVideos,pagePlan,activePage:p,sharedStyle});
+          return {title:p.title,slug:p.slug,html:aiCleanHtml(generated.html),css:aiCleanCss(generated.css)};
+        }));
+        extraPages.push(...batch);
+      }
+    }
     const cleanHtml = aiCleanHtml(j.html);
-    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license&&(cleanHtml.includes(x.url)||productPhotos.includes(x))).map(x=>({credit:x.credit,license:x.license,page:x.page,licenseUrl:x.licenseUrl})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
+    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), pages:extraPages, photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license&&(cleanHtml.includes(x.url)||extraPages.some(p=>p.html.includes(x.url))||productPhotos.includes(x))).map(x=>({credit:x.credit,license:x.license,page:x.page,licenseUrl:x.licenseUrl})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
     // Export choice: create an offline standalone file, without storing another website.
     if (req.body.output === 'code') {
       { const _json = res.json.bind(res); res.json = function (body) { try { if (body && body.output === 'code') goSaveCodeProject(req.user.id, name, body); } catch (e) {} return _json(body); }; }
