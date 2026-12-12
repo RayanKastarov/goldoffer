@@ -632,7 +632,7 @@ async function creditState(root) {
   if (!c.historicalReconciled) {
     const oldSites = await User.countDocuments({ ownerId: root._id, aiGenerated: true, createdAt: { $lt: c.createdAt } });
     const debit = oldSites * CREDIT_COST.site;
-    await GOCredit.updateOne({ _id: c._id, historicalReconciled: { $ne: true } }, [
+     await GOCredit.collection.updateOne({ _id: c._id, historicalReconciled: { $ne: true } }, [
       { $set: { historicalReconciled: true, historicalSiteCount: oldSites,
         monthly: { $max: [0, { $subtract: ['$monthly', debit] }] } } }
     ]);
@@ -644,14 +644,14 @@ async function spendCredits(root, cost) {
   if (!Number.isSafeInteger(cost) || cost <= 0) return false;
   await creditState(root);
   // Single-document atomic update: no two requests can spend the same remaining points.
-  const c = await GOCredit.findOneAndUpdate({
+   const c = await GOCredit.collection.findOneAndUpdate({
     sellerId: root._id,
     $expr: { $gte: [{ $add: ['$monthly', '$bonus'] }, cost] }
   }, [{ $set: {
     monthly: { $max: [0, { $subtract: ['$monthly', cost] }] },
     bonus: { $subtract: ['$bonus', { $max: [0, { $subtract: [cost, '$monthly'] }] }] }
-  } }], { new: false });
-  if (!c) return false;
+  } }], { returnDocument: 'before' });
+    if (!c) return false;
   return { fromM: Math.min(c.monthly, cost), fromB: Math.max(0, cost - c.monthly), refunded: false };
 }
 async function refundCredits(root, spent) {
