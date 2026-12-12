@@ -2221,6 +2221,37 @@ html body#top#top#top .go-rv-no{color:#FB7185;border-color:#FB7185!important}htm
 html body#top#top#top .go-rv-btns button:hover{transform:scale(1.1);box-shadow:0 0 28px currentColor}
 html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-size:.85rem}
 </style>
+<style id="go-dec-plan-points-nav-fix">
+/* Dec 2026: responsive navigation + compact, plan-only point balance */
+@media (min-width:901px){
+  html body#top#top#top .nav-in{max-width:1740px;gap:clamp(8px,1vw,18px)!important;padding:0 clamp(12px,1.3vw,26px)!important}
+  html body#top#top#top .nav .brand{font-size:clamp(.95rem,1.1vw,1.15rem);gap:8px;white-space:nowrap}
+  html body#top#top#top .nav .menu{gap:0;flex-shrink:0}
+  html body#top#top#top .nav .mb,html body#top#top#top .nav .ml{font-size:clamp(.78rem,.85vw,.95rem);padding:0 clamp(6px,.65vw,12px)}
+  html body#top#top#top .nav-end{min-width:0;flex:0 1 auto}
+  html body#top#top#top #authArea{min-width:0;gap:clamp(4px,.5vw,9px)!important}
+  html body#top#top#top .nav-end .btn,html body#top#top#top .nav-end .btn-ghost{padding:8px clamp(8px,.7vw,12px);font-size:clamp(.75rem,.82vw,.9rem);white-space:nowrap}
+  html body#top#top#top .nav-end .who{display:none!important}
+  html body#top#top#top .go-sitesel{width:clamp(98px,9vw,145px)!important;min-width:85px;max-width:145px!important;padding:7px 8px!important}
+  html body#top#top#top .mega-in{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,34px);max-width:1220px}
+  html body#top#top#top .mega-in.mega-s{grid-template-columns:repeat(5,minmax(0,1fr))}
+  html body#top#top#top .mega .mcol,html body#top#top#top .mega .mcard{min-width:0}
+  html body#top#top#top .mega .mcol a{font-size:clamp(.95rem,1.1vw,1.24rem);overflow-wrap:break-word}
+  html body#top#top#top .mega .mcard{width:100%}
+  html body#top#top#top .mega .mcard .ph{height:130px}
+}
+html body#top#top#top .go-pts{font-size:.77rem!important;padding:6px 9px!important;gap:4px!important;min-width:0!important;box-shadow:none!important}
+html body#top#top#top .go-pts-label{font-size:.72rem;color:#BAE6FD}
+@media(max-width:1350px) and (min-width:901px){html body#top#top#top .nav .brand span{display:none}html body#top#top#top .nav .menu{gap:0}}
+@media(max-width:700px){html body#top#top#top .go-sitesel{max-width:94px!important}html body#top#top#top .go-pts{padding:5px 6px!important}}
+html body#top#top#top .go-points-info{grid-template-columns:1fr!important}
+html body#top#top#top .go-plan-points-note{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;border:1px solid #24415B;border-radius:16px;background:#0B111E}
+html body#top#top#top .go-plan-points-note strong{color:#7DD3FC;font-size:1.15rem}
+html body#top#top#top .go-plan-points-note a{color:#BAE6FD;text-decoration:underline}
+html body#top#top#top .go-settings-points-number{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:15px 0}
+html body#top#top#top .go-settings-points-number strong{font-size:clamp(2rem,4vw,3rem);color:#7DD3FC}
+html body#top#top#top .go-settings-points-number span{color:#CBD5E1}
+</style>
 </head>
 <body class="theme-neon-blue font-sans" id="top" data-page="home">
 <nav class="mtab" id="mtab"><a href="/dashboard" data-link data-t="dashboard"><i>🏠</i>Dashboard</a><a href="/studio" data-link data-t="studio"><i>🎨</i>Studio</a><a href="/pro" data-link data-t="pro"><i>⚡</i>Pro</a><a href="/messages" data-link data-t="messages"><i>💬</i>Messages</a><a href="/settings" data-link data-t="settings"><i>⚙️</i>Settings</a></nav>
@@ -2664,8 +2695,8 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
           <button class="btn btn-dark btn-block" style="margin-top:0" type="button" onclick="proCta('agency')" data-plan-action="agency">Get Agency</button><div class="go-current-plan" aria-label="Your current plan">✓ Your current plan</div></div>
       </div>
       <div class="go-points-info">
-        <div><h3>&#9889; How AI points work</h3><ul><li>Create a website with AI <b>10 points</b></li><li>AI edit in the Studio <b>5 points</b></li><li>AI auto-offers and chat <b>2–5 points</b></li></ul><p>Your balance is always visible at the top. Purchased points never expire.</p></div>
-        <div class="go-packs"><button type="button" onclick="buyPoints('p100')"><b>100</b><span>AI points</span><em>EUR 4.99</em></button><button type="button" onclick="buyPoints('p500')"><b>500</b><span>AI points</span><em>EUR 19.99</em></button><button type="button" onclick="buyPoints('p1500')"><b>1 500</b><span>AI points</span><em>EUR 49.99</em></button></div>
+        <div><h3>&#9889; How AI points work</h3><ul><li>Create a website with AI <b>10 points</b></li><li>AI edit in the Studio <b>5 points</b></li><li>AI auto-offers <b>3 points</b> · chat <b>2 points</b></li></ul><p>AI points are included with each plan. Each AI action deducts from the available allowance; paid plans renew monthly, Free points are granted once.</p></div>
+        <div class="go-plan-points-note"><strong>Included with your subscription</strong><span>Free: 30 once · Pro: 300/month · Agency: 1,500/month</span><a href="/settings" data-link>See your remaining plan points in Settings →</a></div>
       </div>
       <p class="price-note">Websites on Free and Pro carry a locked “Powered by GoldOffer” banner at the top that cannot be removed in the Studio. It is removed on the Agency plan, which also includes real custom domains.</p>
       <div class="faq">
@@ -2685,7 +2716,7 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
     <div class="ab-hero">
       <div class="page-head">
         <h1>Built by a 13-year-old founder in Gotse Delchev, Bulgaria.</h1>
-        <p>GoldOffer Studio was created from scratch by Rayan Katsarov &mdash; a young developer with a big vision to help small and businesses compete online.</p>
+        <p>GoldOffer Studio was created from scratch by Rayan Katsarov &mdash; a young developer with a big vision to help ambitious brands and businesses grow online.</p>
         <div class="ab-pills"><span>Gotse Delchev, Bulgaria</span><span>One developer, no team</span><span>No outside funding</span><span>Built with AI as a coding partner</span></div>
       </div>
     </div>
@@ -2753,7 +2784,7 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
         <div class="person rv">
           <div class="top"><div class="avatar" aria-hidden="true">RK</div><div><b>Rayan Katsarov</b><span>Founder, GoldOffer Studio</span></div></div>
           <div class="contact">
-            <a href="mailto:rayankatsarov2013@gmail.com"><div><small>Email</small><b>rayankatsarov2013@gmail.com</b></div><em>Write</em></a>
+            <a href="mailto:rayankatsarov2013@gmail.com"><div><small>Email</small><b>Contact our team</b></div><em>Write</em></a>
           </div>
         </div>
       </section>
@@ -2767,7 +2798,7 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
     <div class="page-head"><h1>Talk to the person who builds it.</h1><p>Questions, problems or ideas. Write to us and you will reach Rayan directly.</p></div>
     <div class="section" style="padding-top:10px">
       <div class="ccards">
-        <a class="ccard rv" href="mailto:rayankatsarov2013@gmail.com"><small>Email</small><b>rayankatsarov2013@gmail.com</b><em>Write a message</em></a>
+        <a class="ccard rv" href="mailto:rayankatsarov2013@gmail.com"><small>Email</small><b>Contact our team</b><em>Write a message</em></a>
       </div>
       <div class="tips">
         <h2>To get help faster</h2>
@@ -2883,16 +2914,16 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
               <div class="row" style="flex-wrap:nowrap"><input type="text" id="slugInput" placeholder="my-business"><button class="btn" onclick="changeSlug()">Save</button></div>
             </div>
             <button class="btn btn-block" data-live-upgrade="pro" onclick="payNow('pro')">Pro: EUR 19.99 / month · More tools</button>
-            <button class="btn-ghost btn-block" data-live-upgrade="agency" style="margin-top:8px" onclick="payNow('agency')">Agency: EUR 99 / month · 20 sites</button>
-            <p class="note" id="planNote">Free and Pro sites are hosted on an onrender.com link. Custom domains are an Agency feature.</p>
+            <button class="btn-ghost btn-block" data-live-upgrade="agency" style="margin-top:8px" onclick="payNow('agency')">Agency: EUR 99 / month · 45 sites</button>
+            <p class="note" id="planNote">Free and Pro sites use a goldoffer.net link. Custom domains are an Agency feature.</p>
           </div>
         </div>
 
       </div>
     </div>
-    <div class="section" style="padding-top:0"><div class="card" id="buildSitesCard" style="display:none"><h2 style="margin-top:0">My websites</h2><p class="sub">Pick which website you want to work on. Everything you open (Studio, offers, orders) belongs to the selected one.</p>
+    <div class="section" style="padding-top:0"><div class="card" id="buildSitesCard" style="display:none"><h2 style="margin-top:0">Manage websites</h2><p class="sub">Pick which website you want to work on. Everything you open (Studio, offers, orders) belongs to the selected one.</p>
       <p class="sub" id="planLine" style="margin-top:-6px"></p>
-      <div class="row" style="gap:8px;margin:0 0 14px;flex-wrap:wrap"><input type="text" id="tplName" placeholder="New site name" style="flex:1;min-width:150px"><select id="tplKind"><option value="blank">Blank</option><option value="shop">Shop</option><option value="services">Services</option><option value="portfolio">Portfolio</option></select><button class="btn" type="button" onclick="createTemplateSite()" id="tplBtn">Create new site from template</button></div>
+      <div class="row" style="gap:8px;margin:0 0 14px;flex-wrap:wrap"><input type="text" id="tplName" placeholder="New site name" style="flex:1;min-width:150px"><select id="tplKind"><option value="blank">Blank</option><option value="shop">Shop</option><option value="services">Services</option><option value="portfolio">Portfolio</option></select><button class="btn" type="button" onclick="createTemplateSite()" id="tplBtn">Create Agency starter site</button><a class="btn-ghost" href="/ai-sites" data-link>Generate an original AI site →</a></div>
       <div style="overflow-x:auto"><table class="sites-table"><thead><tr><th>Website</th><th>Type</th><th>Link</th><th></th></tr></thead><tbody id="buildSitesBody"></tbody></table></div></div></div>
   </div>
 </main>
@@ -3126,6 +3157,7 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
     <section class="ce-prev" id="cePrev" hidden><div class="ce-prevhead"><b>Preview</b><button type="button" onclick="ceRun()">Refresh</button><button type="button" onclick="document.getElementById('cePrev').hidden=true">Close</button></div><iframe id="cePrevFrame" sandbox="allow-scripts allow-forms allow-modals" title="Preview"></iframe></section>
   </div></div></main>
 <main class="view" id="v-settings"><div class="go-workspace" data-nav="dark"><div class="go-workhead"><div><span class="go-kicker">YOUR WORKSPACE</span><h1>Settings</h1><p>Choose where to manage each part of your site.</p></div></div>
+<div class="panel go-settings-points" id="goSettingsPointsCard"><h2>⚡ AI points in your plan</h2><p>Points remaining after your AI website, editing, offer and chat usage.</p><div class="go-settings-points-number"><strong id="goSettingsPtsRemaining">—</strong><span>remaining of <b id="goSettingsPtsTotal">—</b> included points</span></div><p id="goSettingsPtsUsed">Loading plan usage…</p><p id="goSettingsPtsRenew"></p><a class="btn-ghost" href="/ai-sites" data-link>Open AI website builder</a></div>
 <div class="go-notif" id="goNotifCard"><div><h3>&#128276; Smart notifications</h3><p id="goNotifState">Loading&hellip;</p></div>
 <div class="go-notif-form"><label>Morning AI radar<input type="time" id="goMorning" value="08:30"></label><label>Evening AI review<input type="time" id="goEvening" value="20:00"></label>
 <div class="go-notif-btns"><button class="btn" type="button" onclick="goEnablePush()" id="goPushOn">Enable notifications</button><button class="btn-ghost" type="button" onclick="goSaveTimes()">Save times</button><button class="btn-ghost" type="button" onclick="goTestPush()">Send test</button><button class="btn-ghost" type="button" onclick="openReview()">&#10022; Open evening review</button></div></div></div>
@@ -3133,7 +3165,7 @@ html body#top#top#top .go-rv-count{color:#8798B0!important;margin-top:12px;font-
   <div class="panel" id="langPanel"><h2>Languages</h2><p>Choose the language of this panel and of your public website separately. Any language works (translated by AI).</p>
     <div class="lang-row"><label for="langPanelSel">Panel language</label><select id="langPanelSel" onchange="setPanelLang(this.value)"><option value="en">English</option><option value="bg">Bulgarian</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="tr">Turkish</option><option value="ro">Romanian</option><option value="el">Greek</option><option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="hi">Hindi</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="sq">Albanian</option><option value="ab">Abkhazian</option><option value="aa">Afar</option><option value="af">Afrikaans</option><option value="ak">Akan</option><option value="am">Amharic</option><option value="an">Aragonese</option><option value="hy">Armenian</option><option value="as">Assamese</option><option value="av">Avaric</option><option value="ae">Avestan</option><option value="ay">Aymara</option><option value="az">Azerbaijani</option><option value="bm">Bambara</option><option value="bn">Bangla</option><option value="ba">Bashkir</option><option value="eu">Basque</option><option value="be">Belarusian</option><option value="bi">Bislama</option><option value="bs">Bosnian</option><option value="br">Breton</option><option value="my">Burmese</option><option value="ca">Catalan</option><option value="ch">Chamorro</option><option value="ce">Chechen</option><option value="zh-Hans">Chinese (Simplified)</option><option value="zh-Hant">Chinese (Traditional)</option><option value="cu">Church Slavic</option><option value="cv">Chuvash</option><option value="kw">Cornish</option><option value="co">Corsican</option><option value="cr">Cree</option><option value="hr">Croatian</option><option value="cs">Czech</option><option value="da">Danish</option><option value="dv">Divehi</option><option value="dz">Dzongkha</option><option value="en-GB">English (United Kingdom)</option><option value="en-US">English (United States)</option><option value="eo">Esperanto</option><option value="et">Estonian</option><option value="ee">Ewe</option><option value="fo">Faroese</option><option value="fj">Fijian</option><option value="fi">Finnish</option><option value="fr-CA">French (Canada)</option><option value="ff">Fula</option><option value="gl">Galician</option><option value="lg">Ganda</option><option value="ka">Georgian</option><option value="gn">Guarani</option><option value="gu">Gujarati</option><option value="ht">Haitian Creole</option><option value="ha">Hausa</option><option value="he">Hebrew</option><option value="hz">Herero</option><option value="ho">Hiri Motu</option><option value="hu">Hungarian</option><option value="is">Icelandic</option><option value="io">Ido</option><option value="ig">Igbo</option><option value="id">Indonesian</option><option value="ia">Interlingua</option><option value="ie">Interlingue</option><option value="iu">Inuktitut</option><option value="ik">Inupiaq</option><option value="ga">Irish</option><option value="jv">Javanese</option><option value="kl">Kalaallisut</option><option value="kn">Kannada</option><option value="kr">Kanuri</option><option value="ks">Kashmiri</option><option value="kk">Kazakh</option><option value="km">Khmer</option><option value="ki">Kikuyu</option><option value="rw">Kinyarwanda</option><option value="kv">Komi</option><option value="kg">Kongo</option><option value="kj">Kuanyama</option><option value="ku">Kurdish</option><option value="ky">Kyrgyz</option><option value="lo">Lao</option><option value="la">Latin</option><option value="lv">Latvian</option><option value="li">Limburgish</option><option value="ln">Lingala</option><option value="lt">Lithuanian</option><option value="lu">Luba-Katanga</option><option value="lb">Luxembourgish</option><option value="mk">Macedonian</option><option value="mg">Malagasy</option><option value="ms">Malay</option><option value="ml">Malayalam</option><option value="mt">Maltese</option><option value="gv">Manx</option><option value="mr">Marathi</option><option value="mh">Marshallese</option><option value="mn">Mongolian</option><option value="mi">Māori</option><option value="na">Nauru</option><option value="nv">Navajo</option><option value="ng">Ndonga</option><option value="ne">Nepali</option><option value="nd">North Ndebele</option><option value="se">Northern Sami</option><option value="no">Norwegian</option><option value="nb">Norwegian Bokmål</option><option value="nn">Norwegian Nynorsk</option><option value="ny">Nyanja</option><option value="oc">Occitan</option><option value="or">Odia</option><option value="oj">Ojibwa</option><option value="om">Oromo</option><option value="os">Ossetic</option><option value="pi">Pali</option><option value="ps">Pashto</option><option value="fa">Persian</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="pa">Punjabi</option><option value="qu">Quechua</option><option value="rm">Romansh</option><option value="rn">Rundi</option><option value="sm">Samoan</option><option value="sg">Sango</option><option value="sa">Sanskrit</option><option value="sc">Sardinian</option><option value="gd">Scottish Gaelic</option><option value="sr">Serbian</option><option value="sr-Latn">Serbian (Latin)</option><option value="sh">Serbo-Croatian</option><option value="sn">Shona</option><option value="ii">Sichuan Yi</option><option value="sd">Sindhi</option><option value="si">Sinhala</option><option value="sk">Slovak</option><option value="sl">Slovenian</option><option value="so">Somali</option><option value="nr">South Ndebele</option><option value="st">Southern Sotho</option><option value="es-MX">Spanish (Mexico)</option><option value="su">Sundanese</option><option value="sw">Swahili</option><option value="ss">Swati</option><option value="tl">Tagalog</option><option value="ty">Tahitian</option><option value="tg">Tajik</option><option value="ta">Tamil</option><option value="tt">Tatar</option><option value="te">Telugu</option><option value="th">Thai</option><option value="bo">Tibetan</option><option value="ti">Tigrinya</option><option value="to">Tongan</option><option value="ts">Tsonga</option><option value="tn">Tswana</option><option value="tk">Turkmen</option><option value="tw">Twi</option><option value="ur">Urdu</option><option value="ug">Uyghur</option><option value="uz">Uzbek</option><option value="ve">Venda</option><option value="vi">Vietnamese</option><option value="vo">Volapük</option><option value="wa">Walloon</option><option value="cy">Welsh</option><option value="fy">Western Frisian</option><option value="wo">Wolof</option><option value="xh">Xhosa</option><option value="yi">Yiddish</option><option value="yo">Yoruba</option><option value="za">Zhuang</option><option value="zu">Zulu</option></select></div>
     <div class="lang-row"><label for="langSite">Website (link) language</label><select id="langSite" onchange="setSiteLang(this.value)"><option value="en">English</option><option value="bg">Bulgarian</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="tr">Turkish</option><option value="ro">Romanian</option><option value="el">Greek</option><option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="hi">Hindi</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="sq">Albanian</option><option value="ab">Abkhazian</option><option value="aa">Afar</option><option value="af">Afrikaans</option><option value="ak">Akan</option><option value="am">Amharic</option><option value="an">Aragonese</option><option value="hy">Armenian</option><option value="as">Assamese</option><option value="av">Avaric</option><option value="ae">Avestan</option><option value="ay">Aymara</option><option value="az">Azerbaijani</option><option value="bm">Bambara</option><option value="bn">Bangla</option><option value="ba">Bashkir</option><option value="eu">Basque</option><option value="be">Belarusian</option><option value="bi">Bislama</option><option value="bs">Bosnian</option><option value="br">Breton</option><option value="my">Burmese</option><option value="ca">Catalan</option><option value="ch">Chamorro</option><option value="ce">Chechen</option><option value="zh-Hans">Chinese (Simplified)</option><option value="zh-Hant">Chinese (Traditional)</option><option value="cu">Church Slavic</option><option value="cv">Chuvash</option><option value="kw">Cornish</option><option value="co">Corsican</option><option value="cr">Cree</option><option value="hr">Croatian</option><option value="cs">Czech</option><option value="da">Danish</option><option value="dv">Divehi</option><option value="dz">Dzongkha</option><option value="en-GB">English (United Kingdom)</option><option value="en-US">English (United States)</option><option value="eo">Esperanto</option><option value="et">Estonian</option><option value="ee">Ewe</option><option value="fo">Faroese</option><option value="fj">Fijian</option><option value="fi">Finnish</option><option value="fr-CA">French (Canada)</option><option value="ff">Fula</option><option value="gl">Galician</option><option value="lg">Ganda</option><option value="ka">Georgian</option><option value="gn">Guarani</option><option value="gu">Gujarati</option><option value="ht">Haitian Creole</option><option value="ha">Hausa</option><option value="he">Hebrew</option><option value="hz">Herero</option><option value="ho">Hiri Motu</option><option value="hu">Hungarian</option><option value="is">Icelandic</option><option value="io">Ido</option><option value="ig">Igbo</option><option value="id">Indonesian</option><option value="ia">Interlingua</option><option value="ie">Interlingue</option><option value="iu">Inuktitut</option><option value="ik">Inupiaq</option><option value="ga">Irish</option><option value="jv">Javanese</option><option value="kl">Kalaallisut</option><option value="kn">Kannada</option><option value="kr">Kanuri</option><option value="ks">Kashmiri</option><option value="kk">Kazakh</option><option value="km">Khmer</option><option value="ki">Kikuyu</option><option value="rw">Kinyarwanda</option><option value="kv">Komi</option><option value="kg">Kongo</option><option value="kj">Kuanyama</option><option value="ku">Kurdish</option><option value="ky">Kyrgyz</option><option value="lo">Lao</option><option value="la">Latin</option><option value="lv">Latvian</option><option value="li">Limburgish</option><option value="ln">Lingala</option><option value="lt">Lithuanian</option><option value="lu">Luba-Katanga</option><option value="lb">Luxembourgish</option><option value="mk">Macedonian</option><option value="mg">Malagasy</option><option value="ms">Malay</option><option value="ml">Malayalam</option><option value="mt">Maltese</option><option value="gv">Manx</option><option value="mr">Marathi</option><option value="mh">Marshallese</option><option value="mn">Mongolian</option><option value="mi">Māori</option><option value="na">Nauru</option><option value="nv">Navajo</option><option value="ng">Ndonga</option><option value="ne">Nepali</option><option value="nd">North Ndebele</option><option value="se">Northern Sami</option><option value="no">Norwegian</option><option value="nb">Norwegian Bokmål</option><option value="nn">Norwegian Nynorsk</option><option value="ny">Nyanja</option><option value="oc">Occitan</option><option value="or">Odia</option><option value="oj">Ojibwa</option><option value="om">Oromo</option><option value="os">Ossetic</option><option value="pi">Pali</option><option value="ps">Pashto</option><option value="fa">Persian</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="pa">Punjabi</option><option value="qu">Quechua</option><option value="rm">Romansh</option><option value="rn">Rundi</option><option value="sm">Samoan</option><option value="sg">Sango</option><option value="sa">Sanskrit</option><option value="sc">Sardinian</option><option value="gd">Scottish Gaelic</option><option value="sr">Serbian</option><option value="sr-Latn">Serbian (Latin)</option><option value="sh">Serbo-Croatian</option><option value="sn">Shona</option><option value="ii">Sichuan Yi</option><option value="sd">Sindhi</option><option value="si">Sinhala</option><option value="sk">Slovak</option><option value="sl">Slovenian</option><option value="so">Somali</option><option value="nr">South Ndebele</option><option value="st">Southern Sotho</option><option value="es-MX">Spanish (Mexico)</option><option value="su">Sundanese</option><option value="sw">Swahili</option><option value="ss">Swati</option><option value="tl">Tagalog</option><option value="ty">Tahitian</option><option value="tg">Tajik</option><option value="ta">Tamil</option><option value="tt">Tatar</option><option value="te">Telugu</option><option value="th">Thai</option><option value="bo">Tibetan</option><option value="ti">Tigrinya</option><option value="to">Tongan</option><option value="ts">Tsonga</option><option value="tn">Tswana</option><option value="tk">Turkmen</option><option value="tw">Twi</option><option value="ur">Urdu</option><option value="ug">Uyghur</option><option value="uz">Uzbek</option><option value="ve">Venda</option><option value="vi">Vietnamese</option><option value="vo">Volapük</option><option value="wa">Walloon</option><option value="cy">Welsh</option><option value="fy">Western Frisian</option><option value="wo">Wolof</option><option value="xh">Xhosa</option><option value="yi">Yiddish</option><option value="yo">Yoruba</option><option value="za">Zhuang</option><option value="zu">Zulu</option></select></div></div>
-  <div class="panel"><h2>AI website generator</h2><p>Describe a business and AI creates a brand new website link you can edit like this one.</p><a class="btn" href="/ai-sites" data-link>Open AI sites</a></div>
+
   <div class="panel go-admin"><h2>Verification administration</h2><p>Only the administrator configured with ADMIN_EMAIL in Render can access pending applications.</p><button type="button" class="btn-ghost" onclick="loadVerificationRequests()">Check pending requests</button><div id="adminVerificationList" aria-live="polite"></div></div>
 </div></main>
 <!-- =================== BUSINESS HUB =================== -->
@@ -3199,7 +3231,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
     </div>
     <div><h4>Product</h4><a href="/how-it-works" data-link>How it works</a><a href="/features" data-link>Features</a><a href="/pricing" data-link>Pricing</a><a href="/build" data-link>Website builder</a></div>
     <div><h4>Explore</h4><a href="/professions" data-link>Professions</a><a href="/dashboard" data-link>Dashboard</a><a href="/reviews" data-link>Reviews</a></div>
-    <div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="mailto:rayankatsarov2013@gmail.com">rayankatsarov2013@gmail.com</a><a href="tel:+"></a></div>
+    <div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/contact" data-link>Contact us</a><a href="tel:+"></a></div>
   </div>
   <div class="foot-end">&copy; 2026 GoldOffer Studio. Founded by Rayan Katsarov.</div>
 </footer>
@@ -3848,9 +3880,9 @@ async function deleteSite(id) {
     });
     const note = $('planNote');
     if (note) {
-      note.textContent = active === 'agency' ? '✓ Agency plan active — Pro tools, 20 websites and custom domains are included.'
-        : active === 'pro' ? '✓ Pro plan active — Pro tools and up to 3 websites are included.'
-        : 'Free and Pro sites are hosted on an onrender.com link. Custom domains are an Agency feature.';
+      note.textContent = active === 'agency' ? '✓ Agency plan active — Pro tools, 45 websites and custom domains are included.'
+        : active === 'pro' ? '✓ Pro plan active — Pro tools and up to 15 websites are included.'
+        : 'Free and Pro sites use a goldoffer.net link. Custom domains are an Agency feature.';
     }
   }
 
@@ -5838,7 +5870,12 @@ var PTS=null;
 async function refreshPoints(){
   if(!S.user){PTS=null;return}
   try{var d=await api('/api/credits');PTS=d;
-    document.querySelectorAll('.go-pts-n').forEach(function(n){n.textContent=d.balance});
+    document.querySelectorAll('.go-pts-n').forEach(function(n){n.textContent=Number(d.planRemaining!=null?d.planRemaining:d.monthly||0).toLocaleString('en-US')});
+    document.querySelectorAll('.go-pts').forEach(function(el){el.title='Included '+d.monthlyAllowance+' points · '+d.planUsed+' used · '+d.planRemaining+' left in your '+String(d.plan).toUpperCase()+' plan'});
+    var sr=document.getElementById('goSettingsPtsRemaining');if(sr)sr.textContent=Number(d.planRemaining!=null?d.planRemaining:d.monthly||0).toLocaleString('en-US');
+    var st=document.getElementById('goSettingsPtsTotal');if(st)st.textContent=Number(d.monthlyAllowance||0).toLocaleString('en-US');
+    var su=document.getElementById('goSettingsPtsUsed');if(su)su.textContent=String(d.plan||'free').toUpperCase()+' plan · '+Number(d.planUsed||0)+' points used';
+    var sn=document.getElementById('goSettingsPtsRenew');if(sn)sn.textContent=d.plan==='free'?'Free points are a one-time allowance.':'Included plan points reset each month. Unused points do not roll over.';
     var sp=document.getElementById('stuPts');if(sp)sp.textContent='\u26A1 '+d.balance+' pts';
     var b=document.getElementById('stuAiBtn');if(b&&!b.classList.contains('busy'))b.textContent='Apply with AI \u00B7 '+(d.costs&&d.costs.edit||5)+' pts';
   }catch(e){}
@@ -5847,16 +5884,14 @@ window.refreshPoints=refreshPoints;
 function openPoints(){
   var m=document.getElementById('ptsModal');
   if(!m){m=document.createElement('div');m.id='ptsModal';m.className='modal';m.onclick=function(e){if(e.target===m)m.style.display='none'};
-    m.innerHTML='<div class="modal-box" style="max-width:520px"><h3>\u26A1 Your AI points</h3><p id="ptsLine" style="margin:8px 0 16px"></p><div class="go-pk-grid"><button type="button" onclick="buyPoints(\'p100\')"><b>100</b><span>AI points</span><em>EUR 4.99</em></button><button type="button" onclick="buyPoints(\'p500\')"><b>500</b><span>AI points</span><em>EUR 19.99</em></button><button type="button" onclick="buyPoints(\'p1500\')"><b>1 500</b><span>AI points</span><em>EUR 49.99</em></button></div><p style="margin-top:14px;font-size:.85rem">Website with AI = 10 pts \u00B7 AI edit = 5 pts \u00B7 AI offers and chat = 2\u20135 pts. Purchased points never expire.</p><button class="btn-ghost" style="margin-top:10px" type="button" onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">Close</button></div>';
+    m.innerHTML='<div class="modal-box" style="max-width:460px"><h3>⚡ Your plan AI points</h3><p id="ptsLine" style="margin:12px 0"></p><p>Website creation: 10 points · Studio AI edit: 5 points · AI offers and chat: 2–3 points.</p><p>Extra point packs are not sold. You can change your plan under Pricing.</p><a class="btn-ghost" href="/pricing" data-link onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">View plans</a> <button class="btn-ghost" type="button" onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">Close</button></div>';
     document.body.appendChild(m)}
   m.style.display='flex';
-  refreshPoints().then(function(){var l=document.getElementById('ptsLine');if(l&&PTS)l.innerHTML='Balance: <b>'+PTS.balance+'</b> points ('+PTS.monthly+' from your plan, '+PTS.bonus+' purchased)'});
+  refreshPoints().then(function(){var l=document.getElementById('ptsLine');if(l&&PTS){
+    l.textContent=Number(PTS.planRemaining||0)+' of '+Number(PTS.monthlyAllowance||0)+' included points left ('+Number(PTS.planUsed||0)+' used)'+(PTS.bonus?' · '+Number(PTS.bonus)+' previously purchased points remain valid':'');
+  }});
 }
 window.openPoints=openPoints;
-window.buyPoints=async function(id){
-  if(!S.user){openAuth('signup');return}
-  try{var d=await api('/api/credits/checkout',{method:'POST',body:JSON.stringify({pack:id})});if(d.url)location.href=d.url}catch(e){notify(e.message,'Error')}
-};
 window.goSwitchSite=function(id){if(!id||(S.user&&String(S.user.id||S.user._id)===String(id)))return;switchSite(id)};
 window.editWithAi=function(id){
   try{sessionStorage.setItem('goOpenStudio','1')}catch(e){}
@@ -5888,7 +5923,7 @@ window.stuAiApply=async function(){
 var _ra=window.renderAuth;
 if(typeof _ra==='function'){window.renderAuth=renderAuth=function(){_ra.apply(this,arguments);
   var a=document.getElementById('authArea');
-  if(S.user&&a&&!a.querySelector('.go-pts')){a.insertAdjacentHTML('afterbegin','<select id="navSite" class="in go-sitesel hide-m" style="display:none" onchange="goSwitchSite(this.value)" aria-label="Switch website"></select><button type="button" class="go-pts" onclick="openPoints()" title="Buy AI points">\u26A1 <b class="go-pts-n">\u2026</b> AI Points</button>');}
+  if(S.user&&a&&!a.querySelector('.go-pts')){a.insertAdjacentHTML('afterbegin','<select id="navSite" class="in go-sitesel hide-m" style="display:none" onchange="goSwitchSite(this.value)" aria-label="Switch website"></select><button type="button" class="go-pts" onclick="openPoints()" title="Remaining plan AI points">\u26A1 <b class="go-pts-n">\u2026</b><span class="go-pts-label"> pts</span></button>');}
   if(S.user){refreshPoints();fillSites()}
 }}
 /* studio: populate the switcher + points */

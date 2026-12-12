@@ -23,7 +23,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.2",
     "multer": "^2.0.2",
-    "stripe": "^17.7.0"
+    "stripe": "^17.7.0",
+    "web-push": "^3.6.7"
   }
 }
-
