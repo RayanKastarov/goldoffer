@@ -3728,11 +3728,12 @@ function goHostedBranding(user) {
   // It is inserted by the server, not editable model HTML, and never intercepts clicks.
   if (goAiActive(user)) return `<div id="go-ai-watermark" aria-label="Made with GoldOffer Studio"><span>GoldOffer</span><small>MADE WITH GOLD OFFER STUDIO</small></div>
 <style id="go-ai-watermark-css">
-#go-ai-watermark{position:fixed!important;z-index:2147482000!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(-12deg)!important;pointer-events:none!important;user-select:none!important;touch-action:none!important;display:flex!important;flex-direction:column!important;gap:clamp(7px,1vw,14px)!important;align-items:center!important;justify-content:center!important;width:min(90vw,950px)!important;max-width:90vw!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;mix-blend-mode:difference!important;filter:none!important;opacity:.25!important;color:#e5f7ff!important;text-align:center!important;white-space:nowrap!important}
-#go-ai-watermark span{font:900 clamp(58px,12vw,180px)/.95 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:-.085em!important;color:#e9f8ff!important;-webkit-text-stroke:1px rgba(9,24,45,.4)!important;text-shadow:0 2px 2px rgba(0,0,0,.3)!important}
-#go-ai-watermark small{font:800 clamp(9px,1.3vw,19px)/1.2 system-ui,sans-serif!important;letter-spacing:.35em!important;color:#e9f8ff!important}
-@media(max-width:600px){#go-ai-watermark{opacity:.17!important}#go-ai-watermark span{font-size:clamp(45px,13vw,78px)!important}#go-ai-watermark small{font-size:9px!important;letter-spacing:.17em!important}}
-@media print{#go-ai-watermark{position:fixed!important;opacity:.25!important}}
+/* One discreet mark at a single document coordinate. It scrolls away with the page. */
+#go-ai-watermark{position:absolute!important;z-index:2147482000!important;left:50%!important;top:clamp(190px,42vh,390px)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(-9deg)!important;pointer-events:none!important;user-select:none!important;touch-action:none!important;display:flex!important;flex-direction:column!important;gap:5px!important;align-items:center!important;justify-content:center!important;width:max-content!important;max-width:85vw!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;mix-blend-mode:normal!important;filter:none!important;opacity:.17!important;color:#dceeff!important;text-align:center!important;white-space:nowrap!important}
+#go-ai-watermark span{font:850 clamp(36px,6.3vw,90px)/1 system-ui,-apple-system,'Segoe UI',sans-serif!important;letter-spacing:-.065em!important;color:#dceeff!important;-webkit-text-stroke:.6px rgba(9,24,45,.4)!important;text-shadow:0 2px 2px rgba(0,0,0,.25)!important}
+#go-ai-watermark small{font:750 clamp(7px,.8vw,11px)/1.2 system-ui,sans-serif!important;letter-spacing:.20em!important;color:#dceeff!important}
+@media(max-width:600px){#go-ai-watermark{opacity:.15!important;top:240px!important}#go-ai-watermark span{font-size:clamp(36px,10vw,55px)!important}#go-ai-watermark small{font-size:8px!important;letter-spacing:.12em!important}}
+@media print{#go-ai-watermark{position:absolute!important;opacity:.17!important}}
 </style>`;
   return `<aside id="go-hosted-branding" data-go-site-type="${goAiActive(user) ? 'ai' : 'standard'}" role="note" aria-label="Website powered by GoldOffer"><i aria-hidden="true">G</i><span>Powered by</span> <a href="${esc(PUBLIC_BASE)}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
 <style id="go-hosted-branding-css">
@@ -5775,6 +5776,42 @@ async function goAiSearchPhoto(query) {
   if(goAiPhotosCache.size>180)goAiPhotosCache.delete(goAiPhotosCache.keys().next().value);
   return photo;
 }
+// Find several DISTINCT relevant photographs, not just one generic hero image.
+// This is an image library for the AI, never a prescribed image layout.
+async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount = 0 }) {
+  const category = cleanStr(brief.category || name, 55);
+  const headline = cleanStr(brief.heroHeadline || '', 65);
+  const topics = [
+    category + ' photography',
+    category + ' interior environment',
+    category + ' close up details',
+    headline ? category + ' ' + headline : category + ' atmosphere',
+    category + ' people at work',
+    category + ' creative editorial'
+  ];
+  // Brief-specific visual topics matter more than fixed section labels.
+  if (Array.isArray(brief.benefits)) {
+    for (const b of brief.benefits.slice(0, 2)) {
+      const topic = cleanStr(typeof b === 'string' ? b : (b && (b.title || b.name)) || '', 55);
+      if (topic) topics.splice(1, 0, category + ' ' + topic);
+    }
+  }
+  // A short description is useful if the AI brief did not provide a category.
+  if (!category.trim()) topics[0] = cleanStr(description, 90);
+  const target = uploadsCount >= 3 ? 2 : uploadsCount ? 3 : 5;
+  const results = await Promise.allSettled(topics.slice(0, target + 3).map(q => goAiSearchPhoto(q)));
+  const seen = new Set();
+  const photos = [];
+  for (const result of results) {
+    const p = result.status === 'fulfilled' ? result.value : null;
+    if (!p || !p.url || seen.has(p.url)) continue;
+    seen.add(p.url);
+    photos.push(p);
+    if (photos.length >= target) break;
+  }
+  // No invented photos or unrelated placeholders if the search is unavailable.
+  return photos;
+}
 // Licensed public product video discovery (Wikimedia Commons only). Never claim any
 // discovered video represents an actual seller listing. Only display with attribution.
 const goAiVideoCache=new Map();
@@ -5811,7 +5848,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   const discoveredVideos=(videos||[]).filter(x=>x&&x.url).map((m,i)=>({id:'licensed-video-'+(i+1),type:'video',url:m.url,name:m.name||'Licensed footage',credit:m.credit||'',license:m.license||''}));
   const supplied = [...uploads,...discovered,...discoveredVideos];
   const userBg = goAiRequestedBg(description);
-  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. For site links, use #anchor targets for actual sections; do not invent URLs. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
+  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. For site links, use #anchor targets for actual sections; do not invent URLs. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
   const payload={
     model,
     messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,designChallenge:crypto.randomBytes(12).toString('hex')})}],
@@ -5962,11 +5999,11 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const commerceRequested = /(?:\b(?:store|shop|e-?commerce|online shop|sell|buy|products? for sale|catalog(?:ue)?|checkout|shopping)\b|магазин|продав|продажб|продукт|каталог|поръч)/i.test(desc);
     if (!commerceRequested) j.offers = [];
     // Images are matched to the business and its actual offers. The user's uploads always win.
-    const searched=[];
-    if(!uploadedMedia.some(x=>x.type==='image'||x.type==='video')){
-      const first=await goAiSearchPhoto(cleanStr(j.category||name,60)+' '+cleanStr(name,45));
-      if(first)searched.push(first);
-      else { const backup=goAiEditorialImage(name+' '+desc+' '+cleanStr(j.category,80)); if(backup) searched.push({url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'}); }
+    const searched=await goAiDiscoverSitePhotos({name,description:desc,brief:j,
+      uploadsCount:uploadedMedia.filter(x=>x.type==='image').length});
+    if(!searched.length && !uploadedMedia.some(x=>x.type==='image'||x.type==='video')){
+      const backup=goAiEditorialImage(name+' '+desc+' '+cleanStr(j.category,80));
+      if(backup)searched.push({url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'});
     }
     const pictureUploads=uploadedMedia.filter(x=>x.type==='image');
     // Marketplace features are not sellable inventory.
