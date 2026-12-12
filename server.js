@@ -6087,7 +6087,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
         model,
         messages: [{ role:'system', content:sys }, { role:'user', content:`Business name: ${name}\nDescription: ${desc}` }],
         temperature: attempt ? 0.45 : 0.85,
-        max_tokens: attempt ? 1900 : 2400
+        max_tokens: 6000
       };
       // JSON mode is supported by many OpenRouter chat models. Retry without it
       // if a provider rejects the response_format parameter.
