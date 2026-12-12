@@ -5223,12 +5223,19 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
     const freeLinkUsed = subs.filter(x => x.aiGenerated).length;
     const monthUsage = await GOAiUsage.findOne({ sellerId: root._id, day: monthKey() }).select('count').lean();
     const currentPlan = planOf(root);
-    const wallet = await creditState(root);
+    // Site list must never disappear because the separate credits ledger failed.
+    let wallet = null;
+    let creditsError = null;
+    try { wallet = await creditState(root); }
+    catch (creditErr) {
+      creditsError = 'AI points are temporarily unavailable.';
+      console.error('[my-sites] Credits ledger failure:', creditErr);
+    }
     res.set('Cache-Control', 'no-store').json({
       freeCodeUsed, freeLinkUsed, freeLinkLimit: 1,
       aiMonthlyUsed: (monthUsage && monthUsage.count) || 0,
       aiMonthlyLimit: null,
-      credits: { balance: wallet.balance, monthly: wallet.monthly, bonus: wallet.bonus, allowance: wallet.monthlyAllowance },
+      credits: wallet ? { balance: wallet.balance, monthly: wallet.monthly, bonus: wallet.bonus, allowance: wallet.monthlyAllowance } : null, creditsError,
       ownerStatus: {
         mainAccount: String(req.user.id) === String(root._id),
         emailVerified: root.emailVerified !== false,
@@ -5239,7 +5246,7 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
       currentId: String(req.user.id), rootId: String(root._id), cap: SITE_CAP(root), plan: planOf(root), planLimits: limitsOf(root), canTemplate: hasFeature(root, 'templateSites'), aiReady: !!process.env.OPENROUTER_API_KEY,
       sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
     });
-  } catch (e) { res.status(500).json({ message: 'Could not load your sites.' }); }
+  } catch (e) { console.error('[my-sites] Cannot load account sites:', e); res.status(500).json({ message: 'Could not load your sites. Check server logs and MongoDB connection.' }); }
 });
 
 app.post('/api/my-sites/:id/token', authenticateToken, async (req, res) => {
