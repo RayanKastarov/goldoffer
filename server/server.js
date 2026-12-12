@@ -5738,43 +5738,108 @@ const goAiPhotosCache=new Map();
 async function goAiSearchPhoto(query) {
   const q=cleanStr(query,100).replace(/[^\p{L}\p{N}\s\-]/gu,' ').trim();
   if(!q)return null;
-  const cacheKey=q.toLowerCase();const cached=goAiPhotosCache.get(cacheKey);
-  if(cached&&Date.now()-cached.at<3600000)return cached.photo;
+  const cacheKey=q.toLowerCase(), cached=goAiPhotosCache.get(cacheKey);
+  if(cached && Date.now()-cached.at<3600000)return cached.photo;
   let photo=null;
-  try{
-    if(process.env.GOOGLE_CSE_API_KEY && process.env.GOOGLE_CSE_CX){
+  // Pexels is the preferred reliable editorial-photo source if configured.
+  // The key stays server-side; never expose it to generated websites.
+  if(process.env.PEXELS_API_KEY){
+    try{
+      const r=await axios.get('https://api.pexels.com/v1/search',{
+        params:{query:q,per_page:12,orientation:'landscape'},
+        headers:{Authorization:process.env.PEXELS_API_KEY},timeout:6500
+      });
+      const items=Array.isArray(r.data&&r.data.photos)?r.data.photos:[];
+      const item=items.find(x=>goAiMediaUrl(x.src&&(x.src.large2x||x.src.large)));
+      if(item)photo={url:goAiMediaUrl(item.src.large2x||item.src.large),credit:cleanStr(item.photographer||'Pexels',90),license:'Pexels License',page:goAiMediaUrl(item.url)};
+    }catch(e){console.warn('Pexels discovery failed:',String(e.message).slice(0,100));}
+  }
+  if(!photo && process.env.PIXABAY_API_KEY){
+    try{
+      const r=await axios.get('https://pixabay.com/api/',{
+        params:{key:process.env.PIXABAY_API_KEY,q,per_page:12,image_type:'photo',safesearch:true,min_width:900},timeout:6500
+      });
+      const items=Array.isArray(r.data&&r.data.hits)?r.data.hits:[];
+      const item=items.find(x=>goAiMediaUrl(x.largeImageURL));
+      if(item)photo={url:goAiMediaUrl(item.largeImageURL),credit:cleanStr(item.user||'Pixabay',90),license:'Pixabay Content License',page:goAiMediaUrl(item.pageURL)};
+    }catch(e){console.warn('Pixabay discovery failed:',String(e.message).slice(0,100));}
+  }
+  if(!photo && process.env.GOOGLE_CSE_API_KEY && process.env.GOOGLE_CSE_CX){
+    try{
       const r=await axios.get('https://www.googleapis.com/customsearch/v1',{
-        params:{key:process.env.GOOGLE_CSE_API_KEY,cx:process.env.GOOGLE_CSE_CX,q,searchType:'image',num:5,safe:'active',rights:'cc_publicdomain|cc_attribute'},timeout:5500
+        params:{key:process.env.GOOGLE_CSE_API_KEY,cx:process.env.GOOGLE_CSE_CX,q,searchType:'image',num:6,safe:'active',rights:'cc_publicdomain|cc_attribute'},timeout:6000
       });
-      const items=(r.data&&r.data.items)||[];
-      const item=items.find(x=>goAiMediaUrl(x.link) && /^https?:/i.test(x.link));
-      if(item)photo={url:goAiMediaUrl(item.link),credit:cleanStr(item.displayLink||'Google Images (check license)',90)};
-    }
-    if(!photo && process.env.SERPAPI_KEY){
-      // Google Creative Commons filter is discovery only: source rights need verification.
-      try {
-        const r=await axios.get('https://serpapi.com/search.json',{
-          params:{api_key:process.env.SERPAPI_KEY,engine:'google_images',q,tbs:'il:cl',safe:'active',num:8},timeout:5500
+      const item=((r.data&&r.data.items)||[]).find(x=>goAiMediaUrl(x.link));
+      if(item)photo={url:goAiMediaUrl(item.link),credit:cleanStr(item.displayLink||'Google reusable image search',90),license:'Source license requires verification',page:goAiMediaUrl(item.image&&item.image.contextLink)};
+    }catch(e){console.warn('Google image discovery failed:',String(e.message).slice(0,100));}
+  }
+  if(!photo){
+    // Commons search works better with plain subjects than with image-search operators.
+    // Always try both the original query and a simplified subject.
+    const simple=q.replace(/\b(?:photography|interior|environment|close up|details|atmosphere|people at work|creative editorial|studio photography|product photography)\b/gi,' ').replace(/\s+/g,' ').trim();
+    for(const term of [...new Set([simple,q])].filter(Boolean)){
+      try{
+        const r=await axios.get('https://commons.wikimedia.org/w/api.php',{
+          params:{action:'query',generator:'search',gsrsearch:term,gsrnamespace:6,gsrlimit:18,prop:'imageinfo',iiprop:'url|extmetadata|mime',iiurlwidth:1400,format:'json'},
+          timeout:6500,headers:{'User-Agent':'GoldOfferStudio/1.0 (licensed image discovery; contact: support@goldoffer.net)'}
         });
-        const images=Array.isArray(r.data&&r.data.images_results)?r.data.images_results:[];
-        const hit=images.find(x=>goAiMediaUrl(x.original));
-        if(hit)photo={url:goAiMediaUrl(hit.original),credit:cleanStr(hit.source||'Google Images',90),license:'Google CC filter — verify source rights',page:goAiMediaUrl(hit.link)};
-      } catch(e) { console.warn('SerpAPI image discovery unavailable',String(e.message).slice(0,90)); }
+        const pages=Object.values((r.data&&r.data.query&&r.data.query.pages)||{});
+        for(const item of pages){
+          const info=item.imageinfo&&item.imageinfo[0];if(!info)continue;
+          const url=goAiMediaUrl(info.thumburl||info.url);
+          const meta=info.extmetadata||{};
+          const license=String(meta.LicenseShortName&&meta.LicenseShortName.value||'');
+          if(!url || !/^image\/(?:jpeg|png|webp)$/i.test(String(info.mime||'')) ||
+             !/^(?:CC|Public domain|PD)/i.test(license))continue;
+          photo={url,credit:cleanStr(String(meta.Artist&&meta.Artist.value||'Wikimedia Commons').replace(/<[^>]+>/g,''),120),license:cleanStr(license,60),page:goAiMediaUrl(info.descriptionurl)};
+          break;
+        }
+        if(photo)break;
+      }catch(e){console.warn('Commons discovery failed:',String(e.message).slice(0,100));}
     }
-    if(!photo){
-      const r=await axios.get('https://commons.wikimedia.org/w/api.php',{
-        params:{action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:8,prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:1200,format:'json',origin:'*'},
-        timeout:5500,headers:{'User-Agent':'GoldOfferStudio/1.0 (image discovery; Wikimedia Commons)'}
-      });
-      const pages=Object.values((r.data&&r.data.query&&r.data.query.pages)||{});
-      const entries=pages.map(x=>x.imageinfo&&x.imageinfo[0]).filter(Boolean);
-      const suitable=entries.find(x=>{const u=goAiMediaUrl(x.thumburl||x.url);return u && /\.(?:jpe?g|png|webp)(?:\?|$)/i.test(u) && /^(CC|Public domain)/i.test(String(x.extmetadata&&x.extmetadata.LicenseShortName&&x.extmetadata.LicenseShortName.value||''));});
-      if(suitable){const meta=suitable.extmetadata||{};photo={url:goAiMediaUrl(suitable.thumburl||suitable.url),credit:cleanStr((meta.Artist&&meta.Artist.value||'Wikimedia Commons').replace(/<[^>]+>/g,'').slice(0,120),120),license:cleanStr(meta.LicenseShortName&&meta.LicenseShortName.value||'',50),page:goAiMediaUrl(suitable.descriptionurl)};}
-    }
-  }catch(e){console.warn('AI photo search failed',String(e.message).slice(0,110));}
+  }
   goAiPhotosCache.set(cacheKey,{photo,at:Date.now()});
   if(goAiPhotosCache.size>180)goAiPhotosCache.delete(goAiPhotosCache.keys().next().value);
   return photo;
+}
+// Editorial fallbacks are illustrative photography, NEVER an image of the seller's exact item.
+// This also gives visual sites photos if optional discovery APIs are not configured.
+const GO_AI_EDITORIAL_FALLBACKS = {
+  food: [
+    'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85'
+  ],
+  fashion: [
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1400&q=85'
+  ],
+  creative: [
+    'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=85'
+  ],
+  beauty: [
+    'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=85'
+  ],
+  tech: [
+    'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1550745165-9bc0-b252726f?auto=format&fit=crop&w=1400&q=85',
+    'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1400&q=85'
+  ],
+  auto: GO_AUTO_PHOTOS
+};
+function goAiEditorialFallbacks(subject){
+  const s=String(subject||'').toLowerCase();
+  const group=/(?:restaurant|food|cafe|coffee|bakery|pizza|кухн|ресторант|кафе|храна|пекарн)/i.test(s)?'food':
+    /(?:fashion|clothing|shoes|boutique|dress|мода|дрех|обув)/i.test(s)?'fashion':
+    /(?:barber|salon|beauty|spa|hair|cosmetic|салон|красот|фризьор)/i.test(s)?'beauty':
+    /(?:gaming|computer|tech|software|esport|игри|компют|технолог)/i.test(s)?'tech':
+    /(?:automotive|cars?|vehicle|motor|bmw|mercedes|кола|автомоб)/i.test(s)?'auto':'creative';
+  return GO_AI_EDITORIAL_FALLBACKS[group].map(url=>({url,credit:'Unsplash editorial photography',license:'Unsplash License',illustrative:true}));
 }
 // Find several DISTINCT relevant photographs, not just one generic hero image.
 // This is an image library for the AI, never a prescribed image layout.
@@ -5809,7 +5874,14 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
     photos.push(p);
     if (photos.length >= target) break;
   }
-  // No invented photos or unrelated placeholders if the search is unavailable.
+  // Fill missing editorial visuals, but never claim they depict specific inventory.
+  if(photos.length < target){
+    const fallbacks=goAiEditorialFallbacks([name,description,category].join(' '));
+    for(const p of fallbacks){
+      if(!seen.has(p.url)){seen.add(p.url);photos.push(p);}
+      if(photos.length>=target)break;
+    }
+  }
   return photos;
 }
 // Licensed public product video discovery (Wikimedia Commons only). Never claim any
@@ -5848,7 +5920,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   const discoveredVideos=(videos||[]).filter(x=>x&&x.url).map((m,i)=>({id:'licensed-video-'+(i+1),type:'video',url:m.url,name:m.name||'Licensed footage',credit:m.credit||'',license:m.license||''}));
   const supplied = [...uploads,...discovered,...discoveredVideos];
   const userBg = goAiRequestedBg(description);
-  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. For site links, use #anchor targets for actual sections; do not invent URLs. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
+  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. For a store when real products are supplied, create a premium editorial storefront (as polished as leading ecommerce themes) with product storytelling, carefully selected photography and well-written, user-grounded descriptions, but never invent items, fake prices or checkout/payment functions. For a portfolio, create an equally rich visual experience without shop cards. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When image URLs are supplied, include AT LEAST TWO DISTINCT <img src="exact supplied URL"> elements if two or more images are available, and at least one if only one image is available. These are editorial / illustrative unless uploaded by the site owner; do not pretend they show specific stock. Place them in the actual page, not just CSS or metadata. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. For site links, use #anchor targets for actual sections; do not invent URLs. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
   const payload={
     model,
     messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,designChallenge:crypto.randomBytes(12).toString('hex')})}],
@@ -5875,7 +5947,10 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     diagnostics=choice&&choice.finish_reason||'invalid-json';
     const hasSections=!!html; // All content modules are optional; no compulsory page skeleton.
     const uploadsIncluded=uploads.every(m=>html&&html.includes(m.url.replace(/&/g,'&amp;')) || html&&html.includes(m.url));
-    if(html && html.length>200 && css && css.length>80 && hasSections && uploadsIncluded && /class\s*=\s*["'][^"']*ai-original/i.test(html)){
+    const suppliedPhotos=[...uploads,...discovered].filter(m=>m.type==='image');
+    const imagesUsed=suppliedPhotos.filter(m=>html && (html.includes(m.url)||html.includes(m.url.replace(/&/g,'&amp;')))).length;
+    const requiredImages=suppliedPhotos.length>=2?2:suppliedPhotos.length;
+    if(html && html.length>200 && css && css.length>80 && hasSections && uploadsIncluded && imagesUsed>=requiredImages && /class\s*=\s*["'][^"']*ai-original/i.test(html)){
       const aiPalette=(obj.palette&&typeof obj.palette==='object')?obj.palette:{};
       const p={};
       for(const k of ['a','b','bg','panel','text']){
@@ -5887,7 +5962,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       const finalCss=css+'\n.ai-original img,.ai-original video{max-width:100%}\n@media(max-width:600px){.ai-original{overflow-x:clip}}';
       return {...brief,html,css:finalCss,palette:p};
     }
-    console.warn('AI original design validation failed',{model,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,hasSections:!!hasSections,uploadsIncluded});
+    console.warn('AI original design validation failed',{model,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,hasSections:!!hasSections,uploadsIncluded,imagesUsed,requiredImages});
   }
   console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
   const err=new Error('The AI model did not produce a complete original design. No template was substituted and no website was published. Please retry or choose a more capable OPENROUTER_MODEL.');
@@ -5944,7 +6019,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     // Short structured generation: keep design/code assembly on the server.
     // This avoids asking the model to JSON-escape thousands of bytes of HTML/CSS.
-    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. Use only facts supplied by the user. Allowed keys: category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
+    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Use only facts supplied by the user. Allowed keys: category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
     const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
     let j = null;
     let diagnostics = null;
@@ -6001,6 +6076,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     // Images are matched to the business and its actual offers. The user's uploads always win.
     const searched=await goAiDiscoverSitePhotos({name,description:desc,brief:j,
       uploadsCount:uploadedMedia.filter(x=>x.type==='image').length});
+    console.info('[AI media] editorial photos available:',searched.length,'uploaded:',uploadedMedia.filter(x=>x.type==='image').length);
     if(!searched.length && !uploadedMedia.some(x=>x.type==='image'||x.type==='video')){
       const backup=goAiEditorialImage(name+' '+desc+' '+cleanStr(j.category,80));
       if(backup)searched.push({url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'});
@@ -6014,7 +6090,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       if(chosen)return {url:chosen.url,credit:'Uploaded by owner'};
       const found=await goAiSearchPhoto(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40));
       const backup=goAiEditorialImage(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40)+' '+name,k+1);
-      return found || (backup?{url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'}:null);
+      return found || (backup?{url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License',illustrative:true}:null);
     }));
     // Let the model design HTML/CSS itself; the old six-layout renderer is not used.
     // Uploaded media and discovered relevant photos are supplied as real image URLs.
