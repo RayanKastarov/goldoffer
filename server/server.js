@@ -5117,7 +5117,7 @@ function renderAiSite(user, offers, sent) {
   html = html.replace(/\{\{OFFERS\}\}/g, offers.length ? offersHtml : '')
     .replace(/\{\{FAQ\}\}/g, faqHtml)
     .replace(/\{\{CONTACT\}\}/g, contactHtml);
-  const credits=((user.aiPage&&user.aiPage.photoCredits)||[]).map(x=>`<span>${esc(x.credit||'Wikimedia Commons')} · ${esc(x.license||'CC license')}${x.page?` · <a href="${esc(x.page)}" target="_blank" rel="noopener noreferrer">source</a>`:''}</span>`).join(' · ');
+  const credits=((user.aiPage&&user.aiPage.photoCredits)||[]).map(x=>`<span>${esc(x.credit||'Wikimedia Commons')} · ${x.licenseUrl?`<a href="${esc(x.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(x.license||'CC license')}</a>`:esc(x.license||'CC license')}${x.page?` · <a href="${esc(x.page)}" target="_blank" rel="noopener noreferrer">source</a>`:''}</span>`).join(' · ');
   const creditHtml=credits?`<aside style="padding:12px 5%;font-size:11px;opacity:.75" aria-label="Photo credits">Photo credits: ${credits}</aside>`:'';
   const body = `${html}${creditHtml}` + AI_READABILITY_SCRIPT;
   return pageShell(user, { title: user.siteName, desc: String(user.sellerBio || user.siteName).slice(0, 160), body, page: 'home' });
@@ -5734,73 +5734,79 @@ function goAiEditorialImage(subject, index=0) {
   if (!/(?:automotive|motor|vehicle|car|auto |bmw|mercedes|audi|porsche|tesla|автомоб|кола|коли|мотор)/i.test(String(subject||''))) return '';
   return GO_AUTO_PHOTOS[Math.abs(Number(index)||0)%GO_AUTO_PHOTOS.length];
 }
-const goAiPhotosCache=new Map();
+// Wikimedia Commons works without a key. Only commercial-compatible media is admitted.
+// Keep author, license and source URL for visible attribution in generated websites.
+const goAiPhotosCache = new Map();
+function goAiPlainCredit(value, fallback = 'Wikimedia Commons') {
+  const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/&(?:nbsp|amp|quot|#39);/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  return cleanStr(text || fallback, 160);
+}
+function goAiCommonsLicense(meta) {
+  const name = goAiPlainCredit(meta.LicenseShortName && meta.LicenseShortName.value, '');
+  const url = goAiMediaUrl(meta.LicenseUrl && meta.LicenseUrl.value);
+  const lower = (name + ' ' + url).toLowerCase();
+  // CC BY, CC BY-SA, CC0 and public-domain works are allowed. Never accept NC/ND.
+  if (/\b(?:nc|nd)\b|noncommercial|non-commercial|no-derivatives|no derivatives/i.test(lower)) return null;
+  if (!(/\bcc\s*0\b|\bcc0\b|creative commons zero|\bcc\s*by(?:\s*[- ]?sa)?\b|public domain|^pd\b|\/publicdomain\//i.test(lower))) return null;
+  return { name, url };
+}
+function goAiCommonsEntry(item) {
+  const info = item && item.imageinfo && item.imageinfo[0];
+  const meta = info && info.extmetadata || {};
+  const license = goAiCommonsLicense(meta);
+  const url = goAiMediaUrl(info && (info.thumburl || info.url));
+  const page = goAiMediaUrl(info && info.descriptionurl);
+  if (!license || !url || !page || !/^image\/(?:jpeg|png|webp)$/i.test(String(info.mime || ''))) return null;
+  if (/(?:\.svg|\.gif|\.tiff?)(?:\?|$)/i.test(url)) return null;
+  return { url, credit:goAiPlainCredit(meta.Artist && meta.Artist.value),
+    license:license.name, licenseUrl:license.url, page, title:cleanStr(String(item.title||'').replace(/^File:/i,''),120), provider:'Wikimedia Commons' };
+}
+async function goAiCommonsPhotos(query, limit = 5) {
+  const q = cleanStr(query, 100).replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (!q) return [];
+  const cacheKey = 'commons:' + q.toLowerCase();
+  const cached = goAiPhotosCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 3600000) return cached.photos;
+  let photos = [];
+  try {
+    const response = await axios.get('https://commons.wikimedia.org/w/api.php', {
+      params: { action:'query', generator:'search', gsrsearch:q,
+        gsrnamespace:6, gsrlimit:35, prop:'imageinfo', iiprop:'url|extmetadata|mime',
+        iiurlwidth:1400, format:'json', formatversion:2 },
+      timeout:8500, headers:{'User-Agent':'GoldOfferStudio/1.0 (website image discovery; contact: support@goldoffer.net)',
+        'Accept':'application/json'}
+    });
+    const pages = Array.isArray(response.data && response.data.query && response.data.query.pages)
+      ? response.data.query.pages : [];
+    photos = pages.map(goAiCommonsEntry).filter(Boolean).slice(0,limit);
+  } catch (e) {
+    console.warn('[AI media] Wikimedia Commons search failed:', String(e.message).slice(0,150));
+  }
+  goAiPhotosCache.set(cacheKey, {photos,at:Date.now()});
+  if (goAiPhotosCache.size > 200) goAiPhotosCache.delete(goAiPhotosCache.keys().next().value);
+  return photos;
+}
 async function goAiSearchPhoto(query) {
-  const q=cleanStr(query,100).replace(/[^\p{L}\p{N}\s\-]/gu,' ').trim();
-  if(!q)return null;
-  const cacheKey=q.toLowerCase(), cached=goAiPhotosCache.get(cacheKey);
-  if(cached && Date.now()-cached.at<3600000)return cached.photo;
-  let photo=null;
-  // Pexels is the preferred reliable editorial-photo source if configured.
-  // The key stays server-side; never expose it to generated websites.
+  // Always try Wikimedia first: no external API key is needed.
+  const commons = await goAiCommonsPhotos(query, 3);
+  if (commons.length) return commons[0];
+  const q=cleanStr(query,100).trim();
   if(process.env.PEXELS_API_KEY){
-    try{
-      const r=await axios.get('https://api.pexels.com/v1/search',{
-        params:{query:q,per_page:12,orientation:'landscape'},
-        headers:{Authorization:process.env.PEXELS_API_KEY},timeout:6500
-      });
-      const items=Array.isArray(r.data&&r.data.photos)?r.data.photos:[];
-      const item=items.find(x=>goAiMediaUrl(x.src&&(x.src.large2x||x.src.large)));
-      if(item)photo={url:goAiMediaUrl(item.src.large2x||item.src.large),credit:cleanStr(item.photographer||'Pexels',90),license:'Pexels License',page:goAiMediaUrl(item.url)};
-    }catch(e){console.warn('Pexels discovery failed:',String(e.message).slice(0,100));}
+    try {
+      const r=await axios.get('https://api.pexels.com/v1/search', { params:{query:q,per_page:8,orientation:'landscape'}, headers:{Authorization:process.env.PEXELS_API_KEY},timeout:6000 });
+      const item=(r.data && r.data.photos || []).find(x=>goAiMediaUrl(x.src && (x.src.large2x||x.src.large)));
+      if(item) return {url:goAiMediaUrl(item.src.large2x||item.src.large),credit:cleanStr(item.photographer||'Pexels',90),license:'Pexels License',page:goAiMediaUrl(item.url),provider:'Pexels',illustrative:true};
+    } catch(e){console.warn('[AI media] Pexels failed:',String(e.message).slice(0,100));}
   }
-  if(!photo && process.env.PIXABAY_API_KEY){
-    try{
-      const r=await axios.get('https://pixabay.com/api/',{
-        params:{key:process.env.PIXABAY_API_KEY,q,per_page:12,image_type:'photo',safesearch:true,min_width:900},timeout:6500
-      });
-      const items=Array.isArray(r.data&&r.data.hits)?r.data.hits:[];
-      const item=items.find(x=>goAiMediaUrl(x.largeImageURL));
-      if(item)photo={url:goAiMediaUrl(item.largeImageURL),credit:cleanStr(item.user||'Pixabay',90),license:'Pixabay Content License',page:goAiMediaUrl(item.pageURL)};
-    }catch(e){console.warn('Pixabay discovery failed:',String(e.message).slice(0,100));}
+  if(process.env.PIXABAY_API_KEY){
+    try {
+      const r=await axios.get('https://pixabay.com/api/', {params:{key:process.env.PIXABAY_API_KEY,q,per_page:8,image_type:'photo',safesearch:true},timeout:6000});
+      const item=(r.data && r.data.hits || []).find(x=>goAiMediaUrl(x.largeImageURL));
+      if(item) return {url:goAiMediaUrl(item.largeImageURL),credit:cleanStr(item.user||'Pixabay',90),license:'Pixabay Content License',page:goAiMediaUrl(item.pageURL),provider:'Pixabay',illustrative:true};
+    } catch(e){console.warn('[AI media] Pixabay failed:',String(e.message).slice(0,100));}
   }
-  if(!photo && process.env.GOOGLE_CSE_API_KEY && process.env.GOOGLE_CSE_CX){
-    try{
-      const r=await axios.get('https://www.googleapis.com/customsearch/v1',{
-        params:{key:process.env.GOOGLE_CSE_API_KEY,cx:process.env.GOOGLE_CSE_CX,q,searchType:'image',num:6,safe:'active',rights:'cc_publicdomain|cc_attribute'},timeout:6000
-      });
-      const item=((r.data&&r.data.items)||[]).find(x=>goAiMediaUrl(x.link));
-      if(item)photo={url:goAiMediaUrl(item.link),credit:cleanStr(item.displayLink||'Google reusable image search',90),license:'Source license requires verification',page:goAiMediaUrl(item.image&&item.image.contextLink)};
-    }catch(e){console.warn('Google image discovery failed:',String(e.message).slice(0,100));}
-  }
-  if(!photo){
-    // Commons search works better with plain subjects than with image-search operators.
-    // Always try both the original query and a simplified subject.
-    const simple=q.replace(/\b(?:photography|interior|environment|close up|details|atmosphere|people at work|creative editorial|studio photography|product photography)\b/gi,' ').replace(/\s+/g,' ').trim();
-    for(const term of [...new Set([simple,q])].filter(Boolean)){
-      try{
-        const r=await axios.get('https://commons.wikimedia.org/w/api.php',{
-          params:{action:'query',generator:'search',gsrsearch:term,gsrnamespace:6,gsrlimit:18,prop:'imageinfo',iiprop:'url|extmetadata|mime',iiurlwidth:1400,format:'json'},
-          timeout:6500,headers:{'User-Agent':'GoldOfferStudio/1.0 (licensed image discovery; contact: support@goldoffer.net)'}
-        });
-        const pages=Object.values((r.data&&r.data.query&&r.data.query.pages)||{});
-        for(const item of pages){
-          const info=item.imageinfo&&item.imageinfo[0];if(!info)continue;
-          const url=goAiMediaUrl(info.thumburl||info.url);
-          const meta=info.extmetadata||{};
-          const license=String(meta.LicenseShortName&&meta.LicenseShortName.value||'');
-          if(!url || !/^image\/(?:jpeg|png|webp)$/i.test(String(info.mime||'')) ||
-             !/^(?:CC|Public domain|PD)/i.test(license))continue;
-          photo={url,credit:cleanStr(String(meta.Artist&&meta.Artist.value||'Wikimedia Commons').replace(/<[^>]+>/g,''),120),license:cleanStr(license,60),page:goAiMediaUrl(info.descriptionurl)};
-          break;
-        }
-        if(photo)break;
-      }catch(e){console.warn('Commons discovery failed:',String(e.message).slice(0,100));}
-    }
-  }
-  goAiPhotosCache.set(cacheKey,{photo,at:Date.now()});
-  if(goAiPhotosCache.size>180)goAiPhotosCache.delete(goAiPhotosCache.keys().next().value);
-  return photo;
+  return null;
 }
 // Editorial fallbacks are illustrative photography, NEVER an image of the seller's exact item.
 // This also gives visual sites photos if optional discovery APIs are not configured.
@@ -5845,40 +5851,39 @@ function goAiEditorialFallbacks(subject){
 // This is an image library for the AI, never a prescribed image layout.
 async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount = 0 }) {
   const category = cleanStr(brief.category || name, 55);
-  const headline = cleanStr(brief.heroHeadline || '', 65);
-  const topics = [
-    category + ' photography',
-    category + ' interior environment',
-    category + ' close up details',
-    headline ? category + ' ' + headline : category + ' atmosphere',
-    category + ' people at work',
-    category + ' creative editorial'
-  ];
-  // Brief-specific visual topics matter more than fixed section labels.
-  if (Array.isArray(brief.benefits)) {
-    for (const b of brief.benefits.slice(0, 2)) {
-      const topic = cleanStr(typeof b === 'string' ? b : (b && (b.title || b.name)) || '', 55);
-      if (topic) topics.splice(1, 0, category + ' ' + topic);
+  // The AI brief provides specific English visual-search concepts, e.g. "artisan bakery bread".
+  // Do not search the customer's brand name alone: Commons is a media library, not their catalogue.
+  const suggestions = (Array.isArray(brief.imageQueries) ? brief.imageQueries : [])
+    .slice(0,6).map(x=>cleanStr(x,90)).filter(Boolean);
+  const topics = [...new Set([...suggestions, category, category+' interior', category+' photography'])];
+  const target = uploadsCount >= 3 ? 2 : uploadsCount ? 3 : 5;
+  const seen=new Set(), photos=[];
+  // Do not flood the Commons API: two batches, at most three parallel requests each.
+  for(let offset=0;offset<Math.min(topics.length,6)&&photos.length<target;offset+=3){
+    const batch=await Promise.allSettled(topics.slice(offset,offset+3).map(q=>goAiCommonsPhotos(q,5)));
+    for(const result of batch){
+      const candidates=result.status==='fulfilled'?result.value:[];
+      for(const image of candidates){
+        if(seen.has(image.url))continue;
+        seen.add(image.url); photos.push(image);
+        if(photos.length>=target)break;
+      }
+      if(photos.length>=target)break;
     }
   }
-  // A short description is useful if the AI brief did not provide a category.
-  if (!category.trim()) topics[0] = cleanStr(description, 90);
-  const target = uploadsCount >= 3 ? 2 : uploadsCount ? 3 : 5;
-  const results = await Promise.allSettled(topics.slice(0, target + 3).map(q => goAiSearchPhoto(q)));
-  const seen = new Set();
-  const photos = [];
-  for (const result of results) {
-    const p = result.status === 'fulfilled' ? result.value : null;
-    if (!p || !p.url || seen.has(p.url)) continue;
-    seen.add(p.url);
-    photos.push(p);
-    if (photos.length >= target) break;
+  // Optional external providers, if configured. Commons works without either key.
+  if(photos.length<target){
+    const extras=await Promise.allSettled(topics.slice(0,Math.min(3,topics.length)).map(goAiSearchPhoto));
+    for(const r of extras){
+      const image=r.status==='fulfilled'?r.value:null;
+      if(image && image.url && !seen.has(image.url)){seen.add(image.url);photos.push(image);}
+      if(photos.length>=target)break;
+    }
   }
-  // Fill missing editorial visuals, but never claim they depict specific inventory.
-  if(photos.length < target){
-    const fallbacks=goAiEditorialFallbacks([name,description,category].join(' '));
-    for(const p of fallbacks){
-      if(!seen.has(p.url)){seen.add(p.url);photos.push(p);}
+  // Clearly labelled editorial photos as last resort, never claimed as actual inventory.
+  if(photos.length<target){
+    for(const image of goAiEditorialFallbacks([name,description,category].join(' '))){
+      if(!seen.has(image.url)){seen.add(image.url);photos.push(image);}
       if(photos.length>=target)break;
     }
   }
@@ -5916,7 +5921,7 @@ const goAiLayouts=['split','cinematic','editorial','mosaic','minimal','showcase'
 async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[] }) {
   const colors = brief.palette || {};
   const uploads = (media || []).map((m,i) => ({ id:'user-'+(i+1),type:m.type,url:m.url,name:m.name }));
-  const discovered = (photos || []).filter(x=>x&&x.url).map((m,i)=>({id:'photo-'+(i+1),type:'image',url:m.url,credit:m.credit||''}));
+  const discovered = (photos || []).filter(x=>x&&x.url).map((m,i)=>({id:'photo-'+(i+1),type:'image',url:m.url,credit:m.credit||'',license:m.license||'',sourcePage:m.page||'',illustrative:!!m.illustrative}));
   const discoveredVideos=(videos||[]).filter(x=>x&&x.url).map((m,i)=>({id:'licensed-video-'+(i+1),type:'video',url:m.url,name:m.name||'Licensed footage',credit:m.credit||'',license:m.license||''}));
   const supplied = [...uploads,...discovered,...discoveredVideos];
   const userBg = goAiRequestedBg(description);
@@ -6019,7 +6024,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     // Short structured generation: keep design/code assembly on the server.
     // This avoids asking the model to JSON-escape thousands of bytes of HTML/CSS.
-    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Use only facts supplied by the user. Allowed keys: category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
+    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Use only facts supplied by the user. Include imageQueries: 4 to 6 short concrete ENGLISH visual photo search phrases matching the actual business/website, suitable for Wikimedia Commons; avoid company names and generic "photography" words. Allowed keys: imageQueries, category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
     const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
     let j = null;
     let diagnostics = null;
@@ -6102,7 +6107,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const licensedVideos=foundVideo?[foundVideo]:[];
     j=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:j,media:uploadedMedia,photos:searched,videos:licensedVideos});
     const cleanHtml = aiCleanHtml(j.html);
-    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license).map(x=>({credit:x.credit,license:x.license,page:x.page})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
+    const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license&&(cleanHtml.includes(x.url)||productPhotos.includes(x))).map(x=>({credit:x.credit,license:x.license,page:x.page,licenseUrl:x.licenseUrl})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
     // Export choice: create an offline standalone file, without storing another website.
     if (req.body.output === 'code') {
       { const _json = res.json.bind(res); res.json = function (body) { try { if (body && body.output === 'code') goSaveCodeProject(req.user.id, name, body); } catch (e) {} return _json(body); }; }
