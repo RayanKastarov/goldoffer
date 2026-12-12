@@ -640,7 +640,7 @@ async function creditState(root) {
   }
   return { monthly: c.monthly || 0, bonus: c.bonus || 0, balance: (c.monthly || 0) + (c.bonus || 0), plan, monthlyAllowance: L.credits, historicalSiteCount: c.historicalSiteCount || 0, doc: c };
 }
-async function spendCredits(root, cost) {}
+async function spendCredits(root, cost) {
   if (!Number.isSafeInteger(cost) || cost <= 0) return false;
   await creditState(root);
   // Single-document atomic update: no two requests can spend the same remaining points.
@@ -651,7 +651,7 @@ async function spendCredits(root, cost) {}
     monthly: { $max: [0, { $subtract: ['$monthly', cost] }] },
     bonus: { $subtract: ['$bonus', { $max: [0, { $subtract: [cost, '$monthly'] }] }] }
   } }], { new: false, updatePipeline: true });
-
+}
 async function refundCredits(root, spent) {
   if (!spent || spent.refunded) return;
   spent.refunded = true; // finish + close can both fire; never refund twice
