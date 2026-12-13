@@ -40,6 +40,10 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
+      // Allow the consent-gated Microsoft Clarity tracker to load.
+      // Keep existing CDN permissions for the GoldOffer frontend.
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://www.clarity.ms'],
+      connectSrc: ["'self'", 'https://clarity.ms', 'https://*.clarity.ms', 'https://*.bing.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:', 'https:'],
