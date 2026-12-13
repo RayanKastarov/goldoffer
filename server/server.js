@@ -7539,14 +7539,14 @@ app.get(PAGE_ROUTES, (req, res) => {
   // The page uses inline scripts and a few external resources (fonts, chart library, photos)
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.clarity.ms",
     "worker-src 'self' blob:",
     "script-src-attr 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
     "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
     "img-src 'self' data: https: blob:",
     "media-src 'self'",
-    "connect-src 'self' https://cdn.jsdelivr.net https://en.wikipedia.org",
+    "connect-src 'self' https://cdn.jsdelivr.net https://en.wikipedia.org https://www.clarity.ms https://*.clarity.ms https://*.bing.com",
     "form-action 'self'"
   ].join('; '));
   res.sendFile(file);
