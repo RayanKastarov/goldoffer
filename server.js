@@ -3,6 +3,7 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '.env') }); 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
@@ -5076,13 +5077,16 @@ try{new MutationObserver(function(ms){if(busy)return;busy=true;try{ms.forEach(fu
 // ---------- Fully AI-written pages ----------
 const RTL_LANGS = /^(ar|he|fa|ur|ps|sd|ug|yi|dv)(-|$)/;
 function aiCleanCss(c) {
-  c = String(c || '').slice(0, 50000).replace(/<[^>]*>?/g, '');
+  c = String(c || '');
+  if(c.length > 50000) return ''; // reject oversized CSS rather than silently cutting rules
+  c = c.replace(/<[^>]*>?/g, '');
   c = c.replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, 'x(').replace(/-moz-binding|behavior\s*:/gi, 'x').replace(/javascript:/gi, '');
   c = c.replace(/url\(\s*(['"]?)(?!https:|data:image\/|#)[^)]*\)/gi, 'none');
   return c;
 }
 function aiCleanHtml(h) {
-  h = String(h || '').slice(0, 60000);
+  h = String(h || '');
+  if(h.length > 60000) return ''; // never cut HTML in the middle of a word or tag
   for (let i = 0; i < 4; i++) {
     const before = h;
     h = h.replace(/<!--[\s\S]*?-->/g, '');
@@ -5109,8 +5113,10 @@ img{max-width:100%;height:auto}a{color:inherit}
 .ai-float{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80}.ai-float a{display:inline-block;padding:11px 18px;border-radius:999px;background:var(--a);color:var(--on);font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0005}
 .go-public-announcement{margin:12px auto!important;max-width:1100px}`;
 }
+// Safe media sizing and readable wrapping; the AI is still free to choose photo placement.
+const GO_AI_PHOTO_LAYOUT_FIX='<style id="go-ai-media-layout-safety">.ai-original{max-width:100%;overflow-wrap:break-word;word-break:normal}.ai-original figure,.ai-original picture{max-width:100%}.ai-original img{max-width:100%;max-height:min(70vh,680px);object-position:center;image-rendering:auto}.ai-original p,.ai-original h1,.ai-original h2,.ai-original h3,.ai-original li{overflow-wrap:break-word;word-break:normal;white-space:normal}@media(max-width:680px){.ai-original img{max-height:58vh}}</style>';
 const GO_AI_PAGE_LINK_CSS='<style>.go-ai-page-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:26px 18px;font:600 14px system-ui,sans-serif;background:var(--panel)}.go-ai-page-links a{color:var(--text);text-decoration:underline;text-underline-offset:3px}</style>';
-const AI_STORE_CSS = `<style id="go-ai-theme-cards">.go-ai-recovered-photo{display:block;width:100%;height:100%;min-height:300px;max-height:650px;object-fit:cover;border-radius:inherit}.ai-original{overflow-wrap:anywhere}.ai-original h1{font-size:clamp(2.35rem,6.8vw,6.5rem);max-width:100%;overflow-wrap:normal;word-break:normal}.ai-original img{object-fit:cover}.ai-original section{min-width:0}.ai-original a{cursor:pointer}@media(max-width:760px){.ai-original{overflow-x:clip}.ai-original h1{font-size:clamp(2.3rem,11vw,4.4rem)}.go-ai-recovered-photo{min-height:210px}}.ai-offers{gap:clamp(12px,2vw,24px)}body .ai-offer{background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 19%,transparent);border-radius:var(--go-card-radius,18px)}body .ai-offer-body,body .ai-offer-title,body .ai-offer-desc{color:var(--text);-webkit-text-fill-color:var(--text)}body .ai-offer-desc{opacity:.82}body .ai-offer-price{color:var(--a);-webkit-text-fill-color:var(--a)}body .ai-offer .go-ai-stock{top:12px;left:12px;right:auto;bottom:auto}body .go-ai-stock.is-out{background:#b91c39;color:#fff}body #goAISearch{color:var(--text);background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 28%,transparent)!important}</style>`;
+const AI_STORE_CSS = `<style id="go-ai-theme-cards">.go-ai-recovered-photo{display:block;width:100%;height:100%;min-height:300px;max-height:650px;object-fit:cover;border-radius:inherit}.ai-original{overflow-wrap:break-word;word-break:normal;hyphens:auto}.ai-original p,.ai-original li,.ai-original h1,.ai-original h2,.ai-original h3{overflow-wrap:break-word;word-break:normal;white-space:normal;max-width:100%}.ai-original h1{font-size:clamp(2.35rem,6.8vw,6.5rem);max-width:100%;overflow-wrap:normal;word-break:normal}.ai-original img{max-width:100%;object-position:center;image-rendering:auto}.ai-original section{min-width:0}.ai-original a{cursor:pointer}@media(max-width:760px){.ai-original{overflow-x:clip}.ai-original h1{font-size:clamp(2.3rem,11vw,4.4rem)}.go-ai-recovered-photo{min-height:210px}}.ai-offers{gap:clamp(12px,2vw,24px)}body .ai-offer{background:var(--panel);color:var(--text);border:1px solid color-mix(in srgb,var(--text) 19%,transparent);border-radius:var(--go-card-radius,18px)}body .ai-offer-body,body .ai-offer-title,body .ai-offer-desc{color:var(--text);-webkit-text-fill-color:var(--text)}body .ai-offer-desc{opacity:.82}body .ai-offer-price{color:var(--a);-webkit-text-fill-color:var(--a)}body .ai-offer .go-ai-stock{top:12px;left:12px;right:auto;bottom:auto}body .go-ai-stock.is-out{background:#b91c39;color:#fff}body #goAISearch{color:var(--text);background:var(--panel);border:1px solid color-mix(in srgb,var(--text) 28%,transparent)!important}</style>`;
 const AI_READABILITY_SCRIPT = "<script id=\"go-ai-accessible-contrast\">(function(){\nfunction rgb(c){var m=String(c).match(/^rgba?\\(\\s*(\\d+)[ ,]+(\\d+)[ ,]+(\\d+)(?:[ ,/]+([\\d.]+))?/i);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null}\nfunction lum(c){var a=c.slice(0,3).map(function(v){v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}\nfunction ratio(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}\nfunction effectiveBackground(el){var chain=[],p=el;while(p&&p.nodeType===1){chain.unshift(p);p=p.parentElement}var out=[255,255,255];for(var j=0;j<chain.length;j++){var st=getComputedStyle(chain[j]);if(st.backgroundImage&&st.backgroundImage!=='none')return null;var v=rgb(st.backgroundColor);if(v&&v[3]>0){var a=v[3];out=[v[0]*a+out[0]*(1-a),v[1]*a+out[1]*(1-a),v[2]*a+out[2]*(1-a)]}}return out}\nfunction fix(){document.querySelectorAll('main h1,main h2,main h3,main h4,main p,main span,main small,main li,main a,main label,main strong,section h1,section h2,section h3,section p,section a,header a,nav a,.ai-offer-title,.ai-offer-desc,.ai-offer-price').forEach(function(el){if(el.closest('.go-ai-stock,.ai-float,.go-owner-banner,button,[role=button]'))return;var cs=getComputedStyle(el);if(cs.visibility==='hidden'||cs.display==='none'||parseFloat(cs.opacity)<.65)return;var bg=effectiveBackground(el);if(!bg)return;var fg=rgb(cs.color);if(!fg)return;var thresh=parseFloat(cs.fontSize)>=24?3:4.5;if(ratio(fg,bg)>=thresh)return;var dark=[20,33,54],light=[255,255,255],best=ratio(dark,bg)>=ratio(light,bg)?dark:light;el.style.setProperty('color','rgb('+best.join(',')+')','important');el.style.setProperty('-webkit-text-fill-color','rgb('+best.join(',')+')','important');if(el.tagName==='A')el.style.textDecorationThickness='2px'})}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();window.addEventListener('load',fix,{once:true});\n})();</script>";
 function renderAiSite(user, offers, sent, pageKey = null) {
   const slug = esc(user.slug);
@@ -5149,7 +5155,7 @@ function renderAiSite(user, offers, sent, pageKey = null) {
     .replace(/\{\{CONTACT\}\}/g, contactHtml);
   const credits=((user.aiPage&&user.aiPage.photoCredits)||[]).map(x=>`<span>${esc(x.credit||'Wikimedia Commons')} · ${x.licenseUrl?`<a href="${esc(x.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(x.license||'CC license')}</a>`:esc(x.license||'CC license')}${x.page?` · <a href="${esc(x.page)}" target="_blank" rel="noopener noreferrer">source</a>`:''}</span>`).join(' · ');
   const creditHtml=credits?`<aside style="padding:12px 5%;font-size:11px;opacity:.75" aria-label="Photo credits">Photo credits: ${credits}</aside>`:'';
-  const body = `${html}${creditHtml}` + GO_AI_PAGE_LINK_CSS + AI_READABILITY_SCRIPT;
+  const body = `${html}${creditHtml}` + GO_AI_PHOTO_LAYOUT_FIX + GO_AI_PAGE_LINK_CSS + AI_READABILITY_SCRIPT;
   const pageUser=extraPage ? Object.assign({},user.toObject ? user.toObject() : user, {
     _studio:user._studio,_gd:user._gd,_stockMap:user._stockMap,
     aiPage:Object.assign({},user.aiPage.toObject?user.aiPage.toObject():user.aiPage,{
@@ -5237,7 +5243,95 @@ app.post('/api/i18n/panel', authenticateToken, i18nPanelLimiter, async (req, res
 });
 
 // ---------- Several websites under one account + AI site generator ----------
-const aiSiteLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, message: { message: 'Too many generations. Try again later.' } });
+// Account-level safeguards: independent of IP address, shared by every Render instance.
+// Daily quota includes unsuccessful attempts so abuse cannot consume the upstream API for free.
+const aiSiteLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { message: 'Too many AI website requests from this connection. Try again later.' } });
+const GO_AI_REQUEST_MAX_CHARS = 1800;
+const GO_AI_JOB_TOKEN_BUDGET = 60000; // upper bound on reserved output tokens across all provider calls
+const GO_AI_JOB_MAX_CALLS = 24;
+const goAiRequestContext = new AsyncLocalStorage();
+const GOAiGenerationGuardSchema = new mongoose.Schema({
+  sellerId:{type:mongoose.Schema.Types.ObjectId,required:true},day:{type:String,required:true},
+  attempts:{type:Number,default:0},tokenBudgetReserved:{type:Number,default:0},
+  lockedUntil:{type:Date,default:Date.now},lockId:{type:String,default:''}
+});
+GOAiGenerationGuardSchema.index({sellerId:1,day:1},{unique:true});
+const GOAiGenerationGuard = mongoose.models.GOAiGenerationGuard || mongoose.model('GOAiGenerationGuard',GOAiGenerationGuardSchema);
+function goAiDailyLimits(plan){
+  return plan==='agency'?{requests:12,outputTokens:720000}:
+    plan==='pro'?{requests:7,outputTokens:420000}:{requests:3,outputTokens:180000};
+}
+// Hard global ceiling prevents a wave of new accounts exhausting the single OpenRouter API key.
+const GOAiGlobalBudgetSchema=new mongoose.Schema({day:{type:String,unique:true,required:true},attempts:{type:Number,default:0},tokenBudgetReserved:{type:Number,default:0}});
+const GOAiGlobalBudget=mongoose.models.GOAiGlobalBudget||mongoose.model('GOAiGlobalBudget',GOAiGlobalBudgetSchema);
+function goAiSafeLimit(envName,fallback,min,max){
+  const value=Number(process.env[envName]);
+  return Number.isSafeInteger(value)&&value>=min&&value<=max?value:fallback;
+}
+// Also cap ALL OpenRouter calls (editing, translations, vision and chat), not only site generation.
+// This global breaker is independent of model, account, endpoint and IP address.
+const GOAiProviderBudgetSchema=new mongoose.Schema({day:{type:String,unique:true,required:true},calls:{type:Number,default:0},reservedOutputTokens:{type:Number,default:0}});
+const GOAiProviderBudget=mongoose.models.GOAiProviderBudget||mongoose.model('GOAiProviderBudget',GOAiProviderBudgetSchema);
+async function goAiReserveProviderCall(tokens){
+  const day=new Date().toISOString().slice(0,10);
+  const maxCalls=goAiSafeLimit('GO_OPENROUTER_DAILY_CALLS',600,1,100000);
+  const maxOutput=goAiSafeLimit('GO_OPENROUTER_DAILY_OUTPUT_TOKENS',3600000,10000,100000000);
+  try {await GOAiProviderBudget.updateOne({day},{$setOnInsert:{calls:0,reservedOutputTokens:0}},{upsert:true});}
+  catch(e){if(e.code!==11000)throw e;}
+  const updated=await GOAiProviderBudget.findOneAndUpdate({day,calls:{$lt:maxCalls},
+    reservedOutputTokens:{$lte:maxOutput-tokens}},{$inc:{calls:1,reservedOutputTokens:tokens}},{new:true});
+  if(!updated){
+    const err=new Error('Daily OpenRouter request budget reached. The owner can adjust GO_OPENROUTER_DAILY_CALLS and GO_OPENROUTER_DAILY_OUTPUT_TOKENS.');
+    err.code='GO_AI_GLOBAL_BUDGET_REACHED';err.statusCode=429;throw err;
+  }
+}
+axios.interceptors.request.use(async cfg=>{
+  let uri;
+  try {uri=new URL(cfg.url,cfg.baseURL);}catch{return cfg;}
+  if(uri.protocol!=='https:'||uri.hostname!=='openrouter.ai'||!uri.pathname.startsWith('/api/v1/'))return cfg;
+  if(String(cfg.method||'get').toLowerCase()!=='post')return cfg;
+  let body=cfg.data;
+  try {if(typeof body==='string')body=JSON.parse(body);}catch{return cfg;}
+  if(!body||typeof body!=='object')return cfg;
+  // Some OpenRouter endpoints use max_completion_tokens rather than max_tokens.
+  const requested=Number(body.max_tokens ?? body.max_completion_tokens);
+  const bounded=Number.isFinite(requested)&&requested>0?Math.min(Math.floor(requested),10000):2500;
+  if(body.max_completion_tokens!=null)body.max_completion_tokens=bounded;
+  else body.max_tokens=bounded;
+  await goAiReserveProviderCall(bounded);
+  cfg.data=typeof cfg.data==='string'?JSON.stringify(body):body;
+  return cfg;
+});
+async function goAiReserveGlobalGeneration(day){
+  const maxRequests=goAiSafeLimit('GO_AI_GLOBAL_DAILY_REQUESTS',30,1,10000);
+  const tokenCap=goAiSafeLimit('GO_AI_GLOBAL_DAILY_OUTPUT_TOKENS',1800000,GO_AI_JOB_TOKEN_BUDGET,100000000);
+  try {await GOAiGlobalBudget.updateOne({day},{$setOnInsert:{attempts:0,tokenBudgetReserved:0}},{upsert:true});}
+  catch(e){if(e.code!==11000)throw e;}
+  return !!(await GOAiGlobalBudget.findOneAndUpdate({day,attempts:{$lt:maxRequests},
+    tokenBudgetReserved:{$lte:tokenCap-GO_AI_JOB_TOKEN_BUDGET}},
+    {$inc:{attempts:1,tokenBudgetReserved:GO_AI_JOB_TOKEN_BUDGET}},{new:true}));
+}
+async function goAiAcquireGeneration(root) {
+  const day=new Date().toISOString().slice(0,10),plan=planOf(root),limits=goAiDailyLimits(plan),now=new Date();
+  // Two-step creation avoids duplicate upserts while preserving atomic compare-and-set.
+  try { await GOAiGenerationGuard.updateOne({sellerId:root._id,day},
+    {$setOnInsert:{attempts:0,tokenBudgetReserved:0,lockedUntil:new Date(0),lockId:''}},{upsert:true}); }
+  catch(e){if(e.code!==11000)throw e;}
+  const lockId=crypto.randomUUID();
+  const lock=await GOAiGenerationGuard.findOneAndUpdate({sellerId:root._id,day,
+    attempts:{$lt:limits.requests},tokenBudgetReserved:{$lte:limits.outputTokens-GO_AI_JOB_TOKEN_BUDGET},
+    lockedUntil:{$lte:now}},{$inc:{attempts:1,tokenBudgetReserved:GO_AI_JOB_TOKEN_BUDGET},
+    $set:{lockId,lockedUntil:new Date(Date.now()+15*60*1000)}},{new:true});
+  if(!lock)return null;
+  return {day,lockId};
+}
+async function goAiReleaseGeneration(root,job){
+  if(!job)return;
+  await GOAiGenerationGuard.updateOne({sellerId:root._id,day:job.day,lockId:job.lockId},
+    {$set:{lockedUntil:new Date(0),lockId:''}});
+}
+
 const familyOf = async (userId) => {
   const me = await User.findById(userId);
   if (!me) return null;
@@ -5246,6 +5340,13 @@ const familyOf = async (userId) => {
 };
 const SITE_CAP = (root) => limitsOf(root).sites;
 const cleanStr = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
+const goAiTrimCompleteWords = (v, limit) => {
+  const raw=String(v||'').trim();
+  if(raw.length<=limit)return raw;
+  const chunk=raw.slice(0,limit+1);
+  const boundary=Math.max(chunk.lastIndexOf(' '),chunk.lastIndexOf('\n'));
+  return (boundary>0?chunk.slice(0,boundary):'').trim();
+};
 function extractJson(text) {
   const t = String(text || '');
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
@@ -5315,6 +5416,7 @@ const GO_FS_SERVER = String.raw`const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const app = express();
 app.use(express.json({ limit: '50kb' }));
 const DATA = path.join(__dirname, 'data.json');
@@ -5772,6 +5874,43 @@ function goAiEditorialImage(subject, index=0) {
 }
 // Wikimedia Commons works without a key. Only commercial-compatible media is admitted.
 // Keep author, license and source URL for visible attribution in generated websites.
+const GO_AI_MIN_IMAGE_SHORT_EDGE = 600;
+const GO_AI_MIN_IMAGE_LONG_EDGE = 1000;
+function goAiImageDimensionsOk(width, height) {
+  const w = Number(width), h = Number(height);
+  return Number.isFinite(w) && Number.isFinite(h) &&
+    Math.min(w, h) >= GO_AI_MIN_IMAGE_SHORT_EDGE &&
+    Math.max(w, h) >= GO_AI_MIN_IMAGE_LONG_EDGE &&
+    Math.max(w, h) / Math.min(w, h) <= 3.2;
+}
+function goAiImageIsPhotographic(title) {
+  return !/(?:\bicon\b|\blogo\b|\bflag\b|\bmap\b|\bdiagram\b|\bcoat.of.arms\b|\bsymbol\b|\bclipart\b|\bthumbnail\b|\bpixel.art\b|\bemoji\b|\bscreenshot\b|\bscanned\b|\bsvg\b|\bseal\b)/i.test(String(title || ''));
+}
+// Check actual downloaded image dimensions, not only the remote filename/extension.
+function goAiImageSize(data, mime) {
+  if (mime === 'image/png' && data.length >= 24) return {width:data.readUInt32BE(16),height:data.readUInt32BE(20)};
+  if (mime === 'image/jpeg') {
+    let p=2;
+    while (p+9 < data.length) {
+      if(data[p]!==0xff) break;
+      const marker=data[p+1]; p+=2;
+      if(marker===0xd8||marker===0xd9||marker===0x01) continue;
+      if(marker===0xda) break;
+      const len=data.readUInt16BE(p);
+      if(len<2||p+len>data.length) break;
+      if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker))
+        return {width:data.readUInt16BE(p+5),height:data.readUInt16BE(p+3)};
+      p+=len;
+    }
+  }
+  if(mime==='image/webp'&&data.length>=30) {
+    const kind=data.toString('ascii',12,16);
+    if(kind==='VP8X') return {width:1+data.readUIntLE(24,3),height:1+data.readUIntLE(27,3)};
+    if(kind==='VP8 '&&data.length>=30) return {width:data.readUInt16LE(26)&0x3fff,height:data.readUInt16LE(28)&0x3fff};
+    if(kind==='VP8L'&&data.length>=25){const b1=data[21],b2=data[22],b3=data[23],b4=data[24];return {width:1+(((b2&0x3f)<<8)|b1),height:1+((b4<<10)|(b3<<2)|(b2>>6))};}
+  }
+  return null;
+}
 const goAiPhotosCache = new Map();
 function goAiPlainCredit(value, fallback = 'Wikimedia Commons') {
   const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/&(?:nbsp|amp|quot|#39);/g, ' ')
@@ -5793,9 +5932,10 @@ function goAiCommonsEntry(item) {
   const license = goAiCommonsLicense(meta);
   const url = goAiMediaUrl(info && (info.thumburl || info.url));
   const page = goAiMediaUrl(info && info.descriptionurl);
-  if (!license || !url || !page || !/^image\/(?:jpeg|png|webp)$/i.test(String(info.mime || ''))) return null;
+  if (!license || !url || !page || !goAiImageIsPhotographic(item.title) ||
+      !goAiImageDimensionsOk(info.width,info.height) || !/^image\/(?:jpeg|png|webp)$/i.test(String(info.mime || ''))) return null;
   if (/(?:\.svg|\.gif|\.tiff?)(?:\?|$)/i.test(url)) return null;
-  return { url, credit:goAiPlainCredit(meta.Artist && meta.Artist.value),
+  return { url, width:info.width, height:info.height, credit:goAiPlainCredit(meta.Artist && meta.Artist.value),
     license:license.name, licenseUrl:license.url, page, title:cleanStr(String(item.title||'').replace(/^File:/i,''),120), provider:'Wikimedia Commons' };
 }
 async function goAiCommonsPhotos(query, limit = 5) {
@@ -5831,14 +5971,16 @@ async function goAiSearchPhoto(query) {
   if(process.env.PEXELS_API_KEY){
     try {
       const r=await axios.get('https://api.pexels.com/v1/search', { params:{query:q,per_page:8,orientation:'landscape'}, headers:{Authorization:process.env.PEXELS_API_KEY},timeout:6000 });
-      const item=(r.data && r.data.photos || []).find(x=>goAiMediaUrl(x.src && (x.src.large2x||x.src.large)));
+      const candidates=(r.data && r.data.photos || []).filter(x=>goAiImageDimensionsOk(x.width,x.height)&&goAiMediaUrl(x.src&&(x.src.large2x||x.src.large)));
+      const item=candidates.length?candidates[crypto.randomInt(candidates.length)]:null;
       if(item) return {url:goAiMediaUrl(item.src.large2x||item.src.large),credit:cleanStr(item.photographer||'Pexels',90),license:'Pexels License',page:goAiMediaUrl(item.url),provider:'Pexels',illustrative:true};
     } catch(e){console.warn('[AI media] Pexels failed:',String(e.message).slice(0,100));}
   }
   if(process.env.PIXABAY_API_KEY){
     try {
       const r=await axios.get('https://pixabay.com/api/', {params:{key:process.env.PIXABAY_API_KEY,q,per_page:8,image_type:'photo',safesearch:true},timeout:6000});
-      const item=(r.data && r.data.hits || []).find(x=>goAiMediaUrl(x.largeImageURL));
+      const candidates=(r.data && r.data.hits || []).filter(x=>goAiImageDimensionsOk(x.imageWidth,x.imageHeight)&&goAiMediaUrl(x.largeImageURL));
+      const item=candidates.length?candidates[crypto.randomInt(candidates.length)]:null;
       if(item) return {url:goAiMediaUrl(item.largeImageURL),credit:cleanStr(item.user||'Pixabay',90),license:'Pixabay Content License',page:goAiMediaUrl(item.pageURL),provider:'Pixabay',illustrative:true};
     } catch(e){console.warn('[AI media] Pixabay failed:',String(e.message).slice(0,100));}
   }
@@ -5930,13 +6072,7 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
       if(photos.length>=target)break;
     }
   }
-  // Clearly labelled editorial photos as last resort, never claimed as actual inventory.
-  if(photos.length<target){
-    for(const image of goAiEditorialFallbacks([name,description,category].join(' '))){
-      if(!seen.has(image.url)){seen.add(image.url);photos.push({...image,subject:'Illustrative editorial image'});}
-      if(photos.length>=target)break;
-    }
-  }
+  // No repeated hardcoded stock fallbacks: if no suitable licensed photo exists, design without one.
   return photos;
 }
 // Host verified AI stock photos on GoldOffer, not on unreliable third-party hotlinks.
@@ -5944,7 +6080,8 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
 // making already-published websites lose their images after a refresh.
 async function goAiStoreDiscoveredPhotos(ownerId, found) {
   const saved=[];
-  for (const item of (found||[]).slice(0,7)) {
+  let storedBytes=0;
+  for (const item of (found||[]).slice(0,5)) {
     if (!item || !item.url) continue;
     try {
       const mediaUrl=new URL(item.url);
@@ -5961,8 +6098,16 @@ async function goAiStoreDiscoveredPhotos(ownerId, found) {
       const webp=data.length>12&&data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP';
       const mime=jpeg?'image/jpeg':png?'image/png':webp?'image/webp':'';
       if(!mime||data.length<1000||data.length>4*1024*1024 || (contentType && !contentType.startsWith('image/')))continue;
+      const dimensions=goAiImageSize(data,mime);
+      if(!dimensions || !goAiImageDimensionsOk(dimensions.width,dimensions.height)) {
+        console.info('[AI media] rejected low-resolution illustration or unsuitable aspect ratio',{
+          source:item.provider||'external',dimensions:dimensions||'unknown'});
+        continue;
+      }
+      if(storedBytes+data.length>12*1024*1024)continue;
       const doc=await Image.create({userId:ownerId,contentType:mime,data});
-      saved.push({...item,remoteUrl:item.url,url:`${PUBLIC_BASE}/api/image/${doc._id}`});
+      storedBytes+=data.length;
+      saved.push({...item,width:dimensions.width,height:dimensions.height,remoteUrl:item.url,url:`${PUBLIC_BASE}/api/image/${doc._id}`});
     } catch (e) {
       console.warn('[AI media] Could not preserve photo:',String(e.message).slice(0,110));
     }
@@ -6034,7 +6179,26 @@ function goAiReasoningSetting() {
 async function goAiSitePost(key, request, timeout=110000) {
   const headers = { Authorization:'Bearer '+key, 'Content-Type':'application/json' };
   const reasoning = goAiReasoningSetting();
-  const send = async (payload) => await axios.post('https://openrouter.ai/api/v1/chat/completions',payload,{headers,timeout});
+  const send = async (payload) => {
+    const budget=goAiRequestContext.getStore();
+    let granted=0;
+    if(budget){
+      if(budget.calls>=GO_AI_JOB_MAX_CALLS || budget.remaining<512){
+        const err=new Error('Maximum AI generation request/token budget reached.');
+        err.code='GO_AI_BUDGET_REACHED';err.statusCode=429;throw err;
+      }
+      granted=Math.min(Math.max(512,Number(payload.max_tokens)||3000),9200,budget.remaining);
+      budget.remaining-=granted;budget.calls++;
+      payload={...payload,max_tokens:granted};
+    }
+    const result=await axios.post('https://openrouter.ai/api/v1/chat/completions',payload,{headers,timeout});
+    if(budget){
+      const used=Number(result.data?.usage?.completion_tokens);
+      if(Number.isFinite(used)&&used>=0)budget.remaining+=Math.max(0,granted-Math.min(used,granted));
+      console.info('[AI quota]',{calls:budget.calls,remainingOutputTokens:budget.remaining});
+    }
+    return result;
+  };
   let response;
   try {
     response = await send(reasoning ? { ...request, reasoning } : request);
@@ -6135,7 +6299,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   const siteRoutes=[{title:'Home',path:'/site/__GO_SITE_SLUG__'},...pagePlan.map(p=>({title:p.title,path:'/site/__GO_SITE_SLUG__/page/'+p.slug,purpose:p.purpose}))];
   const activeTitle=activePage ? activePage.title : 'Home';
   const activePurpose=activePage ? activePage.purpose : 'The primary entry page';
-  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. For a store when real products are supplied, create a premium editorial storefront (as polished as leading ecommerce themes) with product storytelling, carefully selected photography and well-written, user-grounded descriptions, but never invent items, fake prices or checkout/payment functions. For a portfolio, create an equally rich visual experience without shop cards. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When image URLs are supplied, include AT LEAST TWO DISTINCT <img src="exact supplied URL"> elements if two or more images are available, and at least one if only one image is available. These are editorial / illustrative unless uploaded by the site owner; do not pretend they show specific stock. Place them in the actual page, not just CSS or metadata. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. Create a coherent navigation system for the real siteRoutes in the input, using their exact paths; include a link to each important route, and highlight the activePage. For links within this page, use #anchor targets. Never use a nonexistent path. The current page is activePage and must be designed as its OWN page, not another variation of the homepage. Ensure page-specific content answers the page purpose and the original customer brief. If supplied images have a subject, place each beside semantically related writing, using accurate alt text and avoid placing unrelated pictures next to services or products. Distinguish illustrative imagery from authentic business/product photos; do not misrepresent stock or claims. Maintain brand-wide visual consistency with sharedStyle while giving each page its own strong layout. The visual design MUST respond to the specific brief rather than generic luxury/shop patterns. Read artDirection and contentGoals; design around those rather than treating them as placeholder marketing text. Create an intentional visual system and memorable compositions, without sacrificing loading performance. Use loading="lazy" on non-hero images, width and height where known, and avoid giant image backgrounds when an optimized image element would work. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
+  const system = `You are an independent art director and senior front-end engineer. The customer's request is the only design brief. Start from a genuinely blank canvas each time. Infer what sort of website is actually wanted: portfolio, personal profile, brochure/showcase, presentation, event, landing page, blog, educational site, restaurant, appointment/service business, catalogue, or a store. These are examples, not mandatory categories. A showcase is NOT a store. Do not invent inventory, product cards, prices, shopping search, cart, ordering, maps, appointment widgets, reviews, FAQ, contact blocks, or CTA buttons unless they make sense for THIS specific description. If the customer explicitly asks for a shop, commerce may be included. If the request is a portfolio or information-only site, no commerce UI should be generated. The brief may ask for an unconventional site with no header, no hero, no footer, no standard sections: respect that. For a store when real products are supplied, create a premium editorial storefront (as polished as leading ecommerce themes) with product storytelling, carefully selected photography and well-written, user-grounded descriptions, but never invent items, fake prices or checkout/payment functions. For a portfolio, create an equally rich visual experience without shop cards. The customer decides goals and content; you decide all HTML structure and layout, typography, visual hierarchy, placement of name/photos/map/search/offers, section order and number, animations, responsive behavior and creative direction. A map is OPTIONAL, never pinned to the bottom. A search bar is OPTIONAL, never mandatory. No standard template, forced grid, fixed hero, boilerplate site map or same old cards. The output must materially differ between different briefs. Honor every stated preference, palette, composition, background, media and language. Write all user-facing copy in ${languageName}. When the user requests rich descriptions or detailed explanations, provide substantive, well-organized text with complete sentences, informative paragraphs and meaningful subheadings, not thin one-line captions or repeated filler. Prefer 2-4 descriptive paragraphs for major requested topics and concise, benefit-led paragraphs for products. Keep words whole and avoid cutting off any sentence to meet a character budget. Use actual details from the supplied brief, no fabricated claims, contact details, prices, stock, testimonials or fake functions. Use provided licensed/uploaded media appropriately, without presenting illustrative media as a customer's real product. If uploads exist, include each uploaded item at least once; videos use <video controls muted playsinline preload="metadata">. Only use supplied media URLs. When image URLs are supplied, include AT LEAST TWO DISTINCT <img src="exact supplied URL"> elements if two or more images are available, and at least one if only one image is available. These are editorial / illustrative unless uploaded by the site owner; do not pretend they show specific stock. Place them in the actual page, not just CSS or metadata. When several different relevant licensed photos are available, make real visual use of a thoughtful selection (usually 3 to 5): an expressive feature photo, contrasting details, a photo essay, an asymmetric gallery or imagery integrated into typography, as the brief warrants. Use original image dimensions and choose a different, appropriate media container for each photo. Never upscale small illustrations, icons, scans, or low-resolution pictures into hero backgrounds. For <img>, choose meaningful max-width, aspect-ratio and container sizes based on the image and surrounding text; use object-fit:cover only on genuinely high-resolution photos with reasonable cropping, otherwise use contain. Set width/height attributes when supplied. Vary image crop and composition; never repeat one image merely to fill space. If the customer says "more interesting", "creative", "unique", "modern", "fun", "по-интересен", "креативен" or similar, translate that into CONCRETE VISUAL DESIGN, not more filler text: a distinctive art direction, unusual but usable composition, imaginative image sequencing, editorial scale contrast, purposeful gradients/textures, strong typography, nuanced hover states, CSS-only reveals or motion that respects prefers-reduced-motion, striking but readable section transitions and mobile-specific design. Make the actual page visually engaging even when the brief contains little factual content. Do not copy the same template, generic three-card grid or a plain text essay. Never fabricate products, achievements, people or contact information to make the page lively. Only add interactions that work without JavaScript. Return exactly JSON with "html", "css", "palette". The HTML is a single fragment wrapped in <div class="ai-original">. The CSS is specific to .ai-original and is freely authored. Palette has valid six-digit hex a,b,bg,panel,text. The optional token {{OFFERS}} may be placed wherever a real storefront's actual stored offers should appear, but ONLY if this user wants offers/products and there are meaningful real offers; do not generate fake products. The optional token {{FAQ}} may be placed wherever a FAQ was explicitly called for or meaningfully justified. The optional token {{CONTACT}} may be placed wherever actual provided contact information belongs. Do not include any of those tokens otherwise. No placeholders are compulsory. Never add shop controls for a non-store site. Do not add a GoldOffer brand strip: an external system manages the watermark. Create a coherent navigation system for the real siteRoutes in the input, using their exact paths; include a link to each important route, and highlight the activePage. For links within this page, use #anchor targets. Never use a nonexistent path. The current page is activePage and must be designed as its OWN page, not another variation of the homepage. Ensure page-specific content answers the page purpose and the original customer brief. If supplied images have a subject, place each beside semantically related writing, using accurate alt text and avoid placing unrelated pictures next to services or products. Never invent large standalone license cards or describe a stock photograph as a real product; photo credits are handled automatically by the hosting system, not by the page design. Distinguish illustrative imagery from authentic business/product photos; do not misrepresent stock or claims. Maintain brand-wide visual consistency with sharedStyle while giving each page its own strong layout. The visual design MUST respond to the specific brief rather than generic luxury/shop patterns. Read artDirection and contentGoals; design around those rather than treating them as placeholder marketing text. Create an intentional visual system and memorable compositions, without sacrificing loading performance. Use loading="lazy" on non-hero images, width and height where known, and avoid giant image backgrounds when an optimized image element would work. HTML is sanitized: no scripts, iframes, forms, inline event handlers, remote CSS, or external imports. CSS must be safe, responsive and readable; avoid global body rules. Ensure image alt text, keyboard accessible links and good contrast. Do not create non-working interactive controls. Preserve the user's creative intent above all stylistic defaults. Return valid JSON only, no markdown.`;
   const payload={
     model,
     messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,siteRoutes,activePage:{title:activeTitle,purpose:activePurpose},sharedStyle:sharedStyle||null,designChallenge:crypto.randomBytes(12).toString('hex')})}],
@@ -6321,7 +6485,9 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   throw err;
 }
 
-app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, res) => {
+app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,next) => {
+  goAiRequestContext.run({remaining:GO_AI_JOB_TOKEN_BUDGET,calls:0},next);
+}, async (req, res) => {
   // If the browser cancels a generation, never consume its link slot at the end.
   // A completed site remains accessible in My websites even if its response was missed.
   let clientGone = false;
@@ -6346,7 +6512,12 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     const genCap = limitsOf(root).aiGen;
     if (!isFree && genCap === 0) return res.status(402).json({ message: 'AI website generation is unavailable for your account.', upgrade: true });
-    const desc = cleanStr(req.body.description, 1500);
+    // Reject oversized input rather than silently cutting off words or sentences.
+    if(String(req.body.description||'').length>GO_AI_REQUEST_MAX_CHARS ||
+       String(req.body.name||'').length>100) {
+      return res.status(413).json({message:`Description must be at most ${GO_AI_REQUEST_MAX_CHARS} characters and name at most 100. Please shorten it at a sentence boundary.`});
+    }
+    const desc = cleanStr(req.body.description, GO_AI_REQUEST_MAX_CHARS);
     const name = cleanStr(req.body.name, 60) || cleanStr(desc, 60) || 'New website';
     const uploadedMedia = goAiMediaFromRequest(req.body.media);
     for (const m of uploadedMedia) {
@@ -6360,6 +6531,21 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       ? 'the language of the original customer description (detect it from the text; if truly ambiguous, use English)'
       : (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();
     if (!desc && !cleanStr(req.body.name,60)) return res.status(400).json({ message: 'Enter at least one character for the website name or description.' });
+    // Reserve a MongoDB-backed daily token allowance and lock per owner; no parallel generations.
+    const aiGuard=await goAiAcquireGeneration(root);
+    if(!aiGuard)return res.status(429).json({message:'Daily AI generation budget reached or another generation is running. Please try again later.'});
+    let globalApproved=false;
+    try {globalApproved=await goAiReserveGlobalGeneration(aiGuard.day);}
+    catch(e){await goAiReleaseGeneration(root,aiGuard).catch(()=>{});throw e;}
+    if(!globalApproved){
+      await GOAiGenerationGuard.updateOne({sellerId:root._id,day:aiGuard.day,lockId:aiGuard.lockId},
+        {$inc:{attempts:-1,tokenBudgetReserved:-GO_AI_JOB_TOKEN_BUDGET},$set:{lockedUntil:new Date(0),lockId:''}});
+      return res.status(429).json({message:'The GoldOffer daily AI generation budget is exhausted. Please try again tomorrow.'});
+    }
+    let guardReleased=false;
+    const releaseGuard=()=>{if(guardReleased)return;guardReleased=true;goAiReleaseGeneration(root,aiGuard).catch(err=>console.error('[AI guard] release',err.message));};
+    res.once('finish',releaseGuard);
+    res.once('close',releaseGuard);
     if (isFree && isCode) {
       // Reserve the one-time export atomically so parallel requests cannot bypass it.
       try { await GOFreeCodeExport.create({ sellerId: root._id }); }
@@ -6478,7 +6664,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       const chosen=pictureUploads[k+1]||(!k&&pictureUploads[0])||null;
       if(chosen)return {url:chosen.url,credit:'Uploaded by owner'};
       const found=await goAiSearchPhoto(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40));
-      const backup=goAiEditorialImage(cleanStr(o.title,90)+' '+cleanStr(j.category||'',40)+' '+name,k+1);
+      const backup=''; // Never attach an unrelated repeated car stock photo to a real product
       return found || (backup?{url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License',illustrative:true}:null);
     }));
     // Let the model design HTML/CSS itself; the old six-layout renderer is not used.
@@ -6489,7 +6675,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const foundVideo=videoRequested && !uploadedMedia.some(x=>x.type==='video')
       ? await goAiSearchVideo((desc.match(/(?:audi|mercedes|bmw|porsche|tesla|ford|toyota|honda|volvo|hyundai|kia)\s+[a-z0-9 -]{1,20}/i)||[])[0] || cleanStr((j.category||'')+' '+name,90)) : null;
     const licensedVideos=foundVideo?[foundVideo]:[];
-    const pagePlan=goAiPagePlan(j,desc);
+    const pagePlan=goAiPagePlan(j,desc).slice(0,5);
     const siteBrief=j;
     j=await goAiGenerateOriginalDesign({key,model,name,description:desc,languageName,brief:j,media:uploadedMedia,photos:searched,videos:licensedVideos,pagePlan});
     // Generate separate HTML/CSS for each planned route, keeping the home design as a brand reference.
@@ -6514,7 +6700,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     if(searched.length && !/<img\b/i.test(cleanHtml) && !/<picture\b/i.test(cleanHtml)){
       const visual=searched[0];
       const photoTitle=cleanStr(visual.subject||visual.title||name,95);
-      const block='<figure class="go-ai-media-recovery" style="margin:0 auto;max-width:1280px;padding:12px 22px 28px"><img src="'+esc(visual.url)+'" alt="'+esc(photoTitle)+'" loading="lazy" decoding="async" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:20px"/></figure>';
+      const block='<figure class="go-ai-media-recovery" style="margin:0 auto;max-width:1280px;padding:12px 22px 28px"><img src="'+esc(visual.url)+'" alt="'+esc(photoTitle)+'" loading="lazy" decoding="async" style="display:block;width:auto;max-width:100%;height:auto;max-height:480px;object-fit:contain;border-radius:16px"/></figure>';
       const closing=cleanHtml.lastIndexOf('</div>');
       cleanHtml=closing>=0?cleanHtml.slice(0,closing)+block+cleanHtml.slice(closing):cleanHtml+block;
       console.info('[AI media] inserted one missing illustration on generated home page');
@@ -6579,12 +6765,12 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const sub = new User({
       firstName: root.firstName, lastName: root.lastName, email, password: root.password,
       subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, aiGenerated: true, emailVerified: true,
-      siteName: name, sellerBio: cleanStr(j.bio, 650), category: cleanStr(j.category, 80), city: cleanStr(j.city, 80),
+      siteName: name, sellerBio: goAiTrimCompleteWords(j.bio, 650) || name, category: cleanStr(j.category, 80), city: cleanStr(j.city, 80),
       address: cleanStr(j.address, 160), phone: cleanStr(j.phone, 60), hours: cleanStr(j.hours, 180),
       theme: 'gold', layout: 'signature', font: 'sans', aiPage,
       announcementText: cleanStr(j.announcement, 200), lang: root.lang || 'bg', siteLang: lang, published: true,
       notifyEmail: root.notifyEmail || root.email,
-      faqItems: (Array.isArray(j.faq) ? j.faq : []).slice(0, 6).map(f => ({ question: cleanStr(f && f.question, 160), answer: cleanStr(f && f.answer, 500) })).filter(f => f.question && f.answer)
+      faqItems: (Array.isArray(j.faq) ? j.faq : []).slice(0, 6).map(f => ({ question: cleanStr(f && f.question, 160), answer: goAiTrimCompleteWords(f && f.answer, 500) })).filter(f => f.question && f.answer)
     });
     sub.slug = await uniqueSlug(req.body.slug || name, sub._id);
     await sub.save();
@@ -6609,7 +6795,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
         if (clientGone) break;
         const o = offers[i] || {};
         if (!cleanStr(o.title, 120)) continue;
-        await Offer.create({ userId: sub._id, title: cleanStr(o.title, 120), price: Math.max(0, Number(o.price) || 0), description: cleanStr(o.description, 400), imageUrl: (productPhotos[i]&&productPhotos[i].url)||'', images:productPhotos[i]&&productPhotos[i].url?[productPhotos[i].url]:[], order: i });
+        await Offer.create({ userId: sub._id, title: cleanStr(o.title, 120), price: Math.max(0, Number(o.price) || 0), description: goAiTrimCompleteWords(o.description, 400), imageUrl: (productPhotos[i]&&productPhotos[i].url)||'', images:productPhotos[i]&&productPhotos[i].url?[productPhotos[i].url]:[], order: i });
       }
       if (clientGone) {
         // Canceled before the response: undo only this newly-created AI website.
@@ -6632,6 +6818,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       if (status === 429) return res.status(503).json({ message: 'AI provider rate limit reached. Please try again later.' });
       return res.status(502).json({ message: status === 404 ? 'AI model unavailable (HTTP 404). Set OPENROUTER_MODEL or OPENROUTER_FALLBACK_MODEL to a current OpenRouter model. No website was published.' : 'AI provider returned HTTP ' + status + '. Check Render logs.', providerDetail: String(e.response.data?.error?.message || e.response.data?.message || '').slice(0,240) });
     }
+    if (e.code==='GO_AI_BUDGET_REACHED' || e.code==='GO_AI_GLOBAL_BUDGET_REACHED') return res.status(429).json({message:'AI provider budget limit reached. No website was published.'});
     if (e.statusCode === 502) return res.status(502).json({message:e.message, retryable:true});
     if (e.code === 'ECONNABORTED') return res.status(504).json({ message: 'AI provider timed out. Please retry.' });
     if (e.code === 'ENOTFOUND' || e.code === 'ECONNRESET') return res.status(503).json({ message: 'Could not reach AI provider. Check connectivity and retry.' });
