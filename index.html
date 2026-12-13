@@ -2502,6 +2502,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  input.addEventListener('input',update);update();
 });
 </script>
+<style>
+/* Optional analytics consent: nothing is loaded until the visitor opts in. */
+.go-analytics-choice{position:fixed;z-index:100005;left:16px;right:16px;bottom:16px;max-width:680px;margin:auto;background:#101824;color:#eef6ff;border:1px solid #45617a;border-radius:16px;padding:18px 20px;box-shadow:0 12px 50px #0008;font:14px/1.5 Inter,Arial,sans-serif}
+.go-analytics-choice p{margin:6px 0 12px;color:#cbd5e1}
+.go-analytics-choice a{color:#93dcff;text-decoration:underline}
+.go-analytics-choice-actions{display:flex;flex-wrap:wrap;gap:10px}
+.go-analytics-choice-actions button{cursor:pointer;border:1px solid #6394b9;border-radius:10px;padding:9px 16px;font:600 14px Inter,Arial,sans-serif;background:transparent;color:#eef6ff}
+.go-analytics-choice-actions button.go-analytics-accept{background:#59c9f8;color:#07141e;border-color:#59c9f8}
+.go-analytics-choice[hidden]{display:none!important}
+</style>
 </head>
 <body class="theme-neon-blue font-sans" id="top" data-page="home">
 <nav class="mtab" id="mtab"><a href="/dashboard" data-link data-t="dashboard"><i>🏠</i>Dashboard</a><a href="/studio" data-link data-t="studio"><i>🎨</i>Studio</a><a href="/pro" data-link data-t="pro"><i>⚡</i>Pro</a><a href="/messages" data-link data-t="messages"><i>💬</i>Messages</a><a href="/settings" data-link data-t="settings"><i>⚙️</i>Settings</a></nav>
@@ -3241,7 +3251,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   <div class="light" data-nav="light" style="min-height:100vh">
     <div class="page-head" style="padding-bottom:30px">
       <h1>Privacy Policy</h1>
-      <p>Last updated: 12 October 2026.</p>
+      <p>Last updated: 13 December 2026.</p>
     </div>
     <div class="section legal" style="padding-top:0">
       <div>
@@ -3252,7 +3262,7 @@ document.addEventListener('DOMContentLoaded',()=>{
           <li><b>Account:</b> first name, last name, email and password (the password is stored only in hashed form).</li>
           <li><b>Site content:</b> business name, city, offers, prices, photos, and the contact details you choose to enter (phone, address, opening hours, social links).</li>
           <li><b>Requests and messages from your customers:</b> the name and contact details the customer types in the form, the chosen offer, any notes, the messages exchanged in the chat, and the offers a visitor saves as favorites (those are kept only in the visitor's own browser).</li>
-          <li><b>In your browser:</b> we store only your login token and your language choice. We do not use advertising cookies and we do not track visitors.</li>
+          <li><b>In your browser:</b> we store your login token, language and feature preferences, and your analytics consent choice. If you opt in to analytics, Microsoft Clarity may set cookies and collect usage data such as clicks, scrolls and page navigation. We do not use advertising cookies.</li>
         </ul>
         <h2>3. Why we use the data</h2>
         <ul>
@@ -3260,18 +3270,22 @@ document.addEventListener('DOMContentLoaded',()=>{
           <li>To email you when a new request arrives and to send a password reset link.</li>
           <li>To take payment for the subscription, which is handled by Stripe. We never see or store your card details.</li>
           <li>For security and to prevent abuse.</li>
+          <li>With your optional consent, to understand how visitors use the GoldOffer Studio website through Microsoft Clarity session analytics and heatmaps.</li>
         </ul>
         <h2>4. Legal basis</h2>
-        <p>Performance of a contract (providing the service), your consent (the request form and registration) and legitimate interest (security).</p>
+        <p>Performance of a contract (providing the service), your consent (optional website analytics, the request form and registration) and legitimate interest (security).</p>
         <h2>5. Who else receives data</h2>
-        <p>We use providers that process data on our behalf: hosting (Render), database (MongoDB Atlas), email sending (Brevo or Resend) and payments (Stripe). Pages load fonts from Google Fonts and the builder shows photos from Wikipedia. If a site shows a map, it loads from Google Maps. We do not sell data.</p>
+        <p>We use providers that process data on our behalf: hosting (Render), database (MongoDB Atlas), email sending (Brevo or Resend), payments (Stripe) and, only if you consent, website analytics (Microsoft Clarity). Pages load fonts from Google Fonts and the builder shows photos from Wikipedia. If a site shows a map, it loads from Google Maps. We do not sell data.</p>
         <h2>6. Your customers' data</h2>
         <p>When a customer sends a request through your site, you are the controller of that data and GoldOffer Studio only processes it to pass it to you. You are responsible for using it lawfully.</p>
         <h2>7. How long we keep it</h2>
         <p>As long as you have an account. When you delete your account or ask us to, we delete the data unless the law requires us to keep it.</p>
         <h2>8. Your rights</h2>
         <p>You can ask for access, correction, deletion, restriction or portability of your data, and object to processing. Write to rayankatsarov2013@gmail.com. You also have the right to complain to the Bulgarian Commission for Personal Data Protection (www.cpdp.bg).</p>
-        <h2>9. Changes</h2>
+        <h2>9. Analytics choices</h2>
+        <p>Microsoft Clarity is optional. We load it only after you choose Accept analytics. You may withdraw consent at any time using this button; changing consent may require a page reload and does not undo data already collected. See <a href="https://clarity.microsoft.com/terms" target="_blank" rel="noopener noreferrer">Clarity terms</a> for more information.</p>
+        <button type="button" class="btn btn-dark" id="goClarityManage">Manage analytics preferences</button>
+        <h2>10. Changes</h2>
         <p>If we change this policy, we will update the date at the top.</p>
       </div>
     </div>
@@ -3283,7 +3297,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   <div class="light" data-nav="light" style="min-height:100vh">
     <div class="page-head" style="padding-bottom:30px">
       <h1>Terms of Use</h1>
-      <p>Last updated: 12 October 2026.</p>
+      <p>Last updated: 13 December 2026.</p>
     </div>
     <div class="section legal" style="padding-top:0">
       <div>
@@ -6366,6 +6380,59 @@ var t=0,iv=setInterval(function(){t++;if(t>50){clearInterval(iv);return}if(!S.us
   window.goApplySchedule=function(){if(!scheduleFacts||!scheduleFacts.hours)return;for(const [k,v] of Object.entries(scheduleFacts.hours)){const on=document.getElementById('ch_'+k),from=document.getElementById('cf_'+k),to=document.getElementById('ct_'+k);if(on&&from&&to){on.checked=!!v.on;from.value=v.from||'09:00';to.value=v.to||'18:00';}}
     const b=(scheduleFacts.breaks||[])[0];if(b){const f=document.getElementById('cbf'),t=document.getElementById('cbt');if(f&&t){f.value=b.from;t.value=b.to;}}
     document.getElementById('goSchedulePreview').textContent='Calendar fields filled. Review them and press Save calendar to publish the hours.';document.getElementById('goApplyScheduleBtn').hidden=true;};
+})();
+</script>
+
+<script>
+/* Clarity project: zsi3xdsyd7. No tracking script is requested without opt-in. */
+(function () {
+  'use strict';
+  var key = 'go_clarity_consent_v1';
+  var projectId = 'zsi3xdsyd7';
+  var loaded = false;
+  function choice() { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function store(value) { try { localStorage.setItem(key, value); } catch (e) { /* storage disabled */ } }
+  function maskSensitive() {
+    document.querySelectorAll('input,textarea,[contenteditable="true"],#v-messages,#v-settings,#v-customers,#v-orders,#v-dashboard,#v-system').forEach(function (el) {
+      el.setAttribute('data-clarity-mask', 'true');
+    });
+  }
+  function startClarity() {
+    if (loaded || choice() !== 'accepted') return;
+    loaded = true;
+    maskSensitive();
+    /* Official Microsoft Clarity installation snippet, run only after consent. */
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window,document,'clarity','script',projectId);
+  }
+  function renderPrompt(force) {
+    var old = document.getElementById('goClarityConsent');
+    if (old) old.remove();
+    if (!force && choice() !== null) return;
+    var banner = document.createElement('section');
+    banner.id = 'goClarityConsent';
+    banner.className = 'go-analytics-choice';
+    banner.setAttribute('role','region');
+    banner.setAttribute('aria-label','Optional website analytics');
+    banner.innerHTML = '<strong>Optional website analytics</strong><p>We use Microsoft Clarity to understand visits, clicks and scrolling. With your permission it may record sessions. You can decline and continue using GoldOffer normally. Read our <a href="/privacy">Privacy Policy</a>.</p><div class="go-analytics-choice-actions"><button type="button" id="goClarityReject">Reject analytics</button><button type="button" id="goClarityAccept" class="go-analytics-accept">Accept analytics</button></div>';
+    document.body.appendChild(banner);
+    document.getElementById('goClarityReject').addEventListener('click',function () {
+      store('rejected'); banner.remove();
+      if (loaded) location.reload();
+    });
+    document.getElementById('goClarityAccept').addEventListener('click',function () {
+      store('accepted'); banner.remove(); startClarity();
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function () {
+    var manage = document.getElementById('goClarityManage');
+    if (manage) manage.addEventListener('click',function () { renderPrompt(true); });
+    if (choice() === 'accepted') startClarity();
+    else if (choice() === null) renderPrompt(false);
+  });
 })();
 </script>
 </body>
