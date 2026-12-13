@@ -6245,51 +6245,76 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
     let j = null;
     let diagnostics = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (clientGone) return;
-      const payload = {
-        model,
-        messages: [{ role:'system', content:sys }, { role:'user', content:`Business name: ${name}\nDescription: ${desc}` }],
-        temperature: attempt ? 0.45 : 0.85,
-        max_tokens: attempt ? 1900 : 2400
-      };
-      // JSON mode is supported by many OpenRouter chat models. Retry without it
-      // if a provider rejects the response_format parameter.
-      if (attempt === 0) payload.response_format = { type:'json_object' };
-      let r;
-      try {
-        r = await goAiChatCompletion(key,payload,85000);
-      } catch (err) {
-        if (attempt === 0 && err.response && [400,422].includes(err.response.status)) {
-          console.warn('AI brief JSON mode unavailable; retrying without response_format', { model, status:err.response.status });
+    // Brief creation is optional preparation, not a gate that can block an otherwise
+    // valid website. Some free reasoning models return an empty content field while
+    // consuming their output budget in hidden reasoning. Try the explicitly configured
+    // models, then use a minimal fact-preserving brief based on the user's own text.
+    const briefModels = goAiModelCandidates(model);
+    for (const briefModel of briefModels) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (clientGone) return;
+        const payload = {
+          model: briefModel,
+          messages: [
+            { role:'system', content: attempt === 0
+              ? sys
+              : 'Return ONLY a very short valid JSON object. No markdown or explanation. Keys: category, bio, heroHeadline, languageCode, imageQueries, pages. Use only facts in the user input. For a one-letter website, use that letter as the theme. Keep pages empty unless the user explicitly asks for several pages.' },
+            { role:'user', content:`Business name: ${name}\nDescription: ${desc}\nTarget language: ${languageName}` }
+          ],
+          temperature: 0.25,
+          max_tokens: attempt === 0 ? 1800 : 900
+        };
+        // Requesting JSON mode from free models often causes rejection or empty
+        // completions; parse ordinary JSON text instead.
+        let r;
+        try {
+          r = await goAiChatCompletion(key, payload, 85000);
+        } catch (err) {
+          console.warn('[AI brief] Provider rejected preliminary brief', {
+            model:briefModel, status:err.response && err.response.status,
+            reason:String(err.response?.data?.error?.message || err.message).slice(0,180)
+          });
+          // Do not hide authentication/payment/rate-limit errors; those require
+          // action by the account owner instead of retrying indefinitely.
+          if ([401,402,403,429].includes(err.response?.status)) throw err;
           continue;
         }
-        throw err;
+        const choice = r.data?.choices?.[0];
+        const raw = choice?.message?.content;
+        const content = typeof raw === 'string' ? raw : Array.isArray(raw)
+          ? raw.map(part => typeof part === 'string' ? part : String(part?.text || '')).join('') : '';
+        const obj = extractJson(content);
+        diagnostics = {
+          attempt:attempt + 1, model:briefModel,
+          finishReason:choice?.finish_reason || 'unknown',
+          contentLength:content.length,
+          hasObject:!!obj,
+          responseChoices:Array.isArray(r.data?.choices) ? r.data.choices.length : 0
+        };
+        // The design stage needs context, not a rigid JSON schema. An object
+        // containing just a category, headline or language is also useful.
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          j = obj;
+          break;
+        }
+        console.warn('[AI brief] Unusable model response; trying alternate prompt/model', diagnostics);
       }
-      const choice = r.data && r.data.choices && r.data.choices[0];
-      const raw = choice && choice.message && choice.message.content;
-      const content = typeof raw === 'string' ? raw : Array.isArray(raw)
-        ? raw.map(part => typeof part === 'string' ? part : String(part && part.text || '')).join('') : '';
-      const obj = extractJson(content);
-      diagnostics = {
-        attempt:attempt + 1, model,
-        finishReason:choice && choice.finish_reason || 'unknown',
-        contentLength:content.length,
-        hasObject:!!obj,
-        responseChoices:Array.isArray(r.data && r.data.choices) ? r.data.choices.length : 0,
-        providerErrorCode:r.data && r.data.error && r.data.error.code || null
-      };
-      if (obj && typeof obj === 'object' && !Array.isArray(obj)
-          && (typeof obj.heroHeadline === 'string' || typeof obj.bio === 'string' || Array.isArray(obj.offers))) {
-        j = obj;
-        break;
-      }
-      console.warn('AI site brief validation failed', diagnostics);
+      if (j) break;
     }
-    if (!j) return res.status(502).json({
-      message:'AI provider did not return a valid website brief. No site was published. Try a different OPENROUTER_MODEL if this continues.',
-      diagnostic:{ finishReason:diagnostics && diagnostics.finishReason, contentLength:diagnostics && diagnostics.contentLength, responseChoices:diagnostics && diagnostics.responseChoices }
-    });
+    if (!j) {
+      console.warn('[AI brief] Continuing from customer input without a model-generated brief', diagnostics);
+      j = {
+        category: name,
+        bio: desc || name,
+        heroHeadline: name,
+        artDirection: 'Create a distinctive visual design based directly on the customer request; no preset sections.',
+        contentGoals: desc || name,
+        imageQueries: [],
+        pages: [],
+        offers: [],
+        faq: []
+      };
+    }
     // The brief model is better than script heuristics at distinguishing Bulgarian,
     // Russian, Serbian and languages written in Latin script. Persist the resolved
     // language so navigation and subsequent generated pages are consistent.
