@@ -5968,6 +5968,57 @@ function goAiPagePlan(brief, description) {
   }
   return plan;
 }
+// Reliable AI site requests: a retired/misconfigured OpenRouter model must not disable the entire builder.
+// A fallback is attempted ONLY when the provider explicitly reports model/endpoint 404.
+// Authentication, credit, rate-limit and other provider failures are NOT silently retried on paid models.
+const GO_AI_DEFAULT_MODEL = 'openai/gpt-4o-mini';
+function goAiModelCandidates(primary) {
+  const values = [primary, process.env.OPENROUTER_FALLBACK_MODEL, GO_AI_DEFAULT_MODEL, 'google/gemini-2.5-flash'];
+  return [...new Set(values.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))];
+}
+async function goAiChatCompletion(key, request, timeout=100000) {
+  const candidates = goAiModelCandidates(request.model);
+  let lastError;
+  for (const model of candidates) {
+    try {
+      const result = await axios.post('https://openrouter.ai/api/v1/chat/completions',
+        { ...request, model },
+        { headers:{ Authorization: 'Bearer '+key, 'Content-Type':'application/json' }, timeout });
+      if (model !== request.model) console.warn('[AI] Model fallback succeeded:', model);
+      return result;
+    } catch (e) {
+      lastError=e;
+      if (e.response?.status !== 404) throw e;
+      const detail=String(e.response?.data?.error?.message || e.response?.data?.message || '').slice(0,350);
+      console.warn('[AI] Model unavailable:', model, detail);
+    }
+  }
+  if (lastError) throw lastError;
+  throw new Error('No AI model configured');
+}
+// Resolve the language for the generated site. The user's chosen language takes priority;
+// auto detection relies on recognizable script and avoids guessing from ambiguous Latin letters.
+function goAiWebsiteLanguage(lang, input) {
+  const chosen=String(lang || 'en').trim();
+  if (chosen !== 'auto' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(chosen)) return chosen;
+  const txt=String(input || '').trim();
+  if (/\p{Script=Han}/u.test(txt)) return 'zh';
+  if (/\p{Script=Hiragana}|\p{Script=Katakana}/u.test(txt)) return 'ja';
+  if (/\p{Script=Hangul}/u.test(txt)) return 'ko';
+  if (/\p{Script=Arabic}/u.test(txt)) return 'ar';
+  if (/\p{Script=Hebrew}/u.test(txt)) return 'he';
+  if (/\p{Script=Devanagari}/u.test(txt)) return 'hi';
+  if (/\p{Script=Greek}/u.test(txt)) return 'el';
+  if (/\p{Script=Thai}/u.test(txt)) return 'th';
+  if (/\p{Script=Georgian}/u.test(txt)) return 'ka';
+  if (/\p{Script=Armenian}/u.test(txt)) return 'hy';
+  if (/\p{Script=Cyrillic}/u.test(txt)) {
+    if (/[іїєґІЇЄҐ]/u.test(txt)) return 'uk';
+    if (/[ъЪ]/u.test(txt) || /\b(сайт|магазин|искам|направи|създай|за|който|красив|услуги|снимки)\b/iu.test(txt)) return 'bg';
+    return 'ru'; // Cyrillic is ambiguous; use the language selector to override.
+  }
+  return 'en';
+}
 async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[], pagePlan=[], activePage=null, sharedStyle=null }) {
   const colors = brief.palette || {};
   const uploads = (media || []).map((m,i) => ({ id:'user-'+(i+1),type:m.type,url:m.url,name:m.name }));
@@ -5990,7 +6041,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     else delete payload.response_format;
     let resp;
     try{
-      resp=await axios.post('https://openrouter.ai/api/v1/chat/completions',payload,{headers:{Authorization:'Bearer '+key},timeout:110000});
+      resp=await goAiChatCompletion(key,payload,110000);
     }catch(e){
       if(attempt===0 && e.response && [400,422].includes(e.response.status))continue;
       if(!e.response || e.response.status>=500 || e.response.status===429){console.warn('AI original design provider unavailable', {model,status:e.response&&e.response.status});break;}
@@ -6053,16 +6104,20 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     const genCap = limitsOf(root).aiGen;
     if (!isFree && genCap === 0) return res.status(402).json({ message: 'AI website generation is unavailable for your account.', upgrade: true });
-    const name = cleanStr(req.body.name, 60), desc = cleanStr(req.body.description, 1500);
+    const desc = cleanStr(req.body.description, 1500);
+    const name = cleanStr(req.body.name, 60) || cleanStr(desc, 60) || 'New website';
     const uploadedMedia = goAiMediaFromRequest(req.body.media);
     for (const m of uploadedMedia) {
       const ident=m.url.split('/').pop();
       if(!mongoose.isValidObjectId(ident) || !await Image.exists({ _id:ident, userId:req.user.id }))
         return res.status(403).json({ message:'One of the media files does not belong to your account. Re-upload it.' });
     }
-    const lang = (typeof req.body.lang === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(req.body.lang)) ? req.body.lang : 'en';
-    const languageName = (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();
-    if (!name || desc.length < 10) return res.status(400).json({ message: 'Give a name and describe the business (at least a sentence).' });
+    const autoLanguage = req.body.lang === 'auto';
+    let lang = goAiWebsiteLanguage(req.body.lang, desc + ' ' + name);
+    let languageName = autoLanguage
+      ? 'the language of the original customer description (detect it from the text; if truly ambiguous, use English)'
+      : (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();
+    if (!desc && !cleanStr(req.body.name,60)) return res.status(400).json({ message: 'Enter at least one character for the website name or description.' });
     if (isFree && isCode) {
       // Reserve the one-time export atomically so parallel requests cannot bypass it.
       try { await GOFreeCodeExport.create({ sellerId: root._id }); }
@@ -6077,7 +6132,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     }
     // Short structured generation: keep design/code assembly on the server.
     // This avoids asking the model to JSON-escape thousands of bytes of HTML/CSS.
-    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Create a content hierarchy tailored to the requested business. Include a short artDirection field specifying the visual concept, type scale, rhythm and photographic treatment, and a contentGoals field giving what the visitor should learn or accomplish; reject generic slogans and generic dark-blue dashboard aesthetics unless requested. Use only facts supplied by the user. Include imageQueries: 4 to 6 short concrete ENGLISH visual photo search phrases matching the actual business/website, suitable for Wikimedia Commons; avoid company names and generic "photography" words. When the user requests a complete multi-page website, a complex platform, or multiple sections that deserve dedicated routes, include pages as an array of page objects [{"title":"About","slug":"about","purpose":"Brand story and values"},...]. Each page has a distinct purpose and slug (lowercase a-z, digits, hyphens). Home page is handled separately, so do not list home. For small landing pages, pages must be []. Plan at most 5 high-value extra pages for this generation; never pretend the system can create hundreds in one request. Prioritize pages explicitly requested by the customer over generic boilerplate. Allowed keys: pages, artDirection, contentGoals, imageQueries, category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. All user-facing content is in ${languageName}. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
+    const sys = `You analyze the customer's exact request for a UNIQUE website. Return a SMALL JSON brief for another independent AI designer. Do NOT impose any section structure, visual template, store features, standard hero or layout. Determine whether the requested website is informational/showcase/portfolio, service, content-led, ecommerce, or something entirely different; never assume everything is ecommerce. All fields are optional except a concise bio and category. For explicit ecommerce requests, write distinctive, persuasive but factual product titles, specific 2-3 sentence benefit-led descriptions based ONLY on user-provided product facts, and a concise engaging brand introduction. Avoid generic "high quality" filler and do not invent materials, warranty, sizes, prices, discounts, brands or inventory. For non-commerce requests, write memorable editorial headlines and useful, vivid explanations without inventing facts. Create a content hierarchy tailored to the requested business. Include a short artDirection field specifying the visual concept, type scale, rhythm and photographic treatment, and a contentGoals field giving what the visitor should learn or accomplish; reject generic slogans and generic dark-blue dashboard aesthetics unless requested. Use only facts supplied by the user. Include imageQueries: 4 to 6 short concrete ENGLISH visual photo search phrases matching the actual business/website, suitable for Wikimedia Commons; avoid company names and generic "photography" words. When the user requests a complete multi-page website, a complex platform, or multiple sections that deserve dedicated routes, include pages as an array of page objects [{"title":"About","slug":"about","purpose":"Brand story and values"},...]. Each page has a distinct purpose and slug (lowercase a-z, digits, hyphens). Home page is handled separately, so do not list home. For small landing pages, pages must be []. Plan at most 5 high-value extra pages for this generation; never pretend the system can create hundreds in one request. Prioritize pages explicitly requested by the customer over generic boilerplate. Return languageCode as an ISO 639-1 or valid BCP-47 language tag representing the language of the user input. For extremely short or ambiguous inputs, use the requested target language or English. Allowed keys: languageCode, pages, artDirection, contentGoals, imageQueries, category, city, address, phone, hours, schedule (only if explicitly provided), bio, announcement, heroHeadline, heroSubheadline, aboutHeading, benefits (optional list), offers (optional list, ONLY real explicitly described sale items/services, otherwise []), faq (optional list, empty unless requested or naturally appropriate), palette (optional color suggestions). Never invent inventory, prices, claims, awards, statistics, addresses, contact data or testimonials. Preserve specific art direction from the user rather than choosing a default dark luxury look. The customer can write in ANY language or script. Understand the description in its original language, including very short or one-character prompts; if details are missing, build a sensible minimal concept without inventing facts. Write all user-facing content in ${languageName} (the chosen or auto-detected target language), not automatically in English. If the language cannot be inferred from a short ambiguous input, honor the selected language. Keep compact JSON; no HTML, CSS, scripts or markdown.`;
     const model = process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
     let j = null;
     let diagnostics = null;
@@ -6087,15 +6142,14 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
         model,
         messages: [{ role:'system', content:sys }, { role:'user', content:`Business name: ${name}\nDescription: ${desc}` }],
         temperature: attempt ? 0.45 : 0.85,
-        max_tokens: 6000
+        max_tokens: attempt ? 1900 : 2400
       };
       // JSON mode is supported by many OpenRouter chat models. Retry without it
       // if a provider rejects the response_format parameter.
       if (attempt === 0) payload.response_format = { type:'json_object' };
       let r;
       try {
-        r = await axios.post('https://openrouter.ai/api/v1/chat/completions', payload,
-          { headers: { Authorization:'Bearer ' + key }, timeout:85000 });
+        r = await goAiChatCompletion(key,payload,85000);
       } catch (err) {
         if (attempt === 0 && err.response && [400,422].includes(err.response.status)) {
           console.warn('AI brief JSON mode unavailable; retrying without response_format', { model, status:err.response.status });
@@ -6127,6 +6181,19 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       message:'AI provider did not return a valid website brief. No site was published. Try a different OPENROUTER_MODEL if this continues.',
       diagnostic:{ finishReason:diagnostics && diagnostics.finishReason, contentLength:diagnostics && diagnostics.contentLength, responseChoices:diagnostics && diagnostics.responseChoices }
     });
+    // The brief model is better than script heuristics at distinguishing Bulgarian,
+    // Russian, Serbian and languages written in Latin script. Persist the resolved
+    // language so navigation and subsequent generated pages are consistent.
+    if (autoLanguage && typeof j.languageCode === 'string'
+        && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(j.languageCode)) {
+      lang = j.languageCode;
+      try { languageName = new Intl.DisplayNames(['en'],{type:'language'}).of(lang) || lang; }
+      catch (_) { languageName = lang; }
+    } else if (autoLanguage) {
+      try { languageName = new Intl.DisplayNames(['en'],{type:'language'}).of(lang) || lang; }
+      catch (_) { languageName = lang; }
+    }
+
     // A non-commerce brief must not turn into a shop simply because the model produced example offers.
     // These are never inferred as real stock. Commerce data is allowed only with an explicit request.
     const commerceRequested = /(?:\b(?:store|shop|e-?commerce|online shop|sell|buy|products? for sale|catalog(?:ue)?|checkout|shopping)\b|магазин|продав|продажб|продукт|каталог|поръч)/i.test(desc);
@@ -6287,7 +6354,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
       if (status === 401 || status === 403) return res.status(502).json({ message: 'AI provider rejected the API key. Check OPENROUTER_API_KEY on Render.' });
       if (status === 402) return res.status(502).json({ message: 'AI provider account has insufficient credits. Check OpenRouter billing.' });
       if (status === 429) return res.status(503).json({ message: 'AI provider rate limit reached. Please try again later.' });
-      return res.status(502).json({ message: 'AI provider returned HTTP ' + status + '. Check OPENROUTER_MODEL and Render logs.' });
+      return res.status(502).json({ message: status === 404 ? 'AI model unavailable (HTTP 404). Set OPENROUTER_MODEL or OPENROUTER_FALLBACK_MODEL to a current OpenRouter model. No website was published.' : 'AI provider returned HTTP ' + status + '. Check Render logs.', providerDetail: String(e.response.data?.error?.message || e.response.data?.message || '').slice(0,240) });
     }
     if (e.statusCode === 502) return res.status(502).json({message:e.message, retryable:true});
     if (e.code === 'ECONNABORTED') return res.status(504).json({ message: 'AI provider timed out. Please retry.' });
