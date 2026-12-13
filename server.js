@@ -6374,10 +6374,10 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     media:supplied.slice(0,8)});
   for(const splitModel of designModels){
     try{
-      const htmlPrompt=`You are an expert creative web designer. Build an ORIGINAL, responsive, accessible HTML fragment for the supplied specific website brief. Return ONLY raw HTML, no JSON, no markdown, no CSS, no explanation. Wrap the fragment in <div class="ai-original">. Include real visible content, coherent navigation to the listed routes, and meaningful licensed images when provided. Respect the requested website type and chosen language; never turn a portfolio into a store. Avoid fake prices, reviews, claims, contact details, forms, scripts and iframes. Make a concise but finished page. If the customer's description is under 120 characters, create ONE or TWO small relevant sections rather than a full marketing website; otherwise use up to six sections as needed. Do not truncate tags. Use useful semantic classes that a separate CSS pass can style. Images should use the exact media URLs from the brief. If this is an inner page, focus on its distinct purpose.`;
+      const htmlPrompt=`You are an expert creative web designer. Build an ORIGINAL, responsive, accessible HTML fragment for the supplied specific website brief. Return ONLY raw HTML, no JSON, no markdown, no CSS, no explanation. Wrap the fragment in <div class="ai-original">. Include real visible content, coherent navigation to the listed routes, and meaningful licensed images when provided. Respect the requested website type and chosen language; never turn a portfolio into a store. Avoid fake prices, reviews, claims, contact details, forms, scripts and iframes. Make a concise but finished page. If the customer's description is under 120 characters, return ONLY ONE or TWO small relevant sections (maximum 2400 visible HTML characters) and close every element; otherwise use up to six sections as needed. Do not truncate tags. Use useful semantic classes that a separate CSS pass can style. Images should use the exact media URLs from the brief. If this is an inner page, focus on its distinct purpose.`;
       const hr=await goAiSitePost(key,{
         model:splitModel,messages:[{role:'system',content:htmlPrompt},{role:'user',content:splitBrief}],
-        temperature:.5,max_tokens:3500
+        temperature:.45,max_tokens:6500
       },110000);
       const hc=hr.data&&hr.data.choices&&hr.data.choices[0];
       const hraw=hc&&hc.message&&hc.message.content;
@@ -6398,7 +6398,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       const cssPrompt=`You are a senior CSS art director. Write ONLY finished, responsive CSS for the provided HTML, no markdown, no JSON, no commentary. Scope rules to .ai-original. Make a DISTINCTIVE, polished, custom design that follows the customer's art direction, not a generic template. Include mobile responsiveness, typography, spacing, imagery, accessible focus and reduced-motion behavior. No external @import or scripts. Keep output under 3500 tokens.`;
       const cr=await goAiSitePost(key,{
         model:splitModel,messages:[{role:'system',content:cssPrompt},{role:'user',content:splitBrief+'\nHTML:\n'+generatedHtml.slice(0,10000)}],
-        temperature:.55,max_tokens:3200
+        temperature:.45,max_tokens:4800
       },110000);
       const cc=cr.data&&cr.data.choices&&cr.data.choices[0];
       const craw=cc&&cc.message&&cc.message.content;
@@ -6445,7 +6445,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   for(const rescueModel of designModels){
     try{
       const rescue=await goAiSitePost(key,{
-        model:rescueModel,temperature:0.3,max_tokens:3400,
+        model:rescueModel,temperature:0.3,max_tokens:6500,
         messages:[
           {role:'system',content:'Write a complete ORIGINAL compact responsive website page. Output ONLY HTML starting with <div class="ai-original"> and ending with </div>. Include one <style>...</style> block containing ALL CSS scoped to .ai-original. Never return JSON, markdown or explanation. This is a tiny page, not an entire SaaS platform. Make it visually engaging, faithful to the user brief and in the requested language. No fake product information, scripts, external stylesheets, forms or unworking controls. Images must use only supplied URLs. Complete all HTML tags and CSS braces.'},
           {role:'user',content:rescueBrief}
