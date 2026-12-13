@@ -6064,7 +6064,9 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   // Smaller responses fit free providers better; a failed/empty design gets a fresh
   // attempt on the user's configured fallback, not an unauthorized paid model.
   const designModels=goAiModelCandidates(model);
-  for(let attempt=0;attempt<Math.max(2,designModels.length);attempt++){
+  // Free models often truncate combined HTML+CSS JSON. Prefer two short requests.
+  const splitFirst=designModels.length>0 && designModels.every(m=>/:free$/i.test(m));
+  if(!splitFirst) for(let attempt=0;attempt<Math.max(2,designModels.length);attempt++){
     const designModel=designModels[Math.min(attempt,designModels.length-1)];
     payload.model=designModel;
     payload.max_tokens=attempt === 0 ? 5600 : 7500;
@@ -6114,6 +6116,71 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       return {...brief,html,css:finalCss,palette:p};
     }
     console.warn('AI original design validation failed',{model:designModel,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,imagesUsed,requiredImages,outputLength:output.length});
+  }
+  // Last-resort split generation: some free providers exhaust their output limit
+  // while JSON-escaping HTML and CSS together. Ask for each artifact separately.
+  // This is NOT a generic template: both artifacts are authored by the model.
+  // Never publish unless both the HTML and stylesheet pass the same sanitizers.
+  const splitBrief=JSON.stringify({name,description,language:languageName,activePage:{title:activeTitle,purpose:activePurpose},
+    siteRoutes,artDirection:brief.artDirection||'',contentGoals:brief.contentGoals||'',palette:colors,
+    sharedStyle:sharedStyle ? {palette:sharedStyle.palette,homeStructure:String(sharedStyle.homeStructure||'').slice(0,700)} : null,
+    media:supplied.slice(0,8)});
+  for(const splitModel of designModels){
+    try{
+      const htmlPrompt=`You are an expert creative web designer. Build an ORIGINAL, responsive, accessible HTML fragment for the supplied specific website brief. Return ONLY raw HTML, no JSON, no markdown, no CSS, no explanation. Wrap the fragment in <div class="ai-original">. Include real visible content, coherent navigation to the listed routes, and meaningful licensed images when provided. Respect the requested website type and chosen language; never turn a portfolio into a store. Avoid fake prices, reviews, claims, contact details, forms, scripts and iframes. Make a concise but finished page, with at most six distinct content sections. Do not truncate tags. Use useful semantic classes that a separate CSS pass can style. Images should use the exact media URLs from the brief. If this is an inner page, focus on its distinct purpose.`;
+      const hr=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
+        model:splitModel,messages:[{role:'system',content:htmlPrompt},{role:'user',content:splitBrief}],
+        temperature:.6,max_tokens:4200
+      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+      const hc=hr.data&&hr.data.choices&&hr.data.choices[0];
+      const hraw=hc&&hc.message&&hc.message.content;
+      const htext=typeof hraw==='string'?hraw:Array.isArray(hraw)?hraw.map(v=>v&&v.text||'').join(''):'';
+      if(hc&&hc.finish_reason==='length'){
+        console.warn('[AI split] HTML was truncated',{model:splitModel,length:htext.length});
+        continue;
+      }
+      let h=goAiExtractDesign(htext);
+      let generatedHtml=aiCleanHtml(h&&h.html||htext.replace(/^```(?:html)?\s*/i,'').replace(/```\s*$/,''));
+      if(!generatedHtml||generatedHtml.length<180){
+        console.warn('[AI split] HTML missing or invalid',{model:splitModel,length:generatedHtml&&generatedHtml.length});
+        continue;
+      }
+      if(!/class\s*=\s*["'][^"']*ai-original/i.test(generatedHtml))generatedHtml='<div class="ai-original">'+generatedHtml+'</div>';
+      const cssPrompt=`You are a senior CSS art director. Write ONLY finished, responsive CSS for the provided HTML, no markdown, no JSON, no commentary. Scope rules to .ai-original. Make a DISTINCTIVE, polished, custom design that follows the customer's art direction, not a generic template. Include mobile responsiveness, typography, spacing, imagery, accessible focus and reduced-motion behavior. No external @import or scripts. Keep output under 3500 tokens.`;
+      const cr=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
+        model:splitModel,messages:[{role:'system',content:cssPrompt},{role:'user',content:splitBrief+'\nHTML:\n'+generatedHtml.slice(0,18000)}],
+        temperature:.65,max_tokens:3900
+      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+      const cc=cr.data&&cr.data.choices&&cr.data.choices[0];
+      const craw=cc&&cc.message&&cc.message.content;
+      const ctext=typeof craw==='string'?craw:Array.isArray(craw)?craw.map(v=>v&&v.text||'').join(''):'';
+      if(cc&&cc.finish_reason==='length'){
+        console.warn('[AI split] CSS was truncated',{model:splitModel,length:ctext.length});
+        continue;
+      }
+      const cssRaw=ctext.replace(/^```(?:css)?\s*/i,'').replace(/```\s*$/,'');
+      const generatedCss=aiCleanCss(cssRaw);
+      if(!generatedCss||generatedCss.length<40){
+        console.warn('[AI split] CSS missing or invalid',{model:splitModel,length:generatedCss&&generatedCss.length});
+        continue;
+      }
+      // Licensed image discovery is editorial; only insert safe provided URLs.
+      const usablePhotos=[...uploads,...discovered].filter(m=>m.type==='image'&&m.url);
+      if(usablePhotos.length&&!usablePhotos.some(m=>generatedHtml.includes(m.url)||generatedHtml.includes(m.url.replace(/&/g,'&amp;')))){
+        const photoMarkup=usablePhotos.slice(0,3).map(m=>'<figure><img loading="lazy" src="'+esc(m.url)+'" alt="'+esc(m.subject||m.name||'Illustrative photography')+'"><figcaption>'+esc(m.credit||'Illustrative image')+'</figcaption></figure>').join('');
+        generatedHtml=generatedHtml.replace(/<\/div>\s*$/, '<section class="go-ai-photo-essay" aria-label="Photo gallery">'+photoMarkup+'</section></div>');
+      }
+      const generatedPalette={};
+      for(const field of ['a','b','bg','panel','text']){
+        const v=String(colors[field]||'');
+        generatedPalette[field]=/^#[0-9a-f]{6}$/i.test(v)?v:(field==='bg'?'#0b1018':field==='text'?'#ffffff':field==='panel'?'#202632':'#667eea');
+      }
+      if(userBg){generatedPalette.bg=userBg;generatedPalette.text=goAiTextOn(userBg);}
+      console.info('[AI split] Complete design generated',{model:splitModel,html:generatedHtml.length,css:generatedCss.length});
+      return {...brief,html:generatedHtml,css:generatedCss+'\n.ai-original img,.ai-original video{max-width:100%}\n.go-ai-photo-essay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;padding:24px}\n.go-ai-photo-essay img{width:100%;aspect-ratio:4/3;object-fit:cover}\n@media(max-width:600px){.ai-original{overflow-x:clip}}',palette:generatedPalette};
+    }catch(splitError){
+      console.warn('[AI split] Provider or validation failure',{model:splitModel,status:splitError.response&&splitError.response.status,error:String(splitError.message).slice(0,140)});
+    }
   }
   console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
   const err=new Error('The AI model returned incomplete website code (reason: '+String(diagnostics).slice(0,35)+'). No website was published. Try the configured fallback model or reduce the request size.');
