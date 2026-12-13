@@ -5881,7 +5881,9 @@ function goAiEditorialFallbacks(subject){
     /(?:barber|salon|beauty|spa|hair|cosmetic|салон|красот|фризьор)/i.test(s)?'beauty':
     /(?:gaming|computer|tech|software|esport|игри|компют|технолог)/i.test(s)?'tech':
     /(?:automotive|cars?|vehicle|motor|bmw|mercedes|кола|автомоб)/i.test(s)?'auto':'creative';
-  return GO_AI_EDITORIAL_FALLBACKS[group].map(url=>({url,credit:'Unsplash editorial photography',license:'Unsplash License',illustrative:true}));
+  const gallery=GO_AI_EDITORIAL_FALLBACKS[group];
+  const offset=crypto.randomInt(gallery.length);
+  return gallery.slice(offset).concat(gallery.slice(0,offset)).map(url=>({url,credit:'Unsplash editorial photography',license:'Unsplash License',illustrative:true}));
 }
 // Find several DISTINCT relevant photographs, not just one generic hero image.
 // This is an image library for the AI, never a prescribed image layout.
@@ -5894,15 +5896,27 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
   const topics = [...new Set([...suggestions, category, category+' interior', category+' photography'])];
   const target = uploadsCount >= 3 ? 2 : uploadsCount ? 3 : 5;
   const seen=new Set(), photos=[];
-  // Do not flood the Commons API: two batches, at most three parallel requests each.
-  for(let offset=0;offset<Math.min(topics.length,6)&&photos.length<target;offset+=3){
-    const batch=await Promise.allSettled(topics.slice(offset,offset+3).map(q=>goAiCommonsPhotos(q,5)));
-    for(const result of batch){
-      const candidates=result.status==='fulfilled'?result.value:[];
-      for(const image of candidates){
-        if(seen.has(image.url))continue;
-        seen.add(image.url); photos.push({...image,subject:topics[offset+batch.indexOf(result)]});
-        if(photos.length>=target)break;
+  // One or two photos per distinct search subject. Previously the first search
+  // filled the entire gallery, so every generated website reused near-identical pictures.
+  const maxTopics=Math.min(topics.length,6);
+  for(let offset=0;offset<maxTopics && photos.length<target;offset+=3){
+    const group=topics.slice(offset,offset+3);
+    const results=await Promise.allSettled(group.map(q=>goAiCommonsPhotos(q,9)));
+    for(let i=0;i<results.length;i++){
+      const candidates=results[i].status==='fulfilled'?results[i].value:[];
+      let added=0;
+      // Rotate across equally relevant matches so repeated generations vary.
+      const first=candidates.slice(0,Math.min(7,candidates.length));
+      const pivot=first.length?crypto.randomInt(first.length):0;
+      const rotated=first.slice(pivot).concat(first.slice(0,pivot));
+      // Preserve remaining matches if the rotated shortlist is already used.
+      const diversified=rotated.concat(candidates.filter(x=>!first.includes(x)));
+      for(const image of diversified){
+        const identity=(image.page||image.url).replace(/\?.*$/,'').toLowerCase();
+        if(seen.has(identity))continue;
+        seen.add(identity);
+        photos.push({...image,subject:group[i]});
+        if(++added>=2 || photos.length>=target)break;
       }
       if(photos.length>=target)break;
     }
@@ -5912,18 +5926,49 @@ async function goAiDiscoverSitePhotos({ name, description, brief, uploadsCount =
     const extras=await Promise.allSettled(topics.slice(0,Math.min(3,topics.length)).map(goAiSearchPhoto));
     for(const r of extras){
       const image=r.status==='fulfilled'?r.value:null;
-      if(image && image.url && !seen.has(image.url)){seen.add(image.url);photos.push({...image,subject:topics[extras.indexOf(r)]});}
+      if(image && image.url){const identity=(image.page||image.url).replace(/\?.*$/,'').toLowerCase();if(!seen.has(identity)){seen.add(identity);photos.push({...image,subject:topics[extras.indexOf(r)]});}}
       if(photos.length>=target)break;
     }
   }
   // Clearly labelled editorial photos as last resort, never claimed as actual inventory.
   if(photos.length<target){
     for(const image of goAiEditorialFallbacks([name,description,category].join(' '))){
-      if(!seen.has(image.url)){seen.add(image.url);photos.push(image);}
+      if(!seen.has(image.url)){seen.add(image.url);photos.push({...image,subject:'Illustrative editorial image'});}
       if(photos.length>=target)break;
     }
   }
   return photos;
+}
+// Host verified AI stock photos on GoldOffer, not on unreliable third-party hotlinks.
+// This also prevents Wikimedia/Unsplash remote rate-limits and referrer rules from
+// making already-published websites lose their images after a refresh.
+async function goAiStoreDiscoveredPhotos(ownerId, found) {
+  const saved=[];
+  for (const item of (found||[]).slice(0,7)) {
+    if (!item || !item.url) continue;
+    try {
+      const mediaUrl=new URL(item.url);
+      if (mediaUrl.protocol!=='https:' || !/^(?:upload\.wikimedia\.org|images\.unsplash\.com|images\.pexels\.com|cdn\.pixabay\.com|pixabay\.com)$/i.test(mediaUrl.hostname)) continue;
+      const result=await axios.get(mediaUrl.href,{
+        responseType:'arraybuffer',timeout:8500,maxContentLength:4*1024*1024,maxBodyLength:4*1024*1024,
+        headers:{'User-Agent':'GoldOfferStudio/1.0 (licensed image preservation; contact: support@goldoffer.net)','Accept':'image/avif,image/webp,image/jpeg,image/png,*/*'}
+      });
+      const data=Buffer.from(result.data);
+      const contentType=String(result.headers['content-type']||'').split(';')[0].toLowerCase();
+      // Restrict formats and verify the actual file signature, not just a remote header.
+      const jpeg=data.length>3&&data[0]===0xff&&data[1]===0xd8&&data[2]===0xff;
+      const png=data.length>8&&data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+      const webp=data.length>12&&data.toString('ascii',0,4)==='RIFF'&&data.toString('ascii',8,12)==='WEBP';
+      const mime=jpeg?'image/jpeg':png?'image/png':webp?'image/webp':'';
+      if(!mime||data.length<1000||data.length>4*1024*1024 || (contentType && !contentType.startsWith('image/')))continue;
+      const doc=await Image.create({userId:ownerId,contentType:mime,data});
+      saved.push({...item,remoteUrl:item.url,url:`${PUBLIC_BASE}/api/image/${doc._id}`});
+    } catch (e) {
+      console.warn('[AI media] Could not preserve photo:',String(e.message).slice(0,110));
+    }
+  }
+  console.info('[AI media] saved verified images:',saved.length,'of',Math.min((found||[]).length,7));
+  return saved;
 }
 // Licensed public product video discovery (Wikimedia Commons only). Never claim any
 // discovered video represents an actual seller listing. Only display with attribution.
@@ -6421,13 +6466,10 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
     const commerceRequested = /(?:\b(?:store|shop|e-?commerce|online shop|sell|buy|products? for sale|catalog(?:ue)?|checkout|shopping)\b|магазин|продав|продажб|продукт|каталог|поръч)/i.test(desc);
     if (!commerceRequested) j.offers = [];
     // Images are matched to the business and its actual offers. The user's uploads always win.
-    const searched=await goAiDiscoverSitePhotos({name,description:desc,brief:j,
+    const discovered=await goAiDiscoverSitePhotos({name,description:desc,brief:j,
       uploadsCount:uploadedMedia.filter(x=>x.type==='image').length});
-    console.info('[AI media] editorial photos available:',searched.length,'uploaded:',uploadedMedia.filter(x=>x.type==='image').length);
-    if(!searched.length && !uploadedMedia.some(x=>x.type==='image'||x.type==='video')){
-      const backup=goAiEditorialImage(name+' '+desc+' '+cleanStr(j.category,80));
-      if(backup)searched.push({url:backup,credit:'Unsplash editorial automotive photo',license:'Unsplash License'});
-    }
+    const searched=await goAiStoreDiscoveredPhotos(root._id,discovered);
+    console.info('[AI media] discovered:',discovered.length,'locally available:',searched.length,'uploaded:',uploadedMedia.filter(x=>x.type==='image').length);
     const pictureUploads=uploadedMedia.filter(x=>x.type==='image');
     // Marketplace features are not sellable inventory.
     if(Array.isArray(j.offers))j.offers=j.offers.filter(o=>!/^\s*(?:marketplace listings?|featured vehicles?|image discovery|vehicle search|advanced search|listing management)\s*$/i.test(String(o&&o.title||'')));
@@ -6464,7 +6506,19 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, async (req, 
         extraPages.push(...batch);
       }
     }
-    const cleanHtml = aiCleanHtml(j.html);
+    let cleanHtml = aiCleanHtml(j.html);
+    // Models with small output budgets sometimes omit every supplied image.
+    // Place one actual locally preserved illustration only when no image is present;
+    // do not impose a store layout or repeat a picture that the AI already used.
+    const usedImages=searched.filter(x=>cleanHtml.includes(x.url));
+    if(searched.length && !/<img\b/i.test(cleanHtml) && !/<picture\b/i.test(cleanHtml)){
+      const visual=searched[0];
+      const photoTitle=cleanStr(visual.subject||visual.title||name,95);
+      const block='<figure class="go-ai-media-recovery" style="margin:0 auto;max-width:1280px;padding:12px 22px 28px"><img src="'+esc(visual.url)+'" alt="'+esc(photoTitle)+'" loading="lazy" decoding="async" style="display:block;width:100%;max-height:520px;object-fit:cover;border-radius:20px"/></figure>';
+      const closing=cleanHtml.lastIndexOf('</div>');
+      cleanHtml=closing>=0?cleanHtml.slice(0,closing)+block+cleanHtml.slice(closing):cleanHtml+block;
+      console.info('[AI media] inserted one missing illustration on generated home page');
+    }
     const aiPage = cleanHtml.length > 200 ? { html: cleanHtml, css: aiCleanCss(j.css), pages:extraPages, photoCredits:[...searched,...productPhotos,...licensedVideos].filter(x=>x&&x.license&&(cleanHtml.includes(x.url)||extraPages.some(p=>p.html.includes(x.url))||productPhotos.includes(x))).map(x=>({credit:x.credit,license:x.license,page:x.page,licenseUrl:x.licenseUrl})), palette: (j.palette && typeof j.palette === 'object') ? { a: cleanStr(j.palette.a, 9), b: cleanStr(j.palette.b, 9), bg: cleanStr(j.palette.bg, 9), panel: cleanStr(j.palette.panel, 9), text: cleanStr(j.palette.text, 9) } : {} } : undefined;
     // Export choice: create an offline standalone file, without storing another website.
     if (req.body.output === 'code') {
