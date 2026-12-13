@@ -5978,14 +5978,50 @@ function goAiModelCandidates(primary) {
     process.env.OPENROUTER_FALLBACK_MODEL];
   return [...new Set(values.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))];
 }
+// Only website-generation requests use this wrapper; other AI tools remain unchanged.
+// OpenRouter counts hidden reasoning toward the generated-token limit. Free reasoning
+// models can otherwise consume the entire allocation and return zero visible HTML.
+// If a provider rejects the optional reasoning knob, retry once without it.
+function goAiReasoningSetting() {
+  const effort = String(process.env.GO_AI_REASONING_EFFORT || 'none').toLowerCase();
+  return ['none','minimal','low','medium','high'].includes(effort) ? { effort } : null;
+}
+async function goAiSitePost(key, request, timeout=110000) {
+  const headers = { Authorization:'Bearer '+key, 'Content-Type':'application/json' };
+  const reasoning = goAiReasoningSetting();
+  const send = async (payload) => await axios.post('https://openrouter.ai/api/v1/chat/completions',payload,{headers,timeout});
+  let response;
+  try {
+    response = await send(reasoning ? { ...request, reasoning } : request);
+  } catch (e) {
+    const detail=String(e.response?.data?.error?.message || e.response?.data?.message || '');
+    // Retry only for rejected reasoning parameters; never conceal authentication,
+    // quota or ordinary provider errors and never switch to a paid model.
+    if (!reasoning || ![400,422].includes(e.response?.status) ||
+        !/reasoning|effort|unsupported parameter|unknown parameter/i.test(detail)) throw e;
+    console.warn('[AI] Provider does not accept requested reasoning control; retrying with default reasoning',{
+      model:request.model,detail:detail.slice(0,160)});
+    response=await send(request);
+  }
+  const choice=response?.data?.choices?.[0];
+  const message=choice?.message || {};
+  const content=typeof message.content==='string' ? message.content :
+    Array.isArray(message.content) ? message.content.map(p=>typeof p==='string'?p:p?.text||'').join('') : '';
+  const usage=response?.data?.usage || {};
+  console.info('[AI provider output]',{
+    model:response?.data?.model||request.model,
+    finishReason:choice?.finish_reason||'unknown',visibleCharacters:content.length,
+    completionTokens:usage.completion_tokens??null,
+    reasoningTokens:usage.completion_tokens_details?.reasoning_tokens??null
+  });
+  return response;
+}
 async function goAiChatCompletion(key, request, timeout=100000) {
   const candidates = goAiModelCandidates(request.model);
   let lastError;
   for (const model of candidates) {
     try {
-      const result = await axios.post('https://openrouter.ai/api/v1/chat/completions',
-        { ...request, model },
-        { headers:{ Authorization: 'Bearer '+key, 'Content-Type':'application/json' }, timeout });
+      const result = await goAiSitePost(key, { ...request, model }, timeout);
       if (model !== request.model) console.warn('[AI] Model fallback succeeded:', model);
       return result;
     } catch (e) {
@@ -6129,11 +6165,11 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     media:supplied.slice(0,8)});
   for(const splitModel of designModels){
     try{
-      const htmlPrompt=`You are an expert creative web designer. Build an ORIGINAL, responsive, accessible HTML fragment for the supplied specific website brief. Return ONLY raw HTML, no JSON, no markdown, no CSS, no explanation. Wrap the fragment in <div class="ai-original">. Include real visible content, coherent navigation to the listed routes, and meaningful licensed images when provided. Respect the requested website type and chosen language; never turn a portfolio into a store. Avoid fake prices, reviews, claims, contact details, forms, scripts and iframes. Make a concise but finished page, with at most six distinct content sections. Do not truncate tags. Use useful semantic classes that a separate CSS pass can style. Images should use the exact media URLs from the brief. If this is an inner page, focus on its distinct purpose.`;
-      const hr=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
+      const htmlPrompt=`You are an expert creative web designer. Build an ORIGINAL, responsive, accessible HTML fragment for the supplied specific website brief. Return ONLY raw HTML, no JSON, no markdown, no CSS, no explanation. Wrap the fragment in <div class="ai-original">. Include real visible content, coherent navigation to the listed routes, and meaningful licensed images when provided. Respect the requested website type and chosen language; never turn a portfolio into a store. Avoid fake prices, reviews, claims, contact details, forms, scripts and iframes. Make a concise but finished page. If the customer's description is under 120 characters, create ONE or TWO small relevant sections rather than a full marketing website; otherwise use up to six sections as needed. Do not truncate tags. Use useful semantic classes that a separate CSS pass can style. Images should use the exact media URLs from the brief. If this is an inner page, focus on its distinct purpose.`;
+      const hr=await goAiSitePost(key,{
         model:splitModel,messages:[{role:'system',content:htmlPrompt},{role:'user',content:splitBrief}],
-        temperature:.6,max_tokens:4200
-      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+        temperature:.5,max_tokens:3500
+      },110000);
       const hc=hr.data&&hr.data.choices&&hr.data.choices[0];
       const hraw=hc&&hc.message&&hc.message.content;
       const htext=typeof hraw==='string'?hraw:Array.isArray(hraw)?hraw.map(v=>v&&v.text||'').join(''):'';
@@ -6151,10 +6187,10 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       }
       if(!/class\s*=\s*["'][^"']*ai-original/i.test(generatedHtml))generatedHtml='<div class="ai-original">'+generatedHtml+'</div>';
       const cssPrompt=`You are a senior CSS art director. Write ONLY finished, responsive CSS for the provided HTML, no markdown, no JSON, no commentary. Scope rules to .ai-original. Make a DISTINCTIVE, polished, custom design that follows the customer's art direction, not a generic template. Include mobile responsiveness, typography, spacing, imagery, accessible focus and reduced-motion behavior. No external @import or scripts. Keep output under 3500 tokens.`;
-      const cr=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
-        model:splitModel,messages:[{role:'system',content:cssPrompt},{role:'user',content:splitBrief+'\nHTML:\n'+generatedHtml.slice(0,18000)}],
-        temperature:.65,max_tokens:3900
-      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+      const cr=await goAiSitePost(key,{
+        model:splitModel,messages:[{role:'system',content:cssPrompt},{role:'user',content:splitBrief+'\nHTML:\n'+generatedHtml.slice(0,10000)}],
+        temperature:.55,max_tokens:3200
+      },110000);
       const cc=cr.data&&cr.data.choices&&cr.data.choices[0];
       const craw=cc&&cc.message&&cc.message.content;
       const ctext=typeof craw==='string'?craw:Array.isArray(craw)?craw.map(v=>v&&v.text||'').join(''):'';
@@ -6199,13 +6235,13 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     routes:siteRoutes.slice(0,6)});
   for(const rescueModel of designModels){
     try{
-      const rescue=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
-        model:rescueModel,temperature:0.35,max_tokens:2800,
+      const rescue=await goAiSitePost(key,{
+        model:rescueModel,temperature:0.3,max_tokens:3400,
         messages:[
           {role:'system',content:'Write a complete ORIGINAL compact responsive website page. Output ONLY HTML starting with <div class="ai-original"> and ending with </div>. Include one <style>...</style> block containing ALL CSS scoped to .ai-original. Never return JSON, markdown or explanation. This is a tiny page, not an entire SaaS platform. Make it visually engaging, faithful to the user brief and in the requested language. No fake product information, scripts, external stylesheets, forms or unworking controls. Images must use only supplied URLs. Complete all HTML tags and CSS braces.'},
           {role:'user',content:rescueBrief}
         ]
-      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+      },110000);
       const candidate=rescue.data?.choices?.[0];
       const v=candidate?.message?.content;
       const responseText=typeof v==='string'?v:Array.isArray(v)?v.map(x=>typeof x==='string'?x:String(x?.text||'')).join(''):'';
@@ -6235,7 +6271,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
   }
   console.error('[AI generation] All configured models failed', {model,failures:designFailures});
   console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
-  const err=new Error('The AI model returned incomplete website code (reason: '+String(diagnostics).slice(0,35)+'). No website was published. Try the configured fallback model or reduce the request size.');
+  const err=new Error('The configured AI models did not return complete HTML and CSS (last reason: '+String(diagnostics).slice(0,35)+'). No website was published. See [AI provider output] and [AI generation] in Render logs.');
   err.statusCode=502;
   throw err;
 }
