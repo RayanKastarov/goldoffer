@@ -7540,9 +7540,9 @@ app.get(PAGE_ROUTES, (req, res) => {
   // The page uses inline scripts and a few external resources (fonts, chart library, photos)
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.clarity.ms",
-    "worker-src 'self' blob:",
-    "script-src-attr 'unsafe-inline'",
+
+"script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.clarity.ms https://scripts.clarity.ms",
+"worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
     "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
     "img-src 'self' data: https: blob:",
