@@ -6060,7 +6060,8 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     messages:[{role:'system',content:system},{role:'user',content:JSON.stringify({name,description,brief,palette:colors,explicitBackground:userBg||null,media:supplied,siteRoutes,activePage:{title:activeTitle,purpose:activePurpose},sharedStyle:sharedStyle||null,designChallenge:crypto.randomBytes(12).toString('hex')})}],
     temperature:0.95,max_tokens:9200
   };
-  let diagnostics='';
+  let diagnostics='no-complete-provider-output';
+  const designFailures=[];
   // Smaller responses fit free providers better; a failed/empty design gets a fresh
   // attempt on the user's configured fallback, not an unauthorized paid model.
   const designModels=goAiModelCandidates(model);
@@ -6089,7 +6090,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     const obj=parsed || null;
     let html=obj&&aiCleanHtml(obj.html);
     const css=obj&&aiCleanCss(obj.css);
-    diagnostics=choice&&choice.finish_reason||'invalid-json';
+    diagnostics=(choice&&choice.finish_reason)||(!output.trim()?'empty-content':'invalid-html-or-css');
     const hasSections=!!html; // All content modules are optional; no compulsory page skeleton.
     const uploadsIncluded=true; // Missing media is repaired below; never discard an otherwise valid page.
     const suppliedPhotos=[...uploads,...discovered].filter(m=>m.type==='image');
@@ -6115,6 +6116,7 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       const finalCss=css+'\n.ai-original img,.ai-original video{max-width:100%}\n.go-ai-photo-essay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;padding:24px}.go-ai-photo-essay img{width:100%;aspect-ratio:4/3;object-fit:cover}.go-ai-photo-essay figcaption{font-size:11px;opacity:.7}\n@media(max-width:600px){.ai-original{overflow-x:clip}}';
       return {...brief,html,css:finalCss,palette:p};
     }
+    designFailures.push({model:designModel,stage:'combined',reason:diagnostics,outputLength:output.length,htmlLength:html&&html.length,cssLength:css&&css.length});
     console.warn('AI original design validation failed',{model:designModel,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,imagesUsed,requiredImages,outputLength:output.length});
   }
   // Last-resort split generation: some free providers exhaust their output limit
@@ -6136,13 +6138,15 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       const hraw=hc&&hc.message&&hc.message.content;
       const htext=typeof hraw==='string'?hraw:Array.isArray(hraw)?hraw.map(v=>v&&v.text||'').join(''):'';
       if(hc&&hc.finish_reason==='length'){
+        diagnostics='html-output-limit'; designFailures.push({model:splitModel,stage:'HTML',reason:diagnostics,length:htext.length});
         console.warn('[AI split] HTML was truncated',{model:splitModel,length:htext.length});
         continue;
       }
       let h=goAiExtractDesign(htext);
       let generatedHtml=aiCleanHtml(h&&h.html||htext.replace(/^```(?:html)?\s*/i,'').replace(/```\s*$/,''));
       if(!generatedHtml||generatedHtml.length<180){
-        console.warn('[AI split] HTML missing or invalid',{model:splitModel,length:generatedHtml&&generatedHtml.length});
+        diagnostics=htext.trim()?'invalid-html':'empty-html'; designFailures.push({model:splitModel,stage:'HTML',reason:diagnostics,length:htext.length,finishReason:hc&&hc.finish_reason||'unknown'});
+        console.warn('[AI split] HTML missing or invalid',{model:splitModel,length:generatedHtml&&generatedHtml.length,finishReason:hc&&hc.finish_reason||'unknown'});
         continue;
       }
       if(!/class\s*=\s*["'][^"']*ai-original/i.test(generatedHtml))generatedHtml='<div class="ai-original">'+generatedHtml+'</div>';
@@ -6155,13 +6159,15 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       const craw=cc&&cc.message&&cc.message.content;
       const ctext=typeof craw==='string'?craw:Array.isArray(craw)?craw.map(v=>v&&v.text||'').join(''):'';
       if(cc&&cc.finish_reason==='length'){
+        diagnostics='css-output-limit'; designFailures.push({model:splitModel,stage:'CSS',reason:diagnostics,length:ctext.length});
         console.warn('[AI split] CSS was truncated',{model:splitModel,length:ctext.length});
         continue;
       }
       const cssRaw=ctext.replace(/^```(?:css)?\s*/i,'').replace(/```\s*$/,'');
       const generatedCss=aiCleanCss(cssRaw);
       if(!generatedCss||generatedCss.length<40){
-        console.warn('[AI split] CSS missing or invalid',{model:splitModel,length:generatedCss&&generatedCss.length});
+        diagnostics=ctext.trim()?'invalid-css':'empty-css'; designFailures.push({model:splitModel,stage:'CSS',reason:diagnostics,length:ctext.length,finishReason:cc&&cc.finish_reason||'unknown'});
+        console.warn('[AI split] CSS missing or invalid',{model:splitModel,length:generatedCss&&generatedCss.length,finishReason:cc&&cc.finish_reason||'unknown'});
         continue;
       }
       // Licensed image discovery is editorial; only insert safe provided URLs.
@@ -6179,9 +6185,55 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       console.info('[AI split] Complete design generated',{model:splitModel,html:generatedHtml.length,css:generatedCss.length});
       return {...brief,html:generatedHtml,css:generatedCss+'\n.ai-original img,.ai-original video{max-width:100%}\n.go-ai-photo-essay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;padding:24px}\n.go-ai-photo-essay img{width:100%;aspect-ratio:4/3;object-fit:cover}\n@media(max-width:600px){.ai-original{overflow-x:clip}}',palette:generatedPalette};
     }catch(splitError){
+      diagnostics='provider-error-'+(splitError.response&&splitError.response.status||splitError.code||'unknown'); designFailures.push({model:splitModel,stage:'split',reason:diagnostics});
       console.warn('[AI split] Provider or validation failure',{model:splitModel,status:splitError.response&&splitError.response.status,error:String(splitError.message).slice(0,140)});
     }
   }
+  // Final compact rescue for small prompts and free models. Some providers consume
+  // most of their generation budget on JSON structure or hidden reasoning. This
+  // asks for a standalone HTML fragment with a small embedded stylesheet in one
+  // response. No static website template is substituted: the AI authors both.
+  const rescueBrief=JSON.stringify({name,description,language:languageName,
+    page:activeTitle,pagePurpose:activePurpose,artDirection:String(brief.artDirection||'').slice(0,250),
+    media:supplied.filter(m=>m.type==='image').slice(0,3).map(m=>({url:m.url,subject:m.subject||m.name||''})),
+    routes:siteRoutes.slice(0,6)});
+  for(const rescueModel of designModels){
+    try{
+      const rescue=await axios.post('https://openrouter.ai/api/v1/chat/completions',{
+        model:rescueModel,temperature:0.35,max_tokens:2800,
+        messages:[
+          {role:'system',content:'Write a complete ORIGINAL compact responsive website page. Output ONLY HTML starting with <div class="ai-original"> and ending with </div>. Include one <style>...</style> block containing ALL CSS scoped to .ai-original. Never return JSON, markdown or explanation. This is a tiny page, not an entire SaaS platform. Make it visually engaging, faithful to the user brief and in the requested language. No fake product information, scripts, external stylesheets, forms or unworking controls. Images must use only supplied URLs. Complete all HTML tags and CSS braces.'},
+          {role:'user',content:rescueBrief}
+        ]
+      },{headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},timeout:110000});
+      const candidate=rescue.data?.choices?.[0];
+      const v=candidate?.message?.content;
+      const responseText=typeof v==='string'?v:Array.isArray(v)?v.map(x=>typeof x==='string'?x:String(x?.text||'')).join(''):'';
+      const parsed=goAiExtractDesign(responseText);
+      let html=aiCleanHtml(parsed?.html||'');
+      const css=aiCleanCss(parsed?.css||'');
+      if(candidate?.finish_reason==='length'||!html||html.length<100||!css||css.length<35){
+        diagnostics=candidate?.finish_reason==='length'?'compact-output-limit':(!responseText.trim()?'empty-model-content':'compact-invalid-html-css');
+        designFailures.push({model:rescueModel,stage:'compact',reason:diagnostics,contentLength:responseText.length,htmlLength:html.length,cssLength:css.length,finishReason:candidate?.finish_reason||'unknown'});
+        continue;
+      }
+      if(!/class\s*=\s*["'][^"']*ai-original/i.test(html))html='<div class="ai-original">'+html+'</div>';
+      const palette={};
+      for(const field of ['a','b','bg','panel','text']){
+        const v=String(colors[field]||'');
+        palette[field]=/^#[0-9a-f]{6}$/i.test(v)?v:(field==='bg'?'#0b1018':field==='text'?'#ffffff':field==='panel'?'#202632':'#667eea');
+      }
+      if(userBg){palette.bg=userBg;palette.text=goAiTextOn(userBg);}
+      console.info('[AI compact] Complete design generated',{model:rescueModel,html:html.length,css:css.length});
+      return {...brief,html,css:css+'\n.ai-original img{max-width:100%;height:auto}\n@media(max-width:600px){.ai-original{overflow-x:clip}}',palette};
+    }catch(err){
+      diagnostics='compact-provider-'+(err.response?.status||err.code||'error');
+      designFailures.push({model:rescueModel,stage:'compact',reason:diagnostics});
+      console.warn('[AI compact] Provider failure',{model:rescueModel,status:err.response?.status,message:String(err.response?.data?.error?.message||err.message).slice(0,140)});
+      if([401,402,403,429].includes(err.response?.status))throw err;
+    }
+  }
+  console.error('[AI generation] All configured models failed', {model,failures:designFailures});
   console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
   const err=new Error('The AI model returned incomplete website code (reason: '+String(diagnostics).slice(0,35)+'). No website was published. Try the configured fallback model or reduce the request size.');
   err.statusCode=502;
