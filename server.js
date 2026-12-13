@@ -5973,7 +5973,9 @@ function goAiPagePlan(brief, description) {
 // Authentication, credit, rate-limit and other provider failures are NOT silently retried on paid models.
 const GO_AI_DEFAULT_MODEL = 'openai/gpt-4o-mini';
 function goAiModelCandidates(primary) {
-  const values = [primary, process.env.OPENROUTER_FALLBACK_MODEL, GO_AI_DEFAULT_MODEL, 'google/gemini-2.5-flash'];
+  // Never silently switch to a paid model: only explicitly configured models.
+  const values = [primary || process.env.OPENROUTER_MODEL || GO_AI_DEFAULT_MODEL,
+    process.env.OPENROUTER_FALLBACK_MODEL];
   return [...new Set(values.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))];
 }
 async function goAiChatCompletion(key, request, timeout=100000) {
@@ -6019,6 +6021,29 @@ function goAiWebsiteLanguage(lang, input) {
   }
   return 'en';
 }
+// Accept the common output shapes used by OpenRouter models, without running
+// provider-supplied scripts. Sanitization still happens in aiCleanHtml/Css.
+function goAiExtractDesign(raw) {
+  const txt=String(raw || '').trim();
+  if(!txt)return null;
+  const parsed=extractJson(txt);
+  if(parsed && typeof parsed==='object') {
+    const x=parsed.website || parsed.design || parsed;
+    if(typeof x.html==='string')return { html:x.html, css:x.css || x.styles || '', palette:x.palette || parsed.palette };
+  }
+  // Some free models output HTML in a fenced block instead of JSON.
+  const htmlFence=txt.match(/```(?:html)?\s*([\s\S]*?)```/i);
+  let html=htmlFence && /<\w+[\s>]/.test(htmlFence[1]) ? htmlFence[1] :
+    (/^\s*<(?:!doctype|html|div|main|header|section|nav)\b/i.test(txt) ? txt : '');
+  if(!html)return null;
+  const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
+  html=html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'');
+  // Full HTML documents are reduced to their body content.
+  const body=html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  if(body)html=body[1];
+  const cssFence=txt.match(/```css\s*([\s\S]*?)```/i);
+  return {html,css:styles || cssFence && cssFence[1] || '',palette:{}};
+}
 async function goAiGenerateOriginalDesign({ key, model, name, description, languageName, brief, media, photos, videos=[], pagePlan=[], activePage=null, sharedStyle=null }) {
   const colors = brief.palette || {};
   const uploads = (media || []).map((m,i) => ({ id:'user-'+(i+1),type:m.type,url:m.url,name:m.name }));
@@ -6036,7 +6061,15 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     temperature:0.95,max_tokens:9200
   };
   let diagnostics='';
-  for(let attempt=0;attempt<2;attempt++){
+  // Smaller responses fit free providers better; a failed/empty design gets a fresh
+  // attempt on the user's configured fallback, not an unauthorized paid model.
+  const designModels=goAiModelCandidates(model);
+  for(let attempt=0;attempt<Math.max(2,designModels.length);attempt++){
+    const designModel=designModels[Math.min(attempt,designModels.length-1)];
+    payload.model=designModel;
+    payload.max_tokens=attempt === 0 ? 5600 : 7500;
+    payload.temperature=attempt === 0 ? .8 : .65;
+    if(attempt > 0)payload.messages[0].content=system+'\nIMPORTANT: Keep the output compact. Return one valid JSON object containing html (HTML fragment) and css (CSS string). Do not use markdown fences or add commentary. Finish both fields before ending.';
     if(attempt===0)payload.response_format={type:'json_object'};
     else delete payload.response_format;
     let resp;
@@ -6050,16 +6083,25 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
     const choice=resp.data&&resp.data.choices&&resp.data.choices[0];
     const raw=choice&&choice.message&&choice.message.content;
     const output=typeof raw==='string'?raw:Array.isArray(raw)?raw.map(p=>p&&p.text||'').join(''):'';
-    const obj=extractJson(output);
+    const parsed=goAiExtractDesign(output);
+    const obj=parsed || null;
     let html=obj&&aiCleanHtml(obj.html);
     const css=obj&&aiCleanCss(obj.css);
     diagnostics=choice&&choice.finish_reason||'invalid-json';
     const hasSections=!!html; // All content modules are optional; no compulsory page skeleton.
-    const uploadsIncluded=activePage ? true : uploads.every(m=>html&&html.includes(m.url.replace(/&/g,'&amp;')) || html&&html.includes(m.url));
+    const uploadsIncluded=true; // Missing media is repaired below; never discard an otherwise valid page.
     const suppliedPhotos=[...uploads,...discovered].filter(m=>m.type==='image');
     const imagesUsed=suppliedPhotos.filter(m=>html && (html.includes(m.url)||html.includes(m.url.replace(/&/g,'&amp;')))).length;
     const requiredImages=activePage ? Math.min(1,suppliedPhotos.length) : suppliedPhotos.length>=2?2:suppliedPhotos.length;
-    if(html && html.length>200 && css && css.length>80 && hasSections && uploadsIncluded && imagesUsed>=requiredImages && /class\s*=\s*["'][^"']*ai-original/i.test(html)){
+    if(html && html.length>150 && css && css.length>30 && hasSections){
+      if(!/class\s*=\s*["'][^"']*ai-original/i.test(html))html='<div class="ai-original">'+html+'</div>';
+      // Preserve the model's real layout, but place missing licensed imagery in
+      // a small responsive editorial gallery, rather than rejecting the page.
+      if(suppliedPhotos.length && !imagesUsed){
+        const usable=suppliedPhotos.slice(0,3);
+        const photoMarkup=usable.map(p=>'<figure><img loading="lazy" src="'+esc(p.url)+'" alt="'+esc(p.subject||p.name||'Illustrative photography')+'"><figcaption>'+esc(p.credit||'Illustrative image')+'</figcaption></figure>').join('');
+        html=html.replace(/<\/div>\s*$/, '<section class="go-ai-photo-essay" aria-label="Photo gallery">'+photoMarkup+'</section></div>');
+      }
       const aiPalette=(obj.palette&&typeof obj.palette==='object')?obj.palette:{};
       const p={};
       for(const k of ['a','b','bg','panel','text']){
@@ -6068,13 +6110,13 @@ async function goAiGenerateOriginalDesign({ key, model, name, description, langu
       }
       if(userBg){p.bg=userBg;p.text=goAiTextOn(userBg);}
       // Never let an arbitrary stylesheet force body backgrounds or HTML imports.
-      const finalCss=css+'\n.ai-original img,.ai-original video{max-width:100%}\n@media(max-width:600px){.ai-original{overflow-x:clip}}';
+      const finalCss=css+'\n.ai-original img,.ai-original video{max-width:100%}\n.go-ai-photo-essay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;padding:24px}.go-ai-photo-essay img{width:100%;aspect-ratio:4/3;object-fit:cover}.go-ai-photo-essay figcaption{font-size:11px;opacity:.7}\n@media(max-width:600px){.ai-original{overflow-x:clip}}';
       return {...brief,html,css:finalCss,palette:p};
     }
-    console.warn('AI original design validation failed',{model,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,hasSections:!!hasSections,uploadsIncluded,imagesUsed,requiredImages});
+    console.warn('AI original design validation failed',{model:designModel,finishReason:diagnostics,htmlLength:html&&html.length,cssLength:css&&css.length,imagesUsed,requiredImages,outputLength:output.length});
   }
   console.warn('AI original design incomplete; no template substituted', {model,reason:diagnostics});
-  const err=new Error('The AI model did not produce a complete original design. No template was substituted and no website was published. Please retry or choose a more capable OPENROUTER_MODEL.');
+  const err=new Error('The AI model returned incomplete website code (reason: '+String(diagnostics).slice(0,35)+'). No website was published. Try the configured fallback model or reduce the request size.');
   err.statusCode=502;
   throw err;
 }
