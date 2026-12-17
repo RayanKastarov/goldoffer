@@ -7571,6 +7571,29 @@ app.get('/logo.jpg', (req, res) => {
   if (!file) return res.status(404).end();
   res.sendFile(file);
 });
+// ---------- SEO: robots.txt & dynamic sitemap.xml ----------
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(
+    `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /dashboard\nDisallow: /studio\nDisallow: /settings\nDisallow: /messages\nDisallow: /orders\nDisallow: /calendar\nDisallow: /customers\nDisallow: /system\nDisallow: /releases\nDisallow: /pro\nDisallow: /code\nDisallow: /reset\n\nSitemap: ${PUBLIC_BASE}/sitemap.xml\n`
+  );
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const publicPages = ['/', '/how-it-works', '/features', '/professions', '/pricing', '/about', '/contact', '/build', '/privacy', '/terms'];
+    const sites = await User.find({ published: true, slug: { $exists: true, $ne: '' } }).select('slug createdAt').limit(2000).lean();
+    const today = new Date().toISOString().slice(0, 10);
+    const urls = [
+      ...publicPages.map(p => `<url><loc>${PUBLIC_BASE}${p === '/' ? '' : p}</loc><lastmod>${today}</lastmod><changefreq>${p === '/' ? 'daily' : 'weekly'}</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`),
+      ...sites.map(s => `<url><loc>${PUBLIC_BASE}/site/${encodeURIComponent(s.slug)}</loc><lastmod>${new Date(s.createdAt || Date.now()).toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`)
+    ];
+    res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org">\n${urls.join('\n')}\n</urlset>`
+    );
+  } catch (e) {
+    res.status(500).type('text/plain').send('Sitemap unavailable');
+  }
+});
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
