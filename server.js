@@ -7587,13 +7587,15 @@ app.get('/sitemap.xml', async (req, res) => {
       ...publicPages.map(p => `<url><loc>${PUBLIC_BASE}${p === '/' ? '' : p}</loc><lastmod>${today}</lastmod><changefreq>${p === '/' ? 'daily' : 'weekly'}</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`),
       ...sites.map(s => `<url><loc>${PUBLIC_BASE}/site/${encodeURIComponent(s.slug)}</loc><lastmod>${new Date(s.createdAt || Date.now()).toISOString().slice(0, 10)}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>`)
     ];
-    res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org">\n${urls.join('\n')}\n</urlset>`
+        res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://' + 'www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>'
+
     );
   } catch (e) {
     res.status(500).type('text/plain').send('Sitemap unavailable');
   }
 });
+
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
