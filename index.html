@@ -2950,6 +2950,59 @@ html body#top#top#top #v-settings .go-settings-workflow-links span{color:#a0b0c5
 @media(max-width:900px){html body#top#top#top #nav .go-work-dropdown{display:block;width:100%}html body#top#top#top #nav .go-work-dropdown summary{padding:12px 14px;justify-content:space-between}html body#top#top#top #nav .go-work-dropdown-links{position:static;min-width:0;box-shadow:none;width:100%;margin-bottom:8px}html body#top#top#top #nav .go-work-dropdown summary small{display:none}}
 @media(max-width:600px){html body#top#top#top #v-settings .go-settings-workflow-links{grid-template-columns:1fr}html body#top#top#top #v-settings .go-settings-workflow{padding:18px}}
 </style>
+
+<style id="go-original-menu-cleanup-2026">
+/* Restore only the original left menu for every sign-in state. The original
+   right-hand site picker, credits, notification and account actions stay intact. */
+@media (min-width:901px) {
+ html body#top#top#top[data-go-nav-state="guest"] #nav #menu,
+ html body#top#top#top[data-go-nav-state="empty"] #nav #menu,
+ html body#top#top#top[data-go-nav-state="ready"] #nav #menu {display:flex!important;position:static!important;align-items:stretch!important;gap:clamp(7px,1vw,18px)!important;min-width:0!important;flex:0 1 auto!important;}
+ html body#top#top#top #nav #menu .mi {flex:0 0 auto!important;}
+ html body#top#top#top #nav #menu .mb,
+ html body#top#top#top #nav #menu .ml {padding:0 clamp(8px,.85vw,15px)!important;letter-spacing:-.01em!important;white-space:nowrap!important;}
+ html body#top#top#top #nav .nav-in {max-width:1800px!important;gap:clamp(12px,1.3vw,26px)!important;}
+ html body#top#top#top #nav .nav-end {margin-left:auto!important;max-width:none!important;flex:0 1 auto!important;}
+ html body#top#top#top #nav #authArea {gap:clamp(6px,.55vw,12px)!important;}
+ html body#top#top#top #nav #navSite {max-width:160px!important;flex:0 1 160px!important;}
+ html body#top#top#top #nav .brand {margin-right:clamp(5px,.9vw,16px)!important;}
+}
+/* Use the original menu as the only drawer on mobile for guests and members. */
+@media (max-width:900px) {
+ html body#top#top#top[data-go-nav-state="guest"] #nav.open #menu,
+ html body#top#top#top[data-go-nav-state="empty"] #nav.open #menu,
+ html body#top#top#top[data-go-nav-state="ready"] #nav.open #menu {display:flex!important;}
+ html body#top#top#top #nav:not(.open) #menu {display:none!important;}
+ html body#top#top#top #nav #menu .go-mobile-account {width:100%!important;}
+ html body#top#top#top #nav #menu .go-mobile-member-actions a,
+ html body#top#top#top #nav #menu .go-mobile-member-actions button {display:block!important;width:100%!important;min-height:44px!important;padding:12px 9px!important;border:0!important;border-bottom:1px solid #263549!important;background:transparent!important;color:#edf4ff!important;text-align:left!important;font:600 15px/1.5 Inter,Arial,sans-serif!important;text-decoration:none!important;border-radius:0!important;}
+ html body#top#top#top #nav .nav-end {max-width:96px!important;}
+}
+html body#top#top#top[data-go-nav-state="guest"] #nav .go-mobile-member-actions {display:none!important;}
+html body#top#top#top[data-go-nav-state="empty"] #nav .go-mobile-guest-actions,
+html body#top#top#top[data-go-nav-state="ready"] #nav .go-mobile-guest-actions {display:none!important;}
+@media (min-width:901px) {html body#top#top#top #nav .go-mobile-member-actions {display:none!important;}}
+</style>
+
+<style id="go-consolidated-business-menu-2026">
+/* Business work tools are one hover/click mega-menu, visible only to signed-in users. */
+html body#top#top#top[data-go-nav-state="guest"] #nav #menu .go-business-menu{display:none!important}
+html body#top#top#top[data-go-nav-state="empty"] #nav #menu .go-business-menu,
+html body#top#top#top[data-go-nav-state="ready"] #nav #menu .go-business-menu{display:flex!important}
+html body#top#top#top #nav #menu .go-business-menu .mb{color:#f3f6fc!important}
+html body#top#top#top #nav #menu .go-business-menu.open .mb{color:#86c9ee!important}
+html body#top#top#top .go-business-mega-in{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:980px!important;gap:clamp(20px,4vw,55px)!important}
+html body#top#top#top .go-business-mega-in .mcol a{font-size:clamp(15px,1.3vw,19px)!important;line-height:1.24!important}
+html body#top#top#top .go-business-mega-in .mcol small{font-size:12px!important;line-height:1.45!important;max-width:27ch!important}
+@media(max-width:900px){
+ html body#top#top#top[data-go-nav-state="empty"] #nav.open #menu .go-business-menu,
+ html body#top#top#top[data-go-nav-state="ready"] #nav.open #menu .go-business-menu{display:block!important;width:100%!important}
+ html body#top#top#top #nav #menu .go-business-menu .mb{width:100%!important;min-height:48px!important;justify-content:space-between!important}
+ html body#top#top#top #nav #menu .go-business-menu .mega{position:static!important;max-width:100%!important;transform:none!important}
+ html body#top#top#top #nav #menu .go-business-mega-in{display:grid!important;grid-template-columns:1fr!important;gap:18px!important;padding:18px!important;max-width:100%!important}
+ html body#top#top#top #nav #menu .go-business-mega-in .mcol a{padding:10px 0!important}
+}
+</style>
 </head>
 <body class="theme-neon-blue font-sans" id="top" data-page="home" data-go-nav-state="guest">
 <div class="go-entry" id="goEntry" aria-hidden="true"><div class="go-entry-sweep"></div><div class="go-entry-logo"><span>G</span><b>GoldOffer <em>Studio</em></b><small>BUILD WHAT'S NEXT</small></div></div>
@@ -2985,7 +3038,7 @@ html body#top#top#top #v-settings .go-settings-workflow-links span{color:#a0b0c5
       </div>
 
       <div class="mi" data-menu>
-        <button class="mb" type="button" aria-expanded="false" aria-haspopup="true">Professions</button>
+        <button class="mb" type="button" aria-expanded="false" aria-haspopup="true">Solutions</button>
         <div class="mega"><div class="mega-in mega-s">
           <div class="mcol"><h4>Food and drink</h4>
             <a href="/build" data-link data-prof="Bakery">Bakery</a><a href="/build" data-link data-prof="Restaurant">Restaurant</a><a href="/build" data-link data-prof="Cafe">Cafe</a></div>
@@ -3014,30 +3067,32 @@ html body#top#top#top #v-settings .go-settings-workflow-links span{color:#a0b0c5
       </div>
 
       <div class="mi"><a class="ml" href="/pricing" data-link>Pricing</a></div>
+
+      <!-- One consolidated signed-in business menu; the account buttons on the right stay unchanged. -->
+      <div class="mi go-business-menu" data-menu>
+        <button class="mb" type="button" aria-expanded="false" aria-haspopup="true">Business</button>
+        <div class="mega"><div class="mega-in go-business-mega-in">
+          <div class="mcol"><h4>Orders &amp; customers</h4>
+            <a href="/orders" data-link>Orders &amp; Tracking<small>Process orders, check statuses and tracking links</small></a>
+            <a href="/customers" data-link>CRM / Customers<small>Contacts, customer history, notes and export</small></a>
+          </div>
+          <div class="mcol"><h4>Appointments</h4>
+            <a href="/calendar" data-link>Calendar<small>Bookings, working hours and free slots</small></a>
+            <a href="/business" data-link>Business Hub<small>All your daily operations in one place</small></a>
+          </div>
+          <div class="mcol"><h4>Reports &amp; conversations</h4>
+            <a href="/analytics" data-link>Analytics<small>Understand visits, orders and performance</small></a>
+            <a href="/messages" data-link>Messages<small>Talk to customers and answer enquiries</small></a>
+          </div>
+        </div></div>
+      </div>
       <div class="go-mobile-account go-mobile-guest-actions"><button type="button" onclick="openAuth('login')">Log in</button><button type="button" onclick="openAuth('signup')">Create account</button></div>
-    </nav>
-
-    <nav class="go-custom-workmenu go-menu-empty" id="goEmptyMenu" aria-label="Getting started">
-      <a href="/build" data-link>Build your first site <small>Tell AI about your business</small></a>
-      <a href="/build" data-link>Business details <small>Choose your industry in the website builder</small></a>
-      <a href="/ai-sites" data-link>AI Website Studio <small>Generate your first website</small></a>
-      <a href="/pricing" data-link>Plans <small>Compare your options</small></a>
-      <a href="/settings" data-link class="go-work-mobile-extra">Settings <small>Your account preferences</small></a>
-      <button type="button" class="go-work-mobile-extra" onclick="logout()">Log out</button>
-    </nav>
-
-    <nav class="go-custom-workmenu go-menu-work" id="goWorkMenu" aria-label="Your workspace">
-      <a href="/dashboard" data-link>Dashboard <small>Overview of your business</small></a>
-      <a href="/build" data-link>Websites <small>Manage your published sites</small></a>
-      <details class="go-work-dropdown"><summary>Orders <small>Requests &amp; tracking</small></summary>
-        <div class="go-work-dropdown-links"><a href="/orders" data-link>Order Center <small>Manage customer orders</small></a><a href="/orders" data-link>Order Tracking <small>Share status and tracking links</small></a></div>
-      </details>
-      <a href="/calendar" data-link>Calendar <small>Appointments &amp; availability</small></a>
-      <a href="/customers" data-link>CRM / Customers <small>Contacts and customer notes</small></a>
-      <a href="/analytics" data-link>Analytics <small>Performance and insights</small></a>
-      <a href="/messages" data-link>Messages <small>Conversations and enquiries</small></a>
-      <a href="/settings" data-link>Settings <small>Site and account preferences</small></a>
-      <button type="button" class="go-work-mobile-extra" onclick="logout()">Log out</button>
+      <div class="go-mobile-account go-mobile-member-actions" aria-label="Account actions">
+        <a href="/dashboard" data-link>Dashboard</a>
+        <a href="/messages" data-link>Messages</a>
+        <a href="/settings" data-link>Settings</a>
+        <button type="button" onclick="logout()">Log out</button>
+      </div>
     </nav>
 
     <div class="nav-end"><span id="authArea" class="row" style="flex-wrap:nowrap"><button class="btn-ghost" type="button" onclick="openAuth('login')">Log in</button><button class="btn" type="button" onclick="openAuth('signup')">Get started</button></span></div>
