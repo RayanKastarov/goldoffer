@@ -573,7 +573,7 @@ async function sendMail({ to, subject, html, text }) {
 const FREE_OFFER_LIMIT = 3;
 const PLANS = {
   free:   { name: 'Free',   price: 0,  offers: 3,    sites: 1,  aiGen: 1, credits: 30, creditsPeriod: 'once',  aiGenPeriod: 'lifetime-code / replaceable-link', proModules: false, whiteLabel: false, customDomain: false, templateSites: false },
-  pro:    { name: 'Pro',    price: 19.99, offers: 500,  sites: 15,  aiGen: null, credits: 300, creditsPeriod: 'month',  aiGenPeriod: 'month', proModules: true, whiteLabel: false, customDomain: false, templateSites: false },
+  pro:    { name: 'Pro',    price: 19.99, offers: 500,  sites: 15,  aiGen: null, credits: 300, creditsPeriod: 'month',  aiGenPeriod: 'month', proModules: true, whiteLabel: false, customDomain: false, templateSites: true },
   agency: { name: 'Agency', price: 99, offers: 2000, sites: 45, aiGen: null, credits: 1500, creditsPeriod: 'month', prioritizedAi: true, aiGenPeriod: 'month', proModules: true, whiteLabel: true,  customDomain: true,  templateSites: true }
 };
 // Existing paying users without a plan field are treated as Pro.
@@ -7096,7 +7096,7 @@ app.post('/api/my-sites/create', authenticateToken, async (req, res) => {
   try {
     const root = await familyOf(req.user.id);
     if (!root) return res.status(404).json({ message: 'Account not found.' });
-    if (!hasFeature(root, 'templateSites')) return res.status(402).json({ message: 'Creating sites from templates is available on the Agency plan.', upgrade: true });
+    if (!hasFeature(root, 'templateSites')) return res.status(402).json({ message: 'Creating sites from templates requires the Pro or Agency plan.', upgrade: true });
     const count = await User.countDocuments({ ownerId: root._id });
     if (count + 1 >= SITE_CAP(root)) return res.status(402).json({ message: `Your plan allows ${SITE_CAP(root)} websites.`, upgrade: true });
     const name = cleanStr(req.body.name, 60);
@@ -7558,7 +7558,7 @@ const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd700"/><stop offset="1" stop-color="#ff8c00"/></linearGradient></defs>
 <rect width="64" height="64" rx="14" fill="url(#g)"/>
 <text x="32" y="46" font-size="38" font-weight="800" text-anchor="middle" fill="#1a1a1a" font-family="Arial, Helvetica, sans-serif">G</text></svg>`;
-app.get('/manifest.webmanifest',(req,res)=>res.type('application/manifest+json').json({name:'GoldOffer Studio',short_name:'GoldOffer',start_url:'/',scope:'/',display:'standalone',background_color:'#05070b',theme_color:'#ffcf00',icons:[{src:'/favicon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}));
+app.get('/manifest.webmanifest',(req,res)=>res.type('application/manifest+json').json({name:'GoldOffer Studio',short_name:'GoldOffer',start_url:'/',scope:'/',display:'standalone',background_color:'#05070b',theme_color:'#05070b',icons:[{src:'/favicon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}));
 app.get('/favicon.svg', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(FAVICON_SVG);
 });
