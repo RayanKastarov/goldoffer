@@ -175,7 +175,7 @@ const UserSchema = new mongoose.Schema({
   facebook: String,
   instagram: String,
   logoUrl: String,
-  lang: { type: String, default: 'bg' },
+  lang: { type: String, default: 'en' },
   notifyEmail: String,
   notifyOn: { type: Boolean, default: true },
   bookingEnabled: {type:Boolean,default:false},
@@ -690,7 +690,7 @@ const publicUser = (u) => ({
   offerLimit: offerLimitFor(u),
   categoryLabel: u.categoryLabel, phone: u.phone, address: u.address, hours: u.hours,
   facebook: u.facebook, instagram: u.instagram, logoUrl: u.logoUrl,
-  lang: u.lang || 'bg', notifyEmail: u.notifyEmail, notifyOn: u.notifyOn !== false,
+  lang: u.lang || 'en', notifyEmail: u.notifyEmail, notifyOn: u.notifyOn !== false,
   siteLang: u.siteLang || 'en', ownerId: u.ownerId || null, aiGenerated: !!u.aiGenerated, aiCustom: !!(u.aiPage && u.aiPage.html)
 });
 if (!process.env.JWT_SECRET) console.error('WARNING: JWT_SECRET is not set. Login and registration will fail.');
@@ -6773,7 +6773,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,nex
       siteName: name, sellerBio: goAiTrimCompleteWords(j.bio, 650) || name, category: cleanStr(j.category, 80), city: cleanStr(j.city, 80),
       address: cleanStr(j.address, 160), phone: cleanStr(j.phone, 60), hours: cleanStr(j.hours, 180),
       theme: 'gold', layout: 'signature', font: 'sans', aiPage,
-      announcementText: cleanStr(j.announcement, 200), lang: root.lang || 'bg', siteLang: lang, published: true,
+      announcementText: cleanStr(j.announcement, 200), lang: root.lang || 'en', siteLang: lang, published: true,
       notifyEmail: root.notifyEmail || root.email,
       faqItems: (Array.isArray(j.faq) ? j.faq : []).slice(0, 6).map(f => ({ question: cleanStr(f && f.question, 160), answer: goAiTrimCompleteWords(f && f.answer, 500) })).filter(f => f.question && f.answer)
     });
@@ -7106,7 +7106,7 @@ app.post('/api/my-sites/create', authenticateToken, async (req, res) => {
       firstName: root.firstName, lastName: root.lastName, email: `site-${root._id}-${Date.now().toString(36)}@sites.goldoffer.local`, password: root.password,
       subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, emailVerified: true,
       siteName: name, category: cleanStr(req.body.category, 80), theme: tpl.theme, layout: tpl.layout, font: 'sans',
-      lang: root.lang || 'bg', siteLang: root.siteLang || 'en', published: true, notifyEmail: root.notifyEmail || root.email
+      lang: root.lang || 'en', siteLang: root.siteLang || 'en', published: true, notifyEmail: root.notifyEmail || root.email
     });
     sub.slug = await uniqueSlug(req.body.slug || name, sub._id);
     await sub.save();
