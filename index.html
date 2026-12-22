@@ -4333,7 +4333,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
   <div class="go-free-guide" id="goFreeGuide" aria-live="polite"><div><strong id="goAiQuotaTitle">Checking plan…</strong><span id="goFreeCodeStatus">Loading allowance…</span><small id="goAiQuotaNote">Your plan and usage are checked with the server.</small></div><div><strong id="goAiSitesTitle">Published websites</strong><span id="goFreeLinkStatus">Loading sites…</span><small id="goAiSitesNote">Website availability depends on your account plan.</small></div></div>
   <div class="panel" id="aiFormPanel"><h2>Create a new website</h2>
     <div class="ai-form"><input id="aiName" maxlength="60" placeholder="Website name (e.g. Sunny Barber)"><textarea id="aiDesc" rows="4" maxlength="1800" placeholder="Describe the business: what you do, services, prices, city, style you like..."></textarea><div class="go-ai-prompt-meter" id="goAiPromptMeter" aria-live="polite"><span>Describe your idea clearly. The AI can create up to 6 pages.</span><span><b id="goAiPromptCount">0</b> / 1800 characters</span></div>
-    <select id="aiPurpose" aria-label="What it is for"><option value="">Type: auto (decided from your description)</option><option value="sales">Type: for selling products or services</option><option value="info">Type: informative, explains something</option><option value="3d">Type: 3D experience</option><option value="booking">Type: get bookings</option><option value="portfolio">Type: portfolio or gallery</option><option value="leads">Type: collect enquiries</option><option value="event">Type: event or announcement</option></select><select id="aiFormat" hidden aria-label="Output format"><option value="">Format: website (auto-detect from description)</option><option value="website">Website</option><option value="presentation">Presentation (fullscreen slides)</option><option value="brochure">Interactive brochure or catalog</option><option value="showcase">Brand and product showcase</option><option value="menu">Digital menu with QR codes for tables</option><option value="card">Digital business card (vCard)</option><option value="estimator">Price estimator with sliders</option></select><select id="aiScene" hidden aria-label="3D scene"><option value="">3D scene: auto (chosen from your description)</option><option value="luxury-villa">Luxury villa tour</option><option value="product-pedestal">Product on a pedestal</option><option value="monolith-gallery">Monolith gallery</option><option value="spatial-particles">Floating particles</option><option value="city-skyline">City skyline at night</option><option value="alpine-peaks">Mountains and lake</option></select><select id="aiLang" onchange="this.dataset.chosen='1'" aria-label="Language for AI generated site"><option value="auto" selected>Auto-detect language</option><option value="en">English</option><option value="bg">Bulgarian</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="tr">Turkish</option><option value="ro">Romanian</option><option value="el">Greek</option><option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="hi">Hindi</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="sq">Albanian</option><option value="ab">Abkhazian</option><option value="aa">Afar</option><option value="af">Afrikaans</option><option value="ak">Akan</option><option value="am">Amharic</option><option value="an">Aragonese</option><option value="hy">Armenian</option><option value="as">Assamese</option><option value="av">Avaric</option><option value="ae">Avestan</option><option value="ay">Aymara</option><option value="az">Azerbaijani</option><option value="bm">Bambara</option><option value="bn">Bangla</option><option value="ba">Bashkir</option><option value="eu">Basque</option><option value="be">Belarusian</option><option value="bi">Bislama</option><option value="bs">Bosnian</option><option value="br">Breton</option><option value="my">Burmese</option><option value="ca">Catalan</option><option value="ch">Chamorro</option><option value="ce">Chechen</option><option value="zh-Hans">Chinese (Simplified)</option><option value="zh-Hant">Chinese (Traditional)</option><option value="cu">Church Slavic</option><option value="cv">Chuvash</option><option value="kw">Cornish</option><option value="co">Corsican</option><option value="cr">Cree</option><option value="hr">Croatian</option><option value="cs">Czech</option><option value="da">Danish</option><option value="dv">Divehi</option><option value="dz">Dzongkha</option><option value="en-GB">English (United Kingdom)</option><option value="en-US">English (United States)</option><option value="eo">Esperanto</option><option value="et">Estonian</option><option value="ee">Ewe</option><option value="fo">Faroese</option><option value="fj">Fijian</option><option value="fi">Finnish</option><option value="fr-CA">French (Canada)</option><option value="ff">Fula</option><option value="gl">Galician</option><option value="lg">Ganda</option><option value="ka">Georgian</option><option value="gn">Guarani</option><option value="gu">Gujarati</option><option value="ht">Haitian Creole</option><option value="ha">Hausa</option><option value="he">Hebrew</option><option value="hz">Herero</option><option value="ho">Hiri Motu</option><option value="hu">Hungarian</option><option value="is">Icelandic</option><option value="io">Ido</option><option value="ig">Igbo</option><option value="id">Indonesian</option><option value="ia">Interlingua</option><option value="ie">Interlingue</option><option value="iu">Inuktitut</option><option value="ik">Inupiaq</option><option value="ga">Irish</option><option value="jv">Javanese</option><option value="kl">Kalaallisut</option><option value="kn">Kannada</option><option value="kr">Kanuri</option><option value="ks">Kashmiri</option><option value="kk">Kazakh</option><option value="km">Khmer</option><option value="ki">Kikuyu</option><option value="rw">Kinyarwanda</option><option value="kv">Komi</option><option value="kg">Kongo</option><option value="kj">Kuanyama</option><option value="ku">Kurdish</option><option value="ky">Kyrgyz</option><option value="lo">Lao</option><option value="la">Latin</option><option value="lv">Latvian</option><option value="li">Limburgish</option><option value="ln">Lingala</option><option value="lt">Lithuanian</option><option value="lu">Luba-Katanga</option><option value="lb">Luxembourgish</option><option value="mk">Macedonian</option><option value="mg">Malagasy</option><option value="ms">Malay</option><option value="ml">Malayalam</option><option value="mt">Maltese</option><option value="gv">Manx</option><option value="mr">Marathi</option><option value="mh">Marshallese</option><option value="mn">Mongolian</option><option value="mi">Māori</option><option value="na">Nauru</option><option value="nv">Navajo</option><option value="ng">Ndonga</option><option value="ne">Nepali</option><option value="nd">North Ndebele</option><option value="se">Northern Sami</option><option value="no">Norwegian</option><option value="nb">Norwegian Bokmål</option><option value="nn">Norwegian Nynorsk</option><option value="ny">Nyanja</option><option value="oc">Occitan</option><option value="or">Odia</option><option value="oj">Ojibwa</option><option value="om">Oromo</option><option value="os">Ossetic</option><option value="pi">Pali</option><option value="ps">Pashto</option><option value="fa">Persian</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="pa">Punjabi</option><option value="qu">Quechua</option><option value="rm">Romansh</option><option value="rn">Rundi</option><option value="sm">Samoan</option><option value="sg">Sango</option><option value="sa">Sanskrit</option><option value="sc">Sardinian</option><option value="gd">Scottish Gaelic</option><option value="sr">Serbian</option><option value="sr-Latn">Serbian (Latin)</option><option value="sh">Serbo-Croatian</option><option value="sn">Shona</option><option value="ii">Sichuan Yi</option><option value="sd">Sindhi</option><option value="si">Sinhala</option><option value="sk">Slovak</option><option value="sl">Slovenian</option><option value="so">Somali</option><option value="nr">South Ndebele</option><option value="st">Southern Sotho</option><option value="es-MX">Spanish (Mexico)</option><option value="su">Sundanese</option><option value="sw">Swahili</option><option value="ss">Swati</option><option value="tl">Tagalog</option><option value="ty">Tahitian</option><option value="tg">Tajik</option><option value="ta">Tamil</option><option value="tt">Tatar</option><option value="te">Telugu</option><option value="th">Thai</option><option value="bo">Tibetan</option><option value="ti">Tigrinya</option><option value="to">Tongan</option><option value="ts">Tsonga</option><option value="tn">Tswana</option><option value="tk">Turkmen</option><option value="tw">Twi</option><option value="ur">Urdu</option><option value="ug">Uyghur</option><option value="uz">Uzbek</option><option value="ve">Venda</option><option value="vi">Vietnamese</option><option value="vo">Volapük</option><option value="wa">Walloon</option><option value="cy">Welsh</option><option value="fy">Western Frisian</option><option value="wo">Wolof</option><option value="xh">Xhosa</option><option value="yi">Yiddish</option><option value="yo">Yoruba</option><option value="za">Zhuang</option><option value="zu">Zulu</option></select>
+    <select id="aiPurpose" aria-label="What it is for"><option value="">Type: auto (decided from your description)</option><option value="sales">Type: for selling products or services</option><option value="info">Type: informative, explains something</option><option value="3d">Type: 3D experience</option><option value="booking">Type: get bookings</option><option value="portfolio">Type: portfolio or gallery</option><option value="leads">Type: collect enquiries</option><option value="event">Type: event or announcement</option></select><select id="aiFormat" hidden aria-label="Output format"><option value="">Format: website (auto-detect from description)</option><option value="website">Website</option><option value="presentation">Presentation (fullscreen slides)</option><option value="brochure">Interactive brochure or catalog</option><option value="showcase">Brand and product showcase</option><option value="menu">Digital menu with QR codes for tables</option><option value="card">Digital business card (vCard)</option><option value="estimator">Price estimator with sliders</option><option value="qr">QR code (free, designed here)</option></select><select id="aiScene" hidden aria-label="3D scene"><option value="">3D scene: auto (chosen from your description)</option><option value="luxury-villa">Luxury villa tour</option><option value="product-pedestal">Product on a pedestal</option><option value="monolith-gallery">Monolith gallery</option><option value="spatial-particles">Floating particles</option><option value="city-skyline">City skyline at night</option><option value="alpine-peaks">Mountains and lake</option></select><select id="aiLang" onchange="this.dataset.chosen='1'" aria-label="Language for AI generated site"><option value="auto" selected>Auto-detect language</option><option value="en">English</option><option value="bg">Bulgarian</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="tr">Turkish</option><option value="ro">Romanian</option><option value="el">Greek</option><option value="ar">Arabic</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="hi">Hindi</option><option value="uk">Ukrainian</option><option value="pl">Polish</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="sq">Albanian</option><option value="ab">Abkhazian</option><option value="aa">Afar</option><option value="af">Afrikaans</option><option value="ak">Akan</option><option value="am">Amharic</option><option value="an">Aragonese</option><option value="hy">Armenian</option><option value="as">Assamese</option><option value="av">Avaric</option><option value="ae">Avestan</option><option value="ay">Aymara</option><option value="az">Azerbaijani</option><option value="bm">Bambara</option><option value="bn">Bangla</option><option value="ba">Bashkir</option><option value="eu">Basque</option><option value="be">Belarusian</option><option value="bi">Bislama</option><option value="bs">Bosnian</option><option value="br">Breton</option><option value="my">Burmese</option><option value="ca">Catalan</option><option value="ch">Chamorro</option><option value="ce">Chechen</option><option value="zh-Hans">Chinese (Simplified)</option><option value="zh-Hant">Chinese (Traditional)</option><option value="cu">Church Slavic</option><option value="cv">Chuvash</option><option value="kw">Cornish</option><option value="co">Corsican</option><option value="cr">Cree</option><option value="hr">Croatian</option><option value="cs">Czech</option><option value="da">Danish</option><option value="dv">Divehi</option><option value="dz">Dzongkha</option><option value="en-GB">English (United Kingdom)</option><option value="en-US">English (United States)</option><option value="eo">Esperanto</option><option value="et">Estonian</option><option value="ee">Ewe</option><option value="fo">Faroese</option><option value="fj">Fijian</option><option value="fi">Finnish</option><option value="fr-CA">French (Canada)</option><option value="ff">Fula</option><option value="gl">Galician</option><option value="lg">Ganda</option><option value="ka">Georgian</option><option value="gn">Guarani</option><option value="gu">Gujarati</option><option value="ht">Haitian Creole</option><option value="ha">Hausa</option><option value="he">Hebrew</option><option value="hz">Herero</option><option value="ho">Hiri Motu</option><option value="hu">Hungarian</option><option value="is">Icelandic</option><option value="io">Ido</option><option value="ig">Igbo</option><option value="id">Indonesian</option><option value="ia">Interlingua</option><option value="ie">Interlingue</option><option value="iu">Inuktitut</option><option value="ik">Inupiaq</option><option value="ga">Irish</option><option value="jv">Javanese</option><option value="kl">Kalaallisut</option><option value="kn">Kannada</option><option value="kr">Kanuri</option><option value="ks">Kashmiri</option><option value="kk">Kazakh</option><option value="km">Khmer</option><option value="ki">Kikuyu</option><option value="rw">Kinyarwanda</option><option value="kv">Komi</option><option value="kg">Kongo</option><option value="kj">Kuanyama</option><option value="ku">Kurdish</option><option value="ky">Kyrgyz</option><option value="lo">Lao</option><option value="la">Latin</option><option value="lv">Latvian</option><option value="li">Limburgish</option><option value="ln">Lingala</option><option value="lt">Lithuanian</option><option value="lu">Luba-Katanga</option><option value="lb">Luxembourgish</option><option value="mk">Macedonian</option><option value="mg">Malagasy</option><option value="ms">Malay</option><option value="ml">Malayalam</option><option value="mt">Maltese</option><option value="gv">Manx</option><option value="mr">Marathi</option><option value="mh">Marshallese</option><option value="mn">Mongolian</option><option value="mi">Māori</option><option value="na">Nauru</option><option value="nv">Navajo</option><option value="ng">Ndonga</option><option value="ne">Nepali</option><option value="nd">North Ndebele</option><option value="se">Northern Sami</option><option value="no">Norwegian</option><option value="nb">Norwegian Bokmål</option><option value="nn">Norwegian Nynorsk</option><option value="ny">Nyanja</option><option value="oc">Occitan</option><option value="or">Odia</option><option value="oj">Ojibwa</option><option value="om">Oromo</option><option value="os">Ossetic</option><option value="pi">Pali</option><option value="ps">Pashto</option><option value="fa">Persian</option><option value="pt-BR">Portuguese (Brazil)</option><option value="pt-PT">Portuguese (Portugal)</option><option value="pa">Punjabi</option><option value="qu">Quechua</option><option value="rm">Romansh</option><option value="rn">Rundi</option><option value="sm">Samoan</option><option value="sg">Sango</option><option value="sa">Sanskrit</option><option value="sc">Sardinian</option><option value="gd">Scottish Gaelic</option><option value="sr">Serbian</option><option value="sr-Latn">Serbian (Latin)</option><option value="sh">Serbo-Croatian</option><option value="sn">Shona</option><option value="ii">Sichuan Yi</option><option value="sd">Sindhi</option><option value="si">Sinhala</option><option value="sk">Slovak</option><option value="sl">Slovenian</option><option value="so">Somali</option><option value="nr">South Ndebele</option><option value="st">Southern Sotho</option><option value="es-MX">Spanish (Mexico)</option><option value="su">Sundanese</option><option value="sw">Swahili</option><option value="ss">Swati</option><option value="tl">Tagalog</option><option value="ty">Tahitian</option><option value="tg">Tajik</option><option value="ta">Tamil</option><option value="tt">Tatar</option><option value="te">Telugu</option><option value="th">Thai</option><option value="bo">Tibetan</option><option value="ti">Tigrinya</option><option value="to">Tongan</option><option value="ts">Tsonga</option><option value="tn">Tswana</option><option value="tk">Turkmen</option><option value="tw">Twi</option><option value="ur">Urdu</option><option value="ug">Uyghur</option><option value="uz">Uzbek</option><option value="ve">Venda</option><option value="vi">Vietnamese</option><option value="vo">Volapük</option><option value="wa">Walloon</option><option value="cy">Welsh</option><option value="fy">Western Frisian</option><option value="wo">Wolof</option><option value="xh">Xhosa</option><option value="yi">Yiddish</option><option value="yo">Yoruba</option><option value="za">Zhuang</option><option value="zu">Zulu</option></select>
 
 <details class="go-optional-settings"><summary>Advanced options · photos, AI image reading and media</summary>
 <div class="go-ai-intake" id="goBusinessIntake">
@@ -4702,7 +4702,7 @@ async function generateSite() {
     const media = await goAiUploadSelectedMedia();
     goSetGenerationProgress(1,'working','AI is generating your website','The AI request is running. This step has no reliable percentage until the response arrives.');
     $('aiMsg').textContent = 'Designing a unique layout and finding relevant photos…';
-    const d = await api('/api/ai/site-generate', { method: 'POST', body: JSON.stringify({ name, description: desc, lang: $('aiLang').value, format: ($('aiFormat')||{}).value || undefined, purpose: ($('aiPurpose')||{}).value || undefined, scene3d: (($('aiScene')||{}).value ? { scenePreset: $('aiScene').value } : undefined), output: selectedMode, codeLanguage: selectedFormat, media }) });
+    const d = await api('/api/ai/site-generate', { method: 'POST', body: JSON.stringify({ name, description: desc, lang: $('aiLang').value, format: ($('aiFormat')||{}).value || undefined, purpose: ($('aiPurpose')||{}).value || undefined, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined), scene3d: (($('aiScene')||{}).value ? { scenePreset: $('aiScene').value } : undefined), output: selectedMode, codeLanguage: selectedFormat, media }) });
     goSetGenerationProgress(2,'working','Finalizing your result','The server has responded; preparing the saved website or download.');
     if (d.output === 'code' && d.files) {
       const zb = goZipBlob(d.files), zu = URL.createObjectURL(zb), za = document.createElement('a');
@@ -8827,6 +8827,64 @@ html body#top#top#top [id^="v-cmp-"] .vs-t td::before{content:attr(data-l);displ
 html body#top#top#top [id^="v-cmp-"] .vs-t td.us{border:0!important;border-top:1px solid rgba(233,196,106,.3)!important}
 html body#top#top#top .view{padding-bottom:84px}
 }
+/* v16: per-format questions + QR studio. Scoped to the AI builder. */
+html body#top#top#top #v-aisites .fo{margin:2px 0 18px;padding:18px 18px 8px;border:1px solid rgba(255,255,255,.14)!important;border-radius:18px;background:rgba(255,255,255,.025)!important}
+html body#top#top#top #v-aisites .fo[hidden]{display:none!important}
+html body#top#top#top #v-aisites .fo-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:12px}
+html body#top#top#top #v-aisites .fo-head b{font:600 15px/1.3 Inter,sans-serif;color:#F4F2EC!important;-webkit-text-fill-color:#F4F2EC!important}
+html body#top#top#top #v-aisites .fo-head span{font:400 13px/1.3 Inter,sans-serif;color:rgba(244,242,236,.62)!important;-webkit-text-fill-color:rgba(244,242,236,.62)!important}
+html body#top#top#top #v-aisites .fo-row{margin:0 0 16px}
+html body#top#top#top #v-aisites .fo-row>label{display:block;margin:0 0 8px;font:500 13px/1.3 Inter,sans-serif;color:rgba(244,242,236,.82)!important;-webkit-text-fill-color:rgba(244,242,236,.82)!important}
+html body#top#top#top #v-aisites .fo-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body#top#top#top #v-aisites .fo-c{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-radius:999px;padding:8px 14px;font:500 13px/1 Inter,sans-serif;cursor:pointer;transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease}
+html body#top#top#top #v-aisites .fo-c:hover{border-color:#fff!important;box-shadow:0 0 26px rgba(255,255,255,.14)}
+html body#top#top#top #v-aisites .fo-c.on{background:#fff!important;color:#0A0A0C!important;-webkit-text-fill-color:#0A0A0C!important;border-color:#fff!important}
+html body#top#top#top #v-aisites .fo-c:focus-visible,html body#top#top#top #v-aisites .fo-in:focus-visible,html body#top#top#top #v-aisites .fo-n:focus-visible{outline:2px solid #E9C46A;outline-offset:2px}
+html body#top#top#top #v-aisites .fo-in,html body#top#top#top #v-aisites .fo-n{width:100%;background:#121216!important;border:1px solid #2c2c35!important;color:#F4F2EC!important;-webkit-text-fill-color:#F4F2EC!important;border-radius:12px;padding:11px 13px;font:400 14px/1.4 Inter,sans-serif;transition:border-color .25s ease}
+html body#top#top#top #v-aisites .fo-in:focus,html body#top#top#top #v-aisites .fo-n:focus{border-color:#E9C46A!important}
+html body#top#top#top #v-aisites .fo-in::placeholder,html body#top#top#top #v-aisites .fo-n::placeholder{color:rgba(244,242,236,.42)!important;-webkit-text-fill-color:rgba(244,242,236,.42)!important}
+html body#top#top#top #v-aisites .fo-n{width:92px;padding:8px 12px;border-radius:999px;text-align:center}
+html body#top#top#top #v-aisites textarea.fo-in{resize:vertical;min-height:84px}
+html body#top#top#top #v-aisites .fo-sw{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.35)!important;cursor:pointer;padding:0;transition:box-shadow .25s ease,transform .25s ease}
+html body#top#top#top #v-aisites .fo-sw:hover{transform:scale(1.08)}
+html body#top#top#top #v-aisites .fo-sw.on{box-shadow:0 0 0 2px #0c0c10,0 0 0 4px #E9C46A}
+html body#top#top#top #v-aisites .fo-color{width:38px;height:30px;padding:0;border:1px solid rgba(255,255,255,.35)!important;border-radius:8px;background:transparent!important;cursor:pointer}
+html body#top#top#top #v-aisites .fo-file{display:inline-block;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:8px 14px;font:500 13px/1 Inter,sans-serif;color:#fff!important;-webkit-text-fill-color:#fff!important;cursor:pointer;transition:border-color .28s ease,box-shadow .28s ease;margin:0}
+html body#top#top#top #v-aisites .fo-file:hover{border-color:#fff;box-shadow:0 0 26px rgba(255,255,255,.14)}
+html body#top#top#top #v-aisites .fo-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+/* QR preview on the right */
+html body#top#top#top #v-aisites #goQrPrev[hidden]{display:none!important}
+html body#top#top#top #v-aisites #goQrPrev{padding:6px 4px 4px}
+html body#top#top#top #v-aisites .fo-qh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 14px;gap:10px}
+html body#top#top#top #v-aisites .fo-qh b{font:600 15px/1.3 Inter,sans-serif;color:#F4F2EC!important;-webkit-text-fill-color:#F4F2EC!important}
+html body#top#top#top #v-aisites .fo-qh span{font:400 12px/1.3 Inter,sans-serif;color:rgba(244,242,236,.55)!important;-webkit-text-fill-color:rgba(244,242,236,.55)!important}
+html body#top#top#top #v-aisites .fo-qbox{display:flex;align-items:center;justify-content:center;min-height:300px;border-radius:18px;background:#fff;padding:10px;color:#222;font:400 13px/1.4 Inter,sans-serif;text-align:center}
+html body#top#top#top #v-aisites .fo-qbox.chk{background:#e9e9ee repeating-conic-gradient(#d4d4da 0 25%,#e9e9ee 0 50%) 50%/18px 18px}
+html body#top#top#top #v-aisites .fo-qbox canvas{max-width:100%;height:auto!important;display:block}
+html body#top#top#top #v-aisites .fo-warn{margin:12px 4px 0;font:400 13px/1.45 Inter,sans-serif;color:#E9C46A!important;-webkit-text-fill-color:#E9C46A!important}
+html body#top#top#top #v-aisites .fo-warn[hidden]{display:none!important}
+html body#top#top#top #v-aisites .fo-qa{display:flex;flex-wrap:wrap;gap:10px;margin:16px 4px 0}
+html body#top#top#top #v-aisites .fo-dl{flex:1 1 140px;background:transparent!important;border:1px solid #E9C46A!important;color:#E9C46A!important;-webkit-text-fill-color:#E9C46A!important;border-radius:999px;padding:12px 18px;font:600 14px/1 Inter,sans-serif;cursor:pointer;transition:background-color .28s ease,color .28s ease,box-shadow .28s ease}
+html body#top#top#top #v-aisites .fo-dl:hover:not(:disabled){background:#E9C46A!important;color:#0A0A0C!important;-webkit-text-fill-color:#0A0A0C!important;box-shadow:0 0 30px rgba(233,196,106,.25)}
+html body#top#top#top #v-aisites .fo-dl:disabled{opacity:.4;cursor:not-allowed}
+html body#top#top#top #v-aisites .fo-note{margin:14px 4px 0;font:400 12.5px/1.5 Inter,sans-serif;color:rgba(244,242,236,.55)!important;-webkit-text-fill-color:rgba(244,242,236,.55)!important}
+/* QR mode: hide the AI form and the website preview */
+html body#top#top#top #v-aisites .aib.go-qr-on .ai-form{display:none!important}
+html body#top#top#top #v-aisites .aib.go-qr-on .aib-right>*:not(#goQrPrev){display:none!important}
+@media(max-width:820px){
+  html body#top#top#top #v-aisites .fo{padding:14px 14px 4px}
+  html body#top#top#top #v-aisites .fo-qbox{min-height:260px}
+}
+@media(prefers-reduced-motion:reduce){html body#top#top#top #v-aisites .fo-c,html body#top#top#top #v-aisites .fo-dl,html body#top#top#top #v-aisites .fo-sw{transition:none}}
+@media(max-width:1100px){
+  html body#top#top#top #v-aisites .aib.go-qr-on .aib-right{position:sticky!important;top:62px;z-index:6;order:-1;padding:8px 10px!important;background:#0c0c10!important;display:block}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-qh,html body#top#top#top #v-aisites .aib.go-qr-on .fo-note{display:none}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-qbox{min-height:0;padding:6px;width:max-content;margin:0 auto}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-qbox canvas{width:128px!important;height:128px!important}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-qa{margin:10px 0 0}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-dl{padding:10px 12px;font-size:13px}
+  html body#top#top#top #v-aisites .aib.go-qr-on .fo-warn{margin:8px 2px 0;font-size:12px}
+}
 
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
@@ -8992,9 +9050,9 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     panel.parentNode.insertBefore(wrap, panel); left.appendChild(panel); wrap.appendChild(left); wrap.appendChild(right);
     var h2 = panel.querySelector('h2'); if (h2) h2.textContent = 'Website builder with AI';
     // chat transcript + format chips
-    var chat = document.createElement('div'); chat.className = 'aib-chat'; chat.innerHTML = '<div class="b u" id="aibU" hidden></div><div class="b a" id="aibA">Tell me what to build. I can make a website, a presentation, a brochure, a 3D showcase, a digital menu, a business card or a price calculator.</div>';
+    var chat = document.createElement('div'); chat.className = 'aib-chat'; chat.innerHTML = '<div class="b u" id="aibU" hidden></div><div class="b a" id="aibA">Tell me what to build. I can make a website, a presentation, a brochure, a 3D showcase, a digital menu, a business card, a price calculator or a styled QR code.</div>';
     var chips = document.createElement('div'); chips.className = 'aib-chips';
-    var fm = [['', 'Website'], ['presentation', 'Presentation'], ['brochure', 'Brochure'], ['showcase', '3D showcase'], ['menu', 'Digital menu'], ['card', 'Business card'], ['estimator', 'Price estimator']];
+    var fm = [['', 'Website'], ['presentation', 'Presentation'], ['brochure', 'Brochure'], ['showcase', '3D showcase'], ['menu', 'Digital menu'], ['card', 'Business card'], ['estimator', 'Price estimator'], ['qr', 'QR code']];
     fm.forEach(function (f, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = f[1]; b.setAttribute('data-f', f[0]); if (i === 0) b.className = 'on'; chips.appendChild(b); });
     var sel = $('aiFormat');
     var pur = $('aiPurpose'), scn = $('aiScene');
@@ -10235,6 +10293,270 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var h = t.querySelectorAll('thead th'), a = h[1] ? h[1].textContent : '', b = h[2] ? h[2].textContent : '';
     Array.prototype.forEach.call(t.querySelectorAll('tbody tr'), function (tr) { var c = tr.querySelectorAll('td'); if (c[0]) c[0].setAttribute('data-l', a); if (c[1]) c[1].setAttribute('data-l', b); });
   });
+})();
+
+/* v16: questions for every format (slides, pages, currency ...) and a free QR code studio */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var sel = $('aiFormat'), panel = $('aiFormPanel');
+  if (!sel || !panel) return;
+  var chips = panel.querySelector('.aib-chips');
+  var aib = panel.closest ? panel.closest('.aib') : null;
+  var right = aib ? aib.querySelector('.aib-right') : null;
+  if (!chips || !aib || !right) return;
+
+  var CUR = [['EUR', 'EUR'], ['USD', 'USD'], ['GBP', 'GBP'], ['BGN', 'BGN'], ['CHF', 'CHF']];
+  var DEF = {
+    presentation: {
+      title: 'Presentation', rows: [
+        { k: 'slides', t: 'num', label: 'How many slides?', min: 3, max: 16, presets: [5, 8, 12, 16], def: 8 },
+        { k: 'audience', t: 'one', label: 'Who is it for?', opts: [['investors', 'Investors'], ['customers', 'Customers'], ['team', 'My team'], ['students', 'Students'], ['general', 'Anyone']] },
+        { k: 'tone', t: 'one', label: 'Tone', opts: [['professional', 'Professional'], ['friendly', 'Friendly'], ['bold', 'Bold'], ['minimal', 'Minimal']] },
+        { k: 'images', t: 'bool', label: 'Use photos', def: true },
+        { k: 'cta', t: 'bool', label: 'End with a call to action', def: true }]
+    },
+    brochure: {
+      title: 'Brochure', rows: [
+        { k: 'pages', t: 'num', label: 'How many pages?', min: 2, max: 12, presets: [4, 6, 8, 12], def: 6 },
+        { k: 'type', t: 'one', label: 'What kind of brochure?', opts: [['catalog', 'Product catalog'], ['profile', 'Company profile'], ['event', 'Event programme'], ['pricelist', 'Price list']] },
+        { k: 'contactPage', t: 'bool', label: 'Contact details on the back cover', def: true }]
+    },
+    showcase: {
+      title: '3D showcase', rows: [
+        { k: 'sections', t: 'num', label: 'How many sections?', min: 4, max: 7, presets: [4, 5, 6, 7], def: 5 }]
+    },
+    menu: {
+      title: 'Digital menu', rows: [
+        { k: 'sections', t: 'text', label: 'Menu sections (separate with commas)', ph: 'Starters, Mains, Desserts, Drinks', max: 160 },
+        { k: 'currency', t: 'one', label: 'Currency', opts: CUR, def: 'EUR' },
+        { k: 'allergens', t: 'bool', label: 'Show allergens on each dish', def: true }]
+    },
+    card: {
+      title: 'Business card', rows: [
+        { k: 'fields', t: 'many', label: 'What should the card show?', opts: [['phone', 'Phone'], ['email', 'Email'], ['website', 'Website'], ['address', 'Address'], ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['linkedin', 'LinkedIn'], ['hours', 'Opening hours']], def: ['phone', 'email', 'website'] }]
+    },
+    estimator: {
+      title: 'Price estimator', rows: [
+        { k: 'services', t: 'area', label: 'Your services and prices (one per line)', ph: 'Logo design - 150\nWebsite - 600\nExpress delivery - 80', max: 600 },
+        { k: 'currency', t: 'one', label: 'Currency', opts: CUR, def: 'EUR' },
+        { k: 'unit', t: 'one', label: 'Prices are', opts: [['one-time', 'One-time'], ['per month', 'Per month'], ['per hour', 'Per hour'], ['per day', 'Per day']], def: 'one-time' },
+        { k: 'contact', t: 'bool', label: 'Tell visitors how to book', def: true }]
+    },
+    website: {
+      title: 'Website', rows: [
+        { k: 'pages', t: 'num', label: 'How many pages?', min: 1, max: 6, presets: [1, 3, 5, 6] },
+        { k: 'style', t: 'one', label: 'Look', opts: [['minimal', 'Minimal'], ['elegant', 'Elegant'], ['bold', 'Bold'], ['dark', 'Dark'], ['light', 'Light']] },
+        { k: 'include', t: 'many', label: 'Include', opts: [['booking', 'Booking'], ['shop', 'Products'], ['gallery', 'Photo gallery'], ['contact', 'Contact form'], ['faq', 'FAQ'], ['map', 'Location and hours']] }]
+    }
+  };
+
+  var st = {};
+  function stateFor(f) {
+    if (st[f]) return st[f];
+    var o = {}; (DEF[f] ? DEF[f].rows : []).forEach(function (r) { if (r.def !== undefined) o[r.k] = Array.isArray(r.def) ? r.def.slice() : r.def; });
+    return (st[f] = o);
+  }
+  function curFmt() { var v = sel.value || ''; return v === '' ? 'website' : v; }
+  window.goFmtOpts = function () {
+    var f = curFmt(); if (f === 'qr') return undefined;
+    var o = stateFor(f), out = {};
+    Object.keys(o).forEach(function (k) { var v = o[k]; if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; out[k] = v; });
+    return Object.keys(out).length ? out : undefined;
+  };
+
+  /* ---------- panel shell ---------- */
+  var box = document.createElement('div'); box.id = 'goFmtOpts'; box.className = 'fo'; box.hidden = true;
+  box.innerHTML = '<div class="fo-head"><b id="foTitle"></b><span id="foSub"></span></div><div id="foBody"></div>';
+  chips.parentNode.insertBefore(box, chips.nextSibling);
+  var body = $('foBody');
+
+  function chipBtn(k, v, label, on) { return '<button type="button" class="fo-c' + (on ? ' on' : '') + '" data-k="' + esc(k) + '" data-v="' + esc(v) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) + '</button>'; }
+  function renderRows(f) {
+    var d = DEF[f], o = stateFor(f), h = '';
+    d.rows.forEach(function (r) {
+      var v = o[r.k]; h += '<div class="fo-row"><label>' + esc(r.label) + '</label>';
+      if (r.t === 'num') {
+        h += '<div class="fo-chips">' + r.presets.map(function (n) { return chipBtn(r.k, n, String(n), Number(v) === n); }).join('') + '<input class="fo-n" type="number" inputmode="numeric" min="' + r.min + '" max="' + r.max + '" data-kn="' + r.k + '" value="' + (v === undefined ? '' : esc(v)) + '" placeholder="' + (r.def || 'auto') + '" aria-label="' + esc(r.label) + '"></div>';
+      } else if (r.t === 'one') {
+        h += '<div class="fo-chips">' + r.opts.map(function (x) { return chipBtn(r.k, x[0], x[1], v === x[0]); }).join('') + '</div>';
+      } else if (r.t === 'many') {
+        h += '<div class="fo-chips">' + r.opts.map(function (x) { return chipBtn(r.k, x[0], x[1], (v || []).indexOf(x[0]) > -1); }).join('') + '</div>';
+      } else if (r.t === 'bool') {
+        h += '<div class="fo-chips">' + chipBtn(r.k, 'yes', 'Yes', v === true) + chipBtn(r.k, 'no', 'No', v === false) + '</div>';
+      } else if (r.t === 'text') {
+        h += '<input class="fo-in" type="text" maxlength="' + r.max + '" data-kt="' + r.k + '" value="' + esc(v || '') + '" placeholder="' + esc(r.ph || '') + '">';
+      } else if (r.t === 'area') {
+        h += '<textarea class="fo-in" rows="4" maxlength="' + r.max + '" data-kt="' + r.k + '" placeholder="' + esc(r.ph || '') + '">' + esc(v || '') + '</textarea>';
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+  function rowDef(f, k) { var rs = DEF[f].rows; for (var i = 0; i < rs.length; i++) if (rs[i].k === k) return rs[i]; return null; }
+
+  body.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button.fo-c') : null; if (!b) return;
+    var f = curFmt(); if (f === 'qr') return qrClick(b);
+    var k = b.getAttribute('data-k'), v = b.getAttribute('data-v'), r = rowDef(f, k), o = stateFor(f); if (!r) return;
+    if (r.t === 'num') { var n = parseInt(v, 10); o[k] = (o[k] === n && r.def === undefined) ? undefined : n; }
+    else if (r.t === 'one') { o[k] = (o[k] === v && r.def === undefined) ? undefined : v; }
+    else if (r.t === 'many') { var a = o[k] || [], i = a.indexOf(v); if (i > -1) a.splice(i, 1); else a.push(v); o[k] = a; }
+    else if (r.t === 'bool') { o[k] = (v === 'yes'); }
+    body.innerHTML = renderRows(f);
+  });
+  body.addEventListener('input', function (e) {
+    var t = e.target, f = curFmt();
+    if (f === 'qr') return qrInput(t);
+    var o = stateFor(f), kt = t.getAttribute && t.getAttribute('data-kt'), kn = t.getAttribute && t.getAttribute('data-kn');
+    if (kt) o[kt] = t.value;
+    if (kn) { var r = rowDef(f, kn), n = parseInt(t.value, 10); o[kn] = isFinite(n) ? Math.min(r.max, Math.max(r.min, n)) : undefined; }
+  });
+  body.addEventListener('change', function (e) {
+    var t = e.target, f = curFmt();
+    if (f === 'qr') return qrChange(t);
+    if (t.getAttribute && t.getAttribute('data-kn')) body.innerHTML = renderRows(f);
+  });
+
+  /* ---------- QR studio ---------- */
+  var qs = { type: 'link', url: '', text: '', ssid: '', pass: '', sec: 'WPA', hidden: false, fn: '', ln: '', phone: '', email: '', org: '', site: '', mail: '', subject: '', dots: 'rounded', corner: 'extra-rounded', cdot: 'dot', fg: '#0B0B0F', bg: '#FFFFFF', transp: false, image: '' };
+  var qrLib = null, qrObj = null, qrBox = null, prev = null;
+  var DOTS = [['square', 'Square'], ['dots', 'Dots'], ['rounded', 'Rounded'], ['extra-rounded', 'Extra rounded'], ['classy', 'Classy'], ['classy-rounded', 'Classy rounded']];
+  var CORNERS = [['square', 'Square'], ['extra-rounded', 'Rounded'], ['dot', 'Round']];
+  var CDOTS = [['square', 'Square'], ['dot', 'Round']];
+  var FG = ['#0B0B0F', '#1B2A49', '#6B1D2B', '#8A6A12', '#3B2A6B'];
+  var BG = ['#FFFFFF', '#F6F1E4', '#ECECEC', '#E8EEF9'];
+  var TYPES = [['link', 'Link'], ['text', 'Text'], ['wifi', 'Wi-Fi'], ['contact', 'Contact'], ['email', 'Email']];
+
+  function loadLib() {
+    if (qrLib) return qrLib;
+    qrLib = new Promise(function (res, rej) {
+      if (window.QRCodeStyling) return res(window.QRCodeStyling);
+      var s = document.createElement('script'); s.src = '/qr-code-styling.js?v=1'; s.async = true;
+      s.onload = function () { window.QRCodeStyling ? res(window.QRCodeStyling) : rej(new Error('missing')); };
+      s.onerror = function () { qrLib = null; rej(new Error('load')); };
+      document.head.appendChild(s);
+    });
+    return qrLib;
+  }
+  function payload() {
+    var t = qs.type, a = function (x) { return String(x || '').trim(); };
+    if (t === 'link') { var u = a(qs.url); if (!u) return ''; if (!/^[a-z][a-z0-9+.\-]*:/i.test(u)) u = 'https://' + u; return u; }
+    if (t === 'text') return a(qs.text);
+    if (t === 'wifi') {
+      if (!a(qs.ssid)) return ''; var e = function (x) { return String(x).replace(/([\\;,:"])/g, '\\$1'); };
+      return 'WIFI:T:' + (qs.sec === 'nopass' ? 'nopass' : qs.sec) + ';S:' + e(a(qs.ssid)) + ';' + (qs.sec === 'nopass' ? '' : 'P:' + e(qs.pass || '') + ';') + (qs.hidden ? 'H:true;' : '') + ';';
+    }
+    if (t === 'contact') {
+      if (!a(qs.fn) && !a(qs.ln)) return ''; var c = function (x) { return a(x).replace(/[\r\n]+/g, ' ').replace(/([,;\\])/g, '\\$1'); };
+      return 'BEGIN:VCARD\nVERSION:3.0\nN:' + c(qs.ln) + ';' + c(qs.fn) + ';;;\nFN:' + (c(qs.fn) + ' ' + c(qs.ln)).trim() + (a(qs.org) ? '\nORG:' + c(qs.org) : '') + (a(qs.phone) ? '\nTEL:' + c(qs.phone) : '') + (a(qs.email) ? '\nEMAIL:' + c(qs.email) : '') + (a(qs.site) ? '\nURL:' + a(qs.site) : '') + '\nEND:VCARD';
+    }
+    if (t === 'email') { if (!a(qs.mail)) return ''; return 'mailto:' + a(qs.mail) + (a(qs.subject) ? '?subject=' + encodeURIComponent(a(qs.subject)) : ''); }
+    return '';
+  }
+  function lum(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; var n = parseInt(m[1], 16), f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); }
+  function opts(size) {
+    return {
+      width: size, height: size, type: 'canvas', data: payload() || 'https://goldoffer.net', margin: 10, image: qs.image || undefined,
+      qrOptions: { errorCorrectionLevel: qs.image ? 'H' : 'Q' },
+      dotsOptions: { color: qs.fg, type: qs.dots },
+      backgroundOptions: { color: qs.transp ? 'rgba(255,255,255,0)' : qs.bg },
+      cornersSquareOptions: { color: qs.fg, type: qs.corner },
+      cornersDotOptions: { color: qs.fg, type: qs.cdot },
+      imageOptions: { crossOrigin: 'anonymous', margin: 6, imageSize: 0.26, hideBackgroundDots: true }
+    };
+  }
+  function ensurePrev() {
+    if (prev) return prev;
+    prev = document.createElement('div'); prev.id = 'goQrPrev'; prev.hidden = true;
+    prev.innerHTML = '<div class="fo-qh"><b>Your QR code</b><span>Updates as you type</span></div><div class="fo-qbox" id="foQrBox"></div><p class="fo-warn" id="foQrWarn" hidden></p><div class="fo-qa"><button type="button" class="fo-dl" data-dl="png">Download PNG</button><button type="button" class="fo-dl" data-dl="svg">Download SVG</button></div><p class="fo-note">Free. Uses no AI points. Test it with your phone camera before you print it.</p>';
+    right.appendChild(prev); qrBox = $('foQrBox');
+    prev.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-dl]') : null; if (!b || b.disabled) return;
+      var ext = b.getAttribute('data-dl');
+      loadLib().then(function (Q) { var o = opts(1024); o.type = ext === 'svg' ? 'svg' : 'canvas'; new Q(o).download({ name: 'goldoffer-qr', extension: ext }); }).catch(function () { });
+    });
+    return prev;
+  }
+  function qrUpdate() {
+    ensurePrev();
+    var p = payload(), dl = prev.querySelectorAll('.fo-dl');
+    Array.prototype.forEach.call(dl, function (b) { b.disabled = !p; });
+    qrBox.classList.toggle('chk', !!qs.transp);
+    var w = $('foQrWarn'), bgL = lum(qs.transp ? '#FFFFFF' : qs.bg), fgL = lum(qs.fg), hi = Math.max(bgL, fgL), lo = Math.min(bgL, fgL), ratio = (hi + 0.05) / (lo + 0.05), msg = '';
+    if (fgL > bgL) msg = 'The code is lighter than its background. Some scanners cannot read inverted codes.';
+    else if (ratio < 4) msg = 'Low contrast. Many phones will not scan this. Use a darker code or a lighter background.';
+    if (!p) msg = 'Fill in the details to make your own code. This is only a sample.';
+    w.hidden = !msg; w.textContent = msg;
+    loadLib().then(function (Q) {
+      if (!qrObj) { qrObj = new Q(opts(280)); qrBox.textContent = ''; qrObj.append(qrBox); }
+      else qrObj.update(opts(280));
+    }).catch(function () { qrBox.textContent = 'The QR engine could not load. Check your connection and reload the page.'; });
+  }
+  function fld(k, label, ph, type, auto) { return '<div class="fo-row"><label>' + esc(label) + '</label><input class="fo-in" type="' + (type || 'text') + '" data-q="' + k + '" value="' + esc(qs[k]) + '" placeholder="' + esc(ph || '') + '"' + (auto ? ' autocomplete="' + auto + '"' : ' autocomplete="off"') + ' maxlength="400"></div>'; }
+  function swatches(k, list) { return list.map(function (c) { return '<button type="button" class="fo-sw' + (qs[k].toLowerCase() === c.toLowerCase() ? ' on' : '') + '" data-qs="' + k + '" data-v="' + c + '" style="background:' + c + '" aria-label="Color ' + c + '"></button>'; }).join(''); }
+  function renderQr() {
+    var h = '<div class="fo-row"><label>What should the code open?</label><div class="fo-chips">' + TYPES.map(function (x) { return chipBtn('qtype', x[0], x[1], qs.type === x[0]); }).join('') + '</div></div>';
+    if (qs.type === 'link') h += fld('url', 'Website address', 'goldoffer.net', 'text', 'off');
+    if (qs.type === 'text') h += '<div class="fo-row"><label>Text</label><textarea class="fo-in" rows="3" maxlength="600" data-q="text" placeholder="Any message">' + esc(qs.text) + '</textarea></div>';
+    if (qs.type === 'wifi') {
+      h += fld('ssid', 'Network name', 'My Wi-Fi') + '<div class="fo-row"><label>Security</label><div class="fo-chips">' + [['WPA', 'WPA or WPA2'], ['WEP', 'WEP'], ['nopass', 'No password']].map(function (x) { return chipBtn('qsec', x[0], x[1], qs.sec === x[0]); }).join('') + '</div></div>';
+      if (qs.sec !== 'nopass') h += fld('pass', 'Password', 'Wi-Fi password');
+      h += '<div class="fo-row"><label>Hidden network</label><div class="fo-chips">' + chipBtn('qhid', 'yes', 'Yes', qs.hidden) + chipBtn('qhid', 'no', 'No', !qs.hidden) + '</div></div>';
+    }
+    if (qs.type === 'contact') h += fld('fn', 'First name', '', 'text', 'off') + fld('ln', 'Last name', '', 'text', 'off') + fld('org', 'Company', '') + fld('phone', 'Phone', '+359...', 'tel') + fld('email', 'Email', 'name@example.com', 'email') + fld('site', 'Website', 'https://');
+    if (qs.type === 'email') h += fld('mail', 'Email address', 'name@example.com', 'email') + fld('subject', 'Subject (optional)', '');
+    h += '<div class="fo-row"><label>Dot shape</label><div class="fo-chips">' + DOTS.map(function (x) { return chipBtn('qdots', x[0], x[1], qs.dots === x[0]); }).join('') + '</div></div>';
+    h += '<div class="fo-row"><label>Corner frame</label><div class="fo-chips">' + CORNERS.map(function (x) { return chipBtn('qcorner', x[0], x[1], qs.corner === x[0]); }).join('') + '</div></div>';
+    h += '<div class="fo-row"><label>Corner dot</label><div class="fo-chips">' + CDOTS.map(function (x) { return chipBtn('qcdot', x[0], x[1], qs.cdot === x[0]); }).join('') + '</div></div>';
+    h += '<div class="fo-row"><label>Code color</label><div class="fo-chips">' + swatches('fg', FG) + '<input class="fo-color" type="color" data-qc="fg" value="' + qs.fg + '" aria-label="Pick a code color"></div></div>';
+    h += '<div class="fo-row"><label>Background</label><div class="fo-chips">' + swatches('bg', BG) + '<input class="fo-color" type="color" data-qc="bg" value="' + qs.bg + '" aria-label="Pick a background color">' + chipBtn('qtr', 'yes', 'Transparent', qs.transp) + '</div></div>';
+    h += '<div class="fo-row"><label>Logo in the middle (optional)</label><div class="fo-chips"><label class="fo-file">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-qf="1"></label>' + (qs.image ? chipBtn('qlogo', 'x', 'Remove logo', false) : '') + '</div></div>';
+    return h;
+  }
+  function qrRender() { body.innerHTML = renderQr(); }
+  function qrClick(b) {
+    var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
+    if (k === 'qtype') qs.type = v; else if (k === 'qsec') qs.sec = v; else if (k === 'qhid') qs.hidden = (v === 'yes');
+    else if (k === 'qdots') qs.dots = v; else if (k === 'qcorner') qs.corner = v; else if (k === 'qcdot') qs.cdot = v;
+    else if (k === 'qtr') qs.transp = !qs.transp; else if (k === 'qlogo') qs.image = '';
+    qrRender(); qrUpdate();
+  }
+  body.addEventListener('click', function (e) {
+    var s = e.target.closest ? e.target.closest('button.fo-sw') : null; if (!s) return;
+    var kk = s.getAttribute('data-qs'); qs[kk] = s.getAttribute('data-v'); if (kk === 'bg') qs.transp = false; qrRender(); qrUpdate();
+  });
+  function qrInput(t) {
+    var k = t.getAttribute && t.getAttribute('data-q'), c = t.getAttribute && t.getAttribute('data-qc');
+    if (k) { qs[k] = t.value; qrUpdate(); }
+    if (c) { qs[c] = t.value; if (c === 'bg') qs.transp = false; qrUpdate(); }
+  }
+  function qrChange(t) {
+    if (t.getAttribute && t.getAttribute('data-qc')) { qrRender(); return; }
+    if (t.getAttribute && t.getAttribute('data-qf') && t.files && t.files[0]) {
+      var f = t.files[0]; if (f.size > 2 * 1024 * 1024) { alert('Please choose a logo under 2 MB.'); t.value = ''; return; }
+      var r = new FileReader(); r.onload = function () { qs.image = String(r.result); qrRender(); qrUpdate(); }; r.readAsDataURL(f);
+    }
+  }
+
+  /* ---------- switching between formats ---------- */
+  var aibA = $('aibA'), aibText = aibA ? aibA.textContent : '', last = null;
+  function show() {
+    var raw = sel.value || '', f = raw === '' ? 'website' : raw;
+    if (f === last) return; last = f;
+    var isQr = f === 'qr';
+    aib.classList.toggle('go-qr-on', isQr);
+    if (prev) prev.hidden = !isQr;
+    if (aibA) aibA.textContent = isQr ? 'Design a QR code. Choose what it opens, then pick the shape and colors. It is free and ready in a second.' : aibText;
+    if (isQr) { $('foTitle').textContent = 'QR code'; $('foSub').textContent = 'Free and instant'; ensurePrev(); prev.hidden = false; qrRender(); qrUpdate(); box.hidden = false; return; }
+    if (!DEF[f]) { box.hidden = true; return; }
+    $('foTitle').textContent = DEF[f].title + ' options'; $('foSub').textContent = 'Optional. Leave anything you do not care about.';
+    body.innerHTML = renderRows(f); box.hidden = false;
+  }
+  sel.addEventListener('change', show);
+  chips.addEventListener('click', function () { setTimeout(show, 0); });
+  setInterval(show, 400); show();
 })();
 
 </script>
