@@ -20,6 +20,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Caveat:wght@600&amp;family=Comfortaa:wght@600;700&amp;family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;family=Montserrat:wght@400;600;800&amp;family=Oswald:wght@500;700&amp;family=Playfair+Display:wght@600;800&amp;display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js">
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <style>
@@ -9557,18 +9560,68 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
     /* ------------------------------------------------------------ cinematic opening: fragments assemble into the gold crown */
     function buildCrown() {
-      var g = new THREE.Group(), gold = M(GOLD, 1, 0.22), chrome = M(0xdfe3ea, 1, 0.12), dark = M(0x16171d, 0.8, 0.3), parts = [];
-      function add(o) { g.add(o); parts.push(o); return o; }
-      var band = add(mesh(new THREE.CylinderGeometry(0.88, 0.72, 0.46, 56, 1, true), gold, 0, -0.38, 0)); band.material = gold.clone(); band.material.side = THREE.DoubleSide;
-      add(mesh(new THREE.TorusGeometry(0.8, 0.055, 14, 70), chrome, 0, -0.62, 0)).rotation.x = Math.PI / 2;
-      add(mesh(new THREE.TorusGeometry(0.88, 0.05, 14, 70), gold, 0, -0.15, 0)).rotation.x = Math.PI / 2;
-      add(mesh(new THREE.TorusGeometry(0.62, 0.04, 12, 60), dark, 0, -0.38, 0)).rotation.x = Math.PI / 2;
-      var gem = [0xff6a3d, 0x7fb2ff, 0xffffff, 0x7fb2ff, 0xff6a3d];
-      for (var i = 0; i < 5; i++) {
-        var a = i / 5 * Math.PI * 2 + Math.PI / 2, h = i === 0 ? 1.0 : 0.78, x = Math.cos(a) * 0.82, z = Math.sin(a) * 0.82;
-        var sp = add(mesh(new THREE.ConeGeometry(0.2, h, 4), gold, x, -0.15 + h / 2, z)); sp.rotation.y = a;
-        add(mesh(new THREE.SphereGeometry(0.1, 20, 16), M(gem[i], 0.3, 0.1, { emissive: gem[i], emissiveIntensity: 0.35 }), x, -0.15 + h + 0.06, z));
+      var g = new THREE.Group(), body = new THREE.Group(), parts = [];
+      body.position.y = -0.4; body.scale.setScalar(0.78); g.add(body);
+      function PM(o) { return new THREE.MeshPhysicalMaterial(o); }
+      var gold = PM({ color: 0xFFD257, metalness: 0.78, roughness: 0.24, envMapIntensity: 3.4, clearcoat: 0.5, clearcoatRoughness: 0.22 });
+      var goldDeep = PM({ color: 0xF0BC45, metalness: 0.8, roughness: 0.28, envMapIntensity: 3 });
+      var velvet = PM({ color: 0x7A0F1E, metalness: 0, roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color(0xb23a4f), sheenRoughness: 0.5, side: THREE.DoubleSide });
+      var fur = PM({ color: 0xF4EEE2, metalness: 0, roughness: 1, sheen: 1, sheenColor: new THREE.Color(0xffffff) });
+      var gemMat = function (c) { return PM({ color: c, metalness: 0.1, roughness: 0.04, clearcoat: 1, emissive: c, emissiveIntensity: 0.22 }); };
+      var pearl = PM({ color: 0xFBF8F2, metalness: 0.2, roughness: 0.18, clearcoat: 1 });
+      function part(o) { body.add(o); parts.push(o); return o; }
+      var R = 0.87, TOP = -0.15;
+      /* band: a real lathed ring with thickness and rounded edges */
+      var prof = [[0.79, -0.6], [0.86, -0.6], [0.9, -0.57], [0.9, -0.17], [0.87, -0.13], [0.8, -0.13], [0.77, -0.17], [0.77, -0.57], [0.79, -0.6]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+      var band = new THREE.Group(); band.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 120), gold));
+      [-0.145, -0.585].forEach(function (y) { var t = new THREE.Mesh(new THREE.TorusGeometry(0.895, 0.022, 14, 120), goldDeep); t.rotation.x = Math.PI / 2; t.position.y = y; band.add(t); });
+      for (var i = 0; i < 48; i++) { var ba = i / 48 * Math.PI * 2, bd = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), goldDeep); bd.position.set(Math.cos(ba) * 0.905, -0.3, Math.sin(ba) * 0.905); band.add(bd); bd.position.y = i % 2 ? -0.42 : -0.3; }
+      part(band);
+      /* jewels set into the band */
+      var jewels = new THREE.Group(), jc = [0xD7263D, 0x2F6BFF, 0xFFFFFF, 0x2F6BFF, 0xD7263D, 0x2F6BFF, 0xFFFFFF, 0x2F6BFF];
+      for (var j = 0; j < 8; j++) {
+        var ja = j / 8 * Math.PI * 2 + Math.PI / 8, jg = new THREE.Group();
+        var bez = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 12, 28), goldDeep); jg.add(bez);
+        var gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 1), gemMat(jc[j])); gm.scale.set(1, 1.25, 0.6); gm.position.z = 0.01; jg.add(gm);
+        jg.position.set(Math.cos(ja) * 0.905, -0.37, Math.sin(ja) * 0.905); jg.rotation.y = Math.PI / 2 - ja; jewels.add(jg);
       }
+      part(jewels);
+      /* ermine trim */
+      var trim = new THREE.Group(), tt = new THREE.Mesh(new THREE.TorusGeometry(0.835, 0.085, 18, 120), fur); tt.rotation.x = Math.PI / 2; tt.position.y = -0.6; trim.add(tt);
+      for (var f = 0; f < 44; f++) { var fa = f / 44 * Math.PI * 2, fb = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), fur); fb.position.set(Math.cos(fa) * 0.835, -0.6 + (f % 2 ? 0.05 : -0.05), Math.sin(fa) * 0.835); trim.add(fb); }
+      part(trim);
+      /* velvet cap */
+      var cp = []; for (var c = 0; c <= 24; c++) { var ph = c / 24 * Math.PI / 2; cp.push(new THREE.Vector2(Math.max(0.001, Math.cos(ph) * 0.8), -0.15 + Math.sin(ph) * 0.46)); }
+      var cap = new THREE.Mesh(new THREE.LatheGeometry(cp, 80), velvet); part(cap);
+      /* eight shaped points */
+      function toothGeo(h) {
+        var sh = new THREE.Shape(); sh.moveTo(-0.17, 0); sh.quadraticCurveTo(-0.15, h * 0.5, -0.045, h * 0.84); sh.quadraticCurveTo(-0.02, h * 0.96, 0, h);
+        sh.quadraticCurveTo(0.02, h * 0.96, 0.045, h * 0.84); sh.quadraticCurveTo(0.15, h * 0.5, 0.17, 0); sh.lineTo(-0.17, 0);
+        var ge = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 4, curveSegments: 18 }); ge.translate(0, 0, -0.0225); return ge;
+      }
+      var tall = toothGeo(0.86), shortG = toothGeo(0.5), teeth = new THREE.Group(), tips = [];
+      for (var t = 0; t < 8; t++) {
+        var ta = t / 8 * Math.PI * 2 + Math.PI / 4, isTall = t % 2 === 0, tg = new THREE.Group(), h = isTall ? 0.86 : 0.5;
+        tg.add(new THREE.Mesh(isTall ? tall : shortG, gold));
+        var ball = new THREE.Mesh(new THREE.SphereGeometry(isTall ? 0.062 : 0.05, 20, 16), isTall ? gold : pearl); ball.position.y = h + 0.045; tg.add(ball);
+        if (!isTall) { var rg = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 1), gemMat(0xD7263D)); rg.scale.set(1, 1.4, 0.7); rg.position.set(0, h * 0.34, 0.03); tg.add(rg); }
+        tg.position.set(Math.cos(ta) * R, TOP, Math.sin(ta) * R); tg.rotation.y = Math.PI / 2 - ta; teeth.add(tg);
+        if (isTall) tips.push({ a: ta, y: TOP + h + 0.04 });
+      }
+      part(teeth);
+      /* two arches meeting over the top, with an orb and a cross */
+      var arches = new THREE.Group(), apexY = TOP + 0.9 + 0.5;
+      [Math.PI / 4, -Math.PI / 4].forEach(function (rot) {
+        var pts = []; for (var k = 0; k <= 40; k++) { var th = k / 40 * Math.PI; pts.push(new THREE.Vector3(Math.cos(th) * 0.87, TOP + 0.9 + Math.sin(th) * 0.5, 0)); }
+        var tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.036, 14, false), gold); tube.rotation.y = rot; arches.add(tube);
+        for (var q = 1; q < 6; q++) { var th2 = q / 6 * Math.PI, pr = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), pearl); pr.position.set(Math.cos(th2) * 0.87, TOP + 0.9 + Math.sin(th2) * 0.5, 0); pr.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); if (q !== 3) arches.add(pr); }
+      });
+      part(arches);
+      var top = new THREE.Group(), orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), gold); orb.position.y = apexY + 0.07; top.add(orb);
+      var band2 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 10, 40), goldDeep); band2.rotation.x = Math.PI / 2; band2.position.y = apexY + 0.07; top.add(band2);
+      var cv1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.05), gold), cv2 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.05, 0.05), gold); cv1.position.y = apexY + 0.3; cv2.position.y = apexY + 0.34; top.add(cv1); top.add(cv2);
+      var cg = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 1), gemMat(0xD7263D)); cg.position.set(0, apexY + 0.34, 0.03); top.add(cg);
+      part(top);
       g.userData.parts = parts; return g;
     }
     LIB.crown = function () { var c = buildCrown(); c.userData.spin = 0.5; c.rotation.x = 0.25; return c; };
@@ -9579,13 +9632,13 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       ov.innerHTML = '<div class="v6w"><b>GOLDOFFER</b><span>STUDIO</span></div><button type="button" class="v6skip">Skip</button>';
       document.body.appendChild(ov); root.classList.add('v6-intro');
       iscene = new THREE.Scene(); iscene.environment = scene.environment;
-      var k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(0.5, 0.8, 1); iscene.add(k); iscene.add(new THREE.AmbientLight(0xffffff, 0.3));
+      var k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(0.5, 0.8, 1); iscene.add(k); iscene.add(new THREE.AmbientLight(0xffffff, 0.3)); var k2 = new THREE.DirectionalLight(0xffe2a0, 1.6); k2.position.set(-0.9, 0.3, 0.8); iscene.add(k2); var k3 = new THREE.DirectionalLight(0xbcd4ff, 1.1); k3.position.set(0.9, -0.2, -0.6); iscene.add(k3);
       var holder = new THREE.Group(), crown = buildCrown(); holder.add(crown); iscene.add(holder);
       var rnd = function (a) { return (Math.random() - 0.5) * a; };
+      var dirs = [[0, -3.2, 0], [0, -3.2, 0], [0, -2.6, 0], [0, 3.2, 0], [0, 3.4, 0], [0, 4.2, 0], [0, 4.6, 0]];
       crown.userData.parts.forEach(function (p, i) {
         p.userData.tp = p.position.clone(); p.userData.tr = p.rotation.clone();
-        var d = new THREE.Vector3(rnd(2), rnd(2), rnd(2)).normalize().multiplyScalar(3 + Math.random() * 2.5);
-        p.userData.sp = d; p.userData.sr = new THREE.Vector3(rnd(14), rnd(14), rnd(14)); p.userData.dl = i * 0.07;
+        var d = dirs[i] || [0, 3, 0]; p.userData.sp = p.position.clone().add(new THREE.Vector3(d[0], d[1], d[2])); p.userData.dl = i * 0.16;
       });
       var beam = mesh(new THREE.PlaneGeometry(0.16, 3), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, 1.2); holder.add(beam);
       var word = ov.querySelector('.v6w'), t0 = performance.now(), done = false;
@@ -9598,19 +9651,19 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
         var t = (now - t0) / 1000, S = Math.min(W, H) * (mobile ? 0.34 : 0.3);
         holder.scale.setScalar(S);
         crown.userData.parts.forEach(function (p) {
-          var u = p.userData, k = back((t - u.dl) / 1.55);
-          p.position.lerpVectors(u.sp, u.tp, k);
-          p.rotation.set(u.tr.x + u.sr.x * (1 - k), u.tr.y + u.sr.y * (1 - k), u.tr.z + u.sr.z * (1 - k));
+          var u = p.userData, k = easeOut((t - u.dl) / 1.5);
+          p.position.lerpVectors(u.sp, u.tp, k); p.visible = k > 0.001;
+          p.rotation.set(u.tr.x, u.tr.y + (1 - k) * 1.1, u.tr.z);
         });
         crown.rotation.y = -0.9 + easeOut((t) / 2.2) * 0.9 + Math.sin(t * 0.8) * 0.04; crown.rotation.x = 0.28;
-        holder.position.y = H * 0.07 + (mobile ? 0 : 0);
+        holder.position.y = H * 0.1;
         var z0 = (H / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
         cam.position.z = z0 * (1.18 - 0.18 * easeOut(t / 2.4));
         var b = (t - 1.55) / 0.9; beam.material.opacity = b > 0 && b < 1 ? Math.sin(b * Math.PI) * 0.85 : 0; beam.position.x = -1.7 + 3.4 * easeOut(b); beam.rotation.z = 0.35;
         var r = Math.min(1, Math.max(0, (t - 1.65) / 0.9)); word.style.clipPath = 'inset(0 ' + (100 - r * 100) + '% 0 0)'; word.style.opacity = r > 0 ? 1 : 0;
-        if (t > 3.1 && !done) end();
+        if (t > 3.6 && !done) end();
         if (intro.leaving) {
-          var L = (now - intro.leaving) / 700; holder.scale.setScalar(S * (1 + 4 * easeOut(L))); ov.style.opacity = String(Math.max(0, 1 - L * 1.4)); cv.style.opacity = String(Math.max(0, 1 - Math.max(0, L - 0.25) * 1.5));
+          var L = (now - intro.leaving) / 900; holder.scale.setScalar(S * (1 + 0.25 * easeOut(L))); ov.style.opacity = String(Math.max(0, 1 - L * 1.3)); cv.style.opacity = String(Math.max(0, 1 - L * 1.15));
           if (L >= 1) { ov.remove(); root.classList.remove('v6-intro'); cv.style.opacity = ''; iscene = null; intro = null; }
         }
       } };
