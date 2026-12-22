@@ -19,6 +19,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Caveat:wght@600&amp;family=Comfortaa:wght@600;700&amp;family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;family=Montserrat:wght@400;600;800&amp;family=Oswald:wght@500;700&amp;family=Playfair+Display:wght@600;800&amp;display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>(function(){var r=document.documentElement;function lite(){try{var o=localStorage.getItem('go-perf');if(o==='lite')return true;if(o==='full')return false;var a=+localStorage.getItem('go-perf-auto')||0;if(a&&Date.now()-a<12096e5)return true;var c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||4,n=navigator.connection||{};if(c<=4||m<=4||n.saveData||/(^|-)2g|3g/.test(n.effectiveType||''))return true;if(('ontouchstart' in window)&&innerWidth<820)return true;}catch(e){}return false;}
+if(lite())r.classList.add('go-lite');
+function measure(){var n=0,t0=0,last=0,sum=0;function f(t){if(last){sum+=t-last;n++;}last=t;if(n<40)requestAnimationFrame(f);else{var avg=sum/n;if(avg>45&&!r.classList.contains('go-lite')){try{if(localStorage.getItem('go-perf')!=='full'){localStorage.setItem('go-perf-auto',String(Date.now()));r.classList.add('go-lite');}}catch(e){}}}}requestAnimationFrame(f);}
+addEventListener('load',function(){setTimeout(measure,800);});})();</script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js">
@@ -4437,7 +4442,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
   </div>
 </main>
 
-<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/build" data-link data-prof="Bakery">Bakery</a><a href="/build" data-link data-prof="Barber">Barber</a><a href="/build" data-link data-prof="Florist">Florist</a><a href="/build" data-link data-prof="Photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>All comparisons</a><a href="/compare/wix" data-link>GoldOffer vs Wix</a><a href="/compare/squarespace" data-link>GoldOffer vs Squarespace</a><a href="/compare/framer" data-link>GoldOffer vs Framer</a><a href="/compare/shopify" data-link>GoldOffer vs Shopify</a><a href="/compare/webflow" data-link>GoldOffer vs Webflow</a><a href="/compare/wordpress" data-link>GoldOffer vs WordPress</a></div><div><h4>Technology</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe</span></div></footer>
+<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/build" data-link data-prof="Bakery">Bakery</a><a href="/build" data-link data-prof="Barber">Barber</a><a href="/build" data-link data-prof="Florist">Florist</a><a href="/build" data-link data-prof="Photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>All comparisons</a><a href="/compare/wix" data-link>GoldOffer vs Wix</a><a href="/compare/squarespace" data-link>GoldOffer vs Squarespace</a><a href="/compare/framer" data-link>GoldOffer vs Framer</a><a href="/compare/shopify" data-link>GoldOffer vs Shopify</a><a href="/compare/webflow" data-link>GoldOffer vs Webflow</a><a href="/compare/wordpress" data-link>GoldOffer vs WordPress</a></div><div><h4>Technology</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe &middot; <button type="button" id="goPerfTg" class="perf-tg">Effects</button></span></div></footer>
 
 
 <div id="goQrModal" class="go-qr-backdrop" hidden role="presentation" onclick="if(event.target===this)closeSiteQr()">
@@ -7478,7 +7483,7 @@ function goRelaunchGenerate(){
   if(!document.documentElement.classList.contains('go-initial-loading')){finish();return;}
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
   // Purely visual introduction; never wait on database/API readiness.
-  window.setTimeout(finish,1450);
+  window.setTimeout(finish,document.documentElement.classList.contains('go-lite')?450:1450);
 })();
 </script>
 
@@ -8738,6 +8743,14 @@ html body#top#top#top .hm-hero,html body#top#top#top .hm-dark,html body#top#top#
 html body#top#top#top #nav .brand{margin-right:0!important}
 html body#top#top#top #nav nav.menu,html body#top#top#top #nav .menu{margin-right:clamp(28px,3.2vw,60px)!important;gap:2px!important}
 html body#top#top#top #nav .menu .mi{margin:0 -4px!important}
+html body#top#top#top .perf-tg{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.8}
+html body#top#top#top .perf-tg:hover{opacity:1}
+/* lite mode: no 3D canvases, no blur/filters, no spot light, no heavy transitions */
+html.go-lite #v5gl,html.go-lite #v4bg,html.go-lite #hmSilk,html.go-lite #hmSphere,html.go-lite #hmSpot,html.go-lite #v6intro{display:none!important}
+html.go-lite *,html.go-lite *::before,html.go-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;text-shadow:none!important}
+html.go-lite .hm-hero .hm-reel .rs{transition-duration:.6s!important}
+html.go-lite *{scroll-behavior:auto!important}
+html.go-lite .hm-card,html.go-lite .hs-card{transition:none!important}
 
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
@@ -8748,7 +8761,8 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 (function () {
   var home = document.getElementById('v-home'); if (!home) return;
   var root = document.getElementById('hm'); if (!root) return;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lite = document.documentElement.classList.contains('go-lite');
+  var reduce = lite || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var $ = function (id) { return document.getElementById(id); };
   var q = function (s, r) { return Array.prototype.slice.call((r || root).querySelectorAll(s)); };
   var active = function () { return home.classList.contains('active'); };
@@ -8760,7 +8774,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
   /* ---------- silk hero (raw WebGL fragment shader) ---------- */
   (function () {
-    var cv = $('hmSilk'); if (!cv) return;
+    var cv = $('hmSilk'); if (!cv || lite) return;
     var gl = cv.getContext('webgl', { antialias: false, alpha: false }); if (!gl) return;
     var vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
     var fs = 'precision mediump float;uniform vec2 R;uniform float T;uniform vec2 M;' +
@@ -8783,11 +8797,11 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T'), uM = gl.getUniformLocation(pr, 'M');
-    var mx = .5, my = .5, sx = .5, sy = .5, t0 = performance.now(), vis = true;
+    var mx = .5, my = .5, sx = .5, sy = .5, t0 = performance.now(), vis = true, hero0 = $('hmHero');
     window.addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth; my = 1 - e.clientY / innerHeight; }, { passive: true });
     new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe($('hmHero'));
     function size() { var d = Math.min(devicePixelRatio || 1, 1) * .6; var w = Math.max(2, Math.round(cv.clientWidth * d)), h = Math.max(2, Math.round(cv.clientHeight * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } }
-    function frame(now) { requestAnimationFrame(frame); if (!vis || !active()) return; size(); sx += (mx - sx) * .04; sy += (my - sy) * .04; gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, reduce ? 4 : (now - t0) / 1000); gl.uniform2f(uM, sx, sy); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    function frame(now) { requestAnimationFrame(frame); if (!vis || !active() || document.hidden || document.documentElement.classList.contains('go-lite') || (hero0 && hero0.classList.contains('has-reel'))) return; size(); sx += (mx - sx) * .04; sy += (my - sy) * .04; gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, reduce ? 4 : (now - t0) / 1000); gl.uniform2f(uM, sx, sy); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     requestAnimationFrame(frame);
   })();
 
@@ -8803,7 +8817,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   /* ---------- carousel with 3D perspective ---------- */
   var track = $('hmTrack'), cards = q('.hm-card');
   function tilt() {
-    if (!track) return; var tr = track.getBoundingClientRect(); if (tr.bottom < -200 || tr.top > innerHeight + 200) return; var c = tr.left + tr.width / 2;
+    if (!track || lite) return; var tr = track.getBoundingClientRect(); if (tr.bottom < -200 || tr.top > innerHeight + 200) return; var c = tr.left + tr.width / 2;
     cards.forEach(function (k) { var r = k.getBoundingClientRect(), d = (r.left + r.width / 2 - c) / (tr.width / 2); d = Math.max(-1.6, Math.min(1.6, d)); k.style.transform = 'rotateY(' + (-d * 16) + 'deg) translateZ(' + (-Math.abs(d) * 90) + 'px) scale(' + (1 - Math.abs(d) * .05) + ')'; });
   }
   if (track) {
@@ -8831,12 +8845,12 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
   /* ---------- particle sphere (2D canvas, cheap and crisp) ---------- */
   (function () {
-    var cv = $('hmSphere'); if (!cv) return; var c = cv.getContext('2d'); var N = 1500, pts = [], vis = false, rx = 0, ry = 0, mx = 0, my = 0;
+    var cv = $('hmSphere'); if (!cv || lite) return; var c = cv.getContext('2d'); var N = 1500, pts = [], vis = false, rx = 0, ry = 0, mx = 0, my = 0;
     for (var i = 0; i < N; i++) { var y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i; pts.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
     new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(cv);
     window.addEventListener('pointermove', function (e) { mx = (e.clientX / innerWidth - .5); my = (e.clientY / innerHeight - .5); }, { passive: true });
     function size() { var d = Math.min(devicePixelRatio || 1, 1.5), w = cv.clientWidth * d, h = cv.clientHeight * d; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
-    function frame() { requestAnimationFrame(frame); if (!vis || !active()) return; size(); var w = cv.width, h = cv.height, R = Math.min(w, h) * .36; c.clearRect(0, 0, w, h); ry += .0025 + mx * .004; rx += (my * .6 - rx) * .03; var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+    function frame() { requestAnimationFrame(frame); if (!vis || !active() || document.documentElement.classList.contains('go-lite')) return; size(); var w = cv.width, h = cv.height, R = Math.min(w, h) * .36; c.clearRect(0, 0, w, h); ry += .0025 + mx * .004; rx += (my * .6 - rx) * .03; var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
       for (var i = 0; i < N; i++) { var p = pts[i], x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy, y2 = p[1] * cx - z * sx, z2 = p[1] * sx + z * cx; var k = 1 / (1.9 - z2 * .55); var X = w / 2 + x * R * k * 1.55, Y = h / 2 + y2 * R * k * 1.55; c.globalAlpha = .12 + .8 * (z2 * .5 + .5); c.fillStyle = '#fff'; c.fillRect(X, Y, 1.6 * k * (devicePixelRatio > 1 ? 1.4 : 1), 1.6 * k); } }
     requestAnimationFrame(frame);
   })();
@@ -8928,7 +8942,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   })();
 
   /* ---------- magnetic buttons ---------- */
-  q('.mag, .hm-more, .hm-next').forEach(function (b) {
+  (lite ? [] : q('.mag, .hm-more, .hm-next')).forEach(function (b) {
     var tx = 0, ty = 0, cx = 0, cy = 0, run = false;
     function step() { cx += (tx - cx) * .16; cy += (ty - cy) * .16; b.style.transform = 'translate(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px)'; if (Math.abs(tx - cx) > .05 || Math.abs(ty - cy) > .05) requestAnimationFrame(step); else run = false; }
     function go() { if (!run) { run = true; requestAnimationFrame(step); } }
@@ -8970,6 +8984,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   'use strict';
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try { if (document.documentElement.classList.contains('go-lite')) reduce = true; } catch (e) {}
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
 
@@ -9100,6 +9115,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       var t0 = performance.now(), visible = true;
       function frame(now) {
         requestAnimationFrame(frame);
+        if (document.documentElement.classList.contains('go-lite')) { cv.style.display = 'none'; return; }
         var sy = window.scrollY || 0, vh = window.innerHeight;
         if (sy > vh * 1.4 || document.hidden || !cv.offsetParent && cv.getClientRects().length === 0) { cv.style.visibility = 'hidden'; return; }
         cv.style.visibility = 'visible';
@@ -9202,6 +9218,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   var FIRST = false; try { FIRST = document.documentElement.classList.contains('go-initial-loading') || /[?&]intro=1/.test(location.search); } catch (e) {}
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try { if (document.documentElement.classList.contains('go-lite')) reduce = true; } catch (e) {}
   var root = document.documentElement;
   if (reduce) { root.classList.add('gl-off'); return; }
 
@@ -9647,7 +9664,10 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       window.addEventListener('keydown', function esc(e) { if (e.key === 'Escape' || e.key === 'Enter') { end(); window.removeEventListener('keydown', esc); } });
       var easeOut = function (x) { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 4); };
       var back = function (x) { x = Math.min(1, Math.max(0, x)); var c1 = 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+      var _lf = 0, _ls = 0, _ln = 0;
       intro = { leaving: 0, update: function (now) {
+        if (_lf) { _ls += now - _lf; _ln++; } _lf = now;
+        if (_ln > 25 && !done && (now - t0) > 900 && _ls / _ln > 55) { try { localStorage.setItem('go-perf-auto', String(Date.now())); } catch (e) {} root.classList.add('go-lite'); end(); }
         var t = (now - t0) / 1000, S = Math.min(W, H) * (mobile ? 0.34 : 0.3);
         holder.scale.setScalar(S);
         crown.userData.parts.forEach(function (p) {
@@ -9767,6 +9787,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     function frame() {
       requestAnimationFrame(frame);
       if (document.hidden) return;
+      if (root.classList.contains('go-lite')) { cv.style.display = 'none'; root.classList.add('gl-off'); if (intro) { intro.leaving = intro.leaving || performance.now() - 5000; intro.update(performance.now()); } return; }
       if (intro) { cv.style.visibility = 'visible'; intro.update(performance.now()); if (iscene) renderer.render(iscene, cam); return; }
       var time = clock.getElapsedTime();
       mouse.sx += (mouse.x - mouse.sx) * 0.06; mouse.sy += (mouse.y - mouse.sy) * 0.06;
@@ -9855,7 +9876,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 /* Readability guard and page-to-page transition */
 (function () {
   'use strict';
-  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('go-lite'); } catch (e) {}
   function rgb(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
   function lum(c) { function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
   function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
@@ -9977,7 +9998,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
   /* 3) a soft spotlight follows the pointer over the hero */
   var spot = $('hmSpot'), hero = $('hmHero');
-  if (spot && hero && !reduce && !('ontouchstart' in window)) {
+  if (spot && hero && !reduce && !('ontouchstart' in window) && !document.documentElement.classList.contains('go-lite')) {
     var tx = 0, ty = 0, cx = 0, cy = 0, on = false, raf = 0;
     function loop() { cx += (tx - cx) * .12; cy += (ty - cy) * .12; spot.style.transform = 'translate(' + (cx - 260).toFixed(1) + 'px,' + (cy - 260).toFixed(1) + 'px)';
       if (Math.abs(tx - cx) + Math.abs(ty - cy) > .5) raf = requestAnimationFrame(loop); else raf = 0; }
@@ -10006,7 +10027,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var slots = defs.map(function () { var d = document.createElement('div'); d.className = 'rs'; reel.appendChild(d); return d; });
     var ready = [false, false, false, false], cur = -1;
     function load(i) {
-      var tries = ['/media/hero-' + (i + 1) + '.jpg', '/api/stock/' + defs[i][4] + '?w=1280'], t = 0;
+      var tries = ['/media/hero-' + (i + 1) + '.jpg', '/api/stock/' + defs[i][4] + (document.documentElement.classList.contains('go-lite') ? '?w=800' : '?w=1280')], t = 0;
       (function go() {
         if (t >= tries.length) return; var u = tries[t++], im = new Image();
         im.onload = function () { slots[i].style.backgroundImage = 'url("' + u + '")'; ready[i] = true; hero.classList.add('has-reel'); if (cur < 0 || i === cur) show(i); };
@@ -10043,7 +10064,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     function paint() {
       Array.prototype.forEach.call(track.querySelectorAll('i[data-k]'), function (el) {
         if (el.getAttribute('data-p')) return; el.setAttribute('data-p', '1');
-        var own = '/api/stock/' + encodeURIComponent(el.getAttribute('data-k')) + '?w=960', im = new Image();
+        var own = '/api/stock/' + encodeURIComponent(el.getAttribute('data-k')) + (document.documentElement.classList.contains('go-lite') ? '?w=640' : '?w=960'), im = new Image();
         im.onload = function () { el.style.backgroundImage = 'url("' + own + '")'; };
         im.src = own;
       });
@@ -10069,7 +10090,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   var cache = {};
   function get(name, cb) {
     if (cache[name] === false) return; if (cache[name]) return cb(cache[name]);
-    var u = '/api/stock/' + encodeURIComponent(name) + '?w=960', im = new Image();
+    var u = '/api/stock/' + encodeURIComponent(name) + (document.documentElement.classList.contains('go-lite') ? '?w=640' : '?w=960'), im = new Image();
     im.onload = function () { cache[name] = u; cb(u); }; im.onerror = function () { cache[name] = false; }; im.src = u;
   }
   function tile(el, name) {
@@ -10096,6 +10117,19 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     if (!go(id)) { try { history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')); } catch (x) { location.href = '/#' + id; return; } setTimeout(function () { go(id); }, 500); }
   }, true);
   if (location.hash.length > 2) setTimeout(function () { go(location.hash.slice(1)); }, 900);
+})();
+
+/* Effects switch in the footer: Auto / Lite / Full, remembered on this device */
+(function () {
+  var b = document.getElementById('goPerfTg'); if (!b) return;
+  function mode() { try { return localStorage.getItem('go-perf') || 'auto'; } catch (e) { return 'auto'; } }
+  function label() { var m = mode(), on = document.documentElement.classList.contains('go-lite'); b.textContent = m === 'auto' ? 'Effects: auto' + (on ? ' (lite)' : '') : 'Effects: ' + m; }
+  label();
+  b.addEventListener('click', function () {
+    var next = { auto: 'lite', lite: 'full', full: 'auto' }[mode()];
+    try { if (next === 'auto') { localStorage.removeItem('go-perf'); localStorage.removeItem('go-perf-auto'); } else localStorage.setItem('go-perf', next); } catch (e) {}
+    location.reload();
+  });
 })();
 
 </script>

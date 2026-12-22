@@ -5185,7 +5185,7 @@ async function goStockFetch(key, width) {
 app.get('/api/stock/:key', chatLimiter, async (req, res) => {
   const key = String(req.params.key || '');
   if (!Object.prototype.hasOwnProperty.call(GO_STOCK_Q, key)) return res.status(404).end();
-  const width = req.query.w === '960' ? 960 : 1280;
+  const width = ({ '640': 640, '800': 800, '960': 960 })[req.query.w] || 1280;
   const buf = await goStockFetch(key, width);
   if (!buf) return res.status(404).end();
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' });
