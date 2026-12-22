@@ -8116,6 +8116,8 @@ app.get('/favicon.ico', (req, res) => res.redirect(301, '/favicon.svg'));
 
 app.get('/goldoffer-demo.mp4',(req,res)=>{const file=findFile('goldoffer-demo.mp4');if(!file)return res.sendStatus(404);res.type('video/mp4').set('Cache-Control','public, max-age=86400');res.sendFile(file)});
 
+app.get('/qr-code-styling.js',(req,res)=>{const file=findFile('qr-code-styling.js');if(!file)return res.sendStatus(404);res.type('application/javascript').set('Cache-Control','public, max-age=86400');res.sendFile(file)});
+
 app.get('/logo.jpg', (req, res) => {
   const file = findFile('logo.jpg');
   if (!file) return res.status(404).end();

@@ -8886,6 +8886,10 @@ html body#top#top#top #v-aisites .aib.go-qr-on .aib-right>*:not(#goQrPrev){displ
   html body#top#top#top #v-aisites .aib.go-qr-on .fo-warn{margin:8px 2px 0;font-size:12px}
 }
 
+html body#top#top#top #v-aisites .fo-go{width:100%;background:transparent!important;border:1px solid #E9C46A!important;color:#E9C46A!important;-webkit-text-fill-color:#E9C46A!important;border-radius:999px;padding:14px 20px;font:600 15px/1 Inter,sans-serif;cursor:pointer;transition:background-color .28s ease,color .28s ease,box-shadow .28s ease}
+html body#top#top#top #v-aisites .fo-go:hover{background:#E9C46A!important;color:#0A0A0C!important;-webkit-text-fill-color:#0A0A0C!important;box-shadow:0 0 30px rgba(233,196,106,.25)}
+html body#top#top#top #v-aisites .fo-go:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
@@ -10420,7 +10424,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   });
 
   /* ---------- QR studio ---------- */
-  var qs = { type: 'link', url: '', text: '', ssid: '', pass: '', sec: 'WPA', hidden: false, fn: '', ln: '', phone: '', email: '', org: '', site: '', mail: '', subject: '', dots: 'rounded', corner: 'extra-rounded', cdot: 'dot', fg: '#0B0B0F', bg: '#FFFFFF', transp: false, image: '' };
+  var qs = { type: 'link', url: '', text: '', ssid: '', pass: '', sec: 'WPA', hidden: false, fn: '', ln: '', phone: '', email: '', org: '', site: '', mail: '', subject: '', dots: 'rounded', corner: 'extra-rounded', cdot: 'dot', fg: '#0B0B0F', bg: '#FFFFFF', transp: false, image: '', created: false };
   var qrLib = null, qrObj = null, qrBox = null, prev = null;
   var DOTS = [['square', 'Square'], ['dots', 'Dots'], ['rounded', 'Rounded'], ['extra-rounded', 'Extra rounded'], ['classy', 'Classy'], ['classy-rounded', 'Classy rounded']];
   var CORNERS = [['square', 'Square'], ['extra-rounded', 'Rounded'], ['dot', 'Round']];
@@ -10433,10 +10437,14 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     if (qrLib) return qrLib;
     qrLib = new Promise(function (res, rej) {
       if (window.QRCodeStyling) return res(window.QRCodeStyling);
-      var s = document.createElement('script'); s.src = '/qr-code-styling.js?v=1'; s.async = true;
-      s.onload = function () { window.QRCodeStyling ? res(window.QRCodeStyling) : rej(new Error('missing')); };
-      s.onerror = function () { qrLib = null; rej(new Error('load')); };
-      document.head.appendChild(s);
+      var urls = ['/qr-code-styling.js?v=2', 'https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js'], i = 0;
+      (function next() {
+        if (i >= urls.length) { qrLib = null; return rej(new Error('load')); }
+        var s = document.createElement('script'); s.src = urls[i++]; s.async = true;
+        s.onload = function () { window.QRCodeStyling ? res(window.QRCodeStyling) : next(); };
+        s.onerror = function () { s.remove(); next(); };
+        document.head.appendChild(s);
+      })();
     });
     return qrLib;
   }
@@ -10470,7 +10478,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   function ensurePrev() {
     if (prev) return prev;
     prev = document.createElement('div'); prev.id = 'goQrPrev'; prev.hidden = true;
-    prev.innerHTML = '<div class="fo-qh"><b>Your QR code</b><span>Updates as you type</span></div><div class="fo-qbox" id="foQrBox"></div><p class="fo-warn" id="foQrWarn" hidden></p><div class="fo-qa"><button type="button" class="fo-dl" data-dl="png">Download PNG</button><button type="button" class="fo-dl" data-dl="svg">Download SVG</button></div><p class="fo-note">Free. Uses no AI points. Test it with your phone camera before you print it.</p>';
+    prev.innerHTML = '<div class="fo-qh"><b>Your QR code</b><span id="foQrHint">Not created yet</span></div><div class="fo-qbox" id="foQrBox"></div><p class="fo-warn" id="foQrWarn" hidden></p><div class="fo-qa"><button type="button" class="fo-dl" data-dl="png">Download PNG</button><button type="button" class="fo-dl" data-dl="svg">Download SVG</button></div><p class="fo-note">Free. Uses no AI points. Test it with your phone camera before you print it.</p>';
     right.appendChild(prev); qrBox = $('foQrBox');
     prev.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-dl]') : null; if (!b || b.disabled) return;
@@ -10481,18 +10489,31 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   }
   function qrUpdate() {
     ensurePrev();
-    var p = payload(), dl = prev.querySelectorAll('.fo-dl');
-    Array.prototype.forEach.call(dl, function (b) { b.disabled = !p; });
+    var p = payload(), dl = prev.querySelectorAll('.fo-dl'), w = $('foQrWarn'), hint = $('foQrHint');
+    if (!p) qs.created = false;
+    Array.prototype.forEach.call(dl, function (b) { b.disabled = !qs.created; });
+    if (!qs.created) {
+      qrObj = null; qrBox.classList.remove('chk'); qrBox.textContent = 'Your QR code appears here. Fill in the details, then press Create QR code.';
+      hint.textContent = 'Not created yet'; w.hidden = true; return;
+    }
+    hint.textContent = 'Updates as you change it';
     qrBox.classList.toggle('chk', !!qs.transp);
-    var w = $('foQrWarn'), bgL = lum(qs.transp ? '#FFFFFF' : qs.bg), fgL = lum(qs.fg), hi = Math.max(bgL, fgL), lo = Math.min(bgL, fgL), ratio = (hi + 0.05) / (lo + 0.05), msg = '';
+    var bgL = lum(qs.transp ? '#FFFFFF' : qs.bg), fgL = lum(qs.fg), hi = Math.max(bgL, fgL), lo = Math.min(bgL, fgL), ratio = (hi + 0.05) / (lo + 0.05), msg = '';
     if (fgL > bgL) msg = 'The code is lighter than its background. Some scanners cannot read inverted codes.';
     else if (ratio < 4) msg = 'Low contrast. Many phones will not scan this. Use a darker code or a lighter background.';
-    if (!p) msg = 'Fill in the details to make your own code. This is only a sample.';
     w.hidden = !msg; w.textContent = msg;
     loadLib().then(function (Q) {
-      if (!qrObj) { qrObj = new Q(opts(280)); qrBox.textContent = ''; qrObj.append(qrBox); }
+      if (!qs.created) return;
+      if (!qrObj) { qrBox.textContent = ''; qrObj = new Q(opts(280)); qrObj.append(qrBox); }
       else qrObj.update(opts(280));
     }).catch(function () { qrBox.textContent = 'The QR engine could not load. Check your connection and reload the page.'; });
+  }
+  function qrCreate() {
+    var p = payload(), w = $('foQrWarn');
+    ensurePrev();
+    if (!p) { w.hidden = false; w.textContent = 'Fill in the details on the left first.'; var f = body.querySelector('[data-q]'); if (f && f.focus) f.focus(); return; }
+    qs.created = true; qrUpdate();
+    if (window.matchMedia && matchMedia('(max-width:1100px)').matches) { try { right.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } }
   }
   function fld(k, label, ph, type, auto) { return '<div class="fo-row"><label>' + esc(label) + '</label><input class="fo-in" type="' + (type || 'text') + '" data-q="' + k + '" value="' + esc(qs[k]) + '" placeholder="' + esc(ph || '') + '"' + (auto ? ' autocomplete="' + auto + '"' : ' autocomplete="off"') + ' maxlength="400"></div>'; }
   function swatches(k, list) { return list.map(function (c) { return '<button type="button" class="fo-sw' + (qs[k].toLowerCase() === c.toLowerCase() ? ' on' : '') + '" data-qs="' + k + '" data-v="' + c + '" style="background:' + c + '" aria-label="Color ' + c + '"></button>'; }).join(''); }
@@ -10513,6 +10534,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     h += '<div class="fo-row"><label>Code color</label><div class="fo-chips">' + swatches('fg', FG) + '<input class="fo-color" type="color" data-qc="fg" value="' + qs.fg + '" aria-label="Pick a code color"></div></div>';
     h += '<div class="fo-row"><label>Background</label><div class="fo-chips">' + swatches('bg', BG) + '<input class="fo-color" type="color" data-qc="bg" value="' + qs.bg + '" aria-label="Pick a background color">' + chipBtn('qtr', 'yes', 'Transparent', qs.transp) + '</div></div>';
     h += '<div class="fo-row"><label>Logo in the middle (optional)</label><div class="fo-chips"><label class="fo-file">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-qf="1"></label>' + (qs.image ? chipBtn('qlogo', 'x', 'Remove logo', false) : '') + '</div></div>';
+    h += '<div class="fo-row"><button type="button" class="fo-go" id="foQrGo">Create QR code</button></div>';
     return h;
   }
   function qrRender() { body.innerHTML = renderQr(); }
@@ -10524,6 +10546,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     qrRender(); qrUpdate();
   }
   body.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('#foQrGo')) { qrCreate(); return; }
     var s = e.target.closest ? e.target.closest('button.fo-sw') : null; if (!s) return;
     var kk = s.getAttribute('data-qs'); qs[kk] = s.getAttribute('data-v'); if (kk === 'bg') qs.transp = false; qrRender(); qrUpdate();
   });
@@ -10541,12 +10564,15 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   }
 
   /* ---------- switching between formats ---------- */
-  var aibA = $('aibA'), aibText = aibA ? aibA.textContent : '', last = null;
+  var aibA = $('aibA'), aibText = aibA ? aibA.textContent : '', last = null, goBtn = $('aiGo');
+  var GO_LABEL = { website: 'Create website', presentation: 'Create presentation', brochure: 'Create brochure', showcase: 'Create 3D showcase', menu: 'Create digital menu', card: 'Create business card', estimator: 'Create price estimator' };
   function show() {
     var raw = sel.value || '', f = raw === '' ? 'website' : raw;
     if (f === last) return; last = f;
     var isQr = f === 'qr';
     aib.classList.toggle('go-qr-on', isQr);
+    if (goBtn && GO_LABEL[f] && !goBtn.disabled) goBtn.textContent = GO_LABEL[f];
+    if (isQr) loadLib().catch(function () { });
     if (prev) prev.hidden = !isQr;
     if (aibA) aibA.textContent = isQr ? 'Design a QR code. Choose what it opens, then pick the shape and colors. It is free and ready in a second.' : aibText;
     if (isQr) { $('foTitle').textContent = 'QR code'; $('foSub').textContent = 'Free and instant'; ensurePrev(); prev.hidden = false; qrRender(); qrUpdate(); box.hidden = false; return; }
