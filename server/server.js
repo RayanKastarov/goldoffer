@@ -601,7 +601,11 @@ const planFromPrice = (priceId) => (priceId && priceId === process.env.STRIPE_PR
 const monthKey = () => 'gen-' + new Date().toISOString().slice(0, 7);
 // ======================= AI points (credits) =======================
 // Free: 30 starter points (once). Pro: 300 / month. Agency: 1500 / month. Purchased packs never expire.
-const CREDIT_COST = { site: 10, edit: 5, offer: 3, chat: 2 };
+// Costs per AI action: see CREDIT_COST and FORMAT_COST below (website 20, presentation 20, 3D 25, brochure 15, QR menu 10, card 8, estimator 12, edit 8, offers 5, chat 3).
+// One website = 20 points, so Pro (300 points) covers exactly 15 websites. Other formats and actions are priced by effort.
+const CREDIT_COST = { site: 20, edit: 8, offer: 5, chat: 3 };
+const FORMAT_COST = { website: 20, presentation: 20, showcase: 25, brochure: 15, menu: 10, card: 8, estimator: 12 };
+const creditCostFor = (format) => FORMAT_COST[format] || CREDIT_COST.site;
 const CREDIT_PACKS = {
   p100:  { points: 100,  amount: 499,  label: '100 AI points' },
   p500:  { points: 500,  amount: 1999, label: '500 AI points' },
@@ -7039,8 +7043,9 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,nex
       // Failed generations must not consume the one-time credit.
       res.on('finish', () => { if (res.statusCode >= 400) GOFreeCodeExport.deleteOne({ sellerId: root._id }).catch(() => {}); });
     } else {
-      const spent = await spendCredits(root, CREDIT_COST.site);
-      if (!spent) return res.status(402).json({ message: `Not enough AI points. Creating a website costs ${CREDIT_COST.site} points. Your plan allowance has been used; upgrade your plan or wait for the next renewal.`, needCredits: true, upgrade: true });
+      const genCost = creditCostFor(goDetectFormat(desc, req.body.format));
+      const spent = await spendCredits(root, genCost);
+      if (!spent) return res.status(402).json({ message: `Not enough AI points. This creation costs ${genCost} points. Your plan allowance has been used; upgrade your plan or wait for the next renewal.`, needCredits: true, upgrade: true });
       res.on('finish', () => { if (res.statusCode >= 400) refundCredits(root, spent); });
       res.on('close', () => { if (!res.writableEnded) refundCredits(root, spent); });
     }

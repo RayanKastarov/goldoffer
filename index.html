@@ -3883,7 +3883,21 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
           <button class="btn btn-dark btn-block" style="margin-top:0" type="button" onclick="proCta('agency')" data-plan-action="agency">Get Agency</button><div class="go-current-plan" aria-label="Your current plan">Your current plan</div></div>
       </div>
       <div class="go-points-info">
-        <div><h3>How AI points work</h3><ul><li>Create a website with AI <b>10 points</b></li><li>AI edit in the Studio <b>5 points</b></li><li>AI auto-offers <b>3 points</b> · chat <b>2 points</b></li></ul><p>AI points are included with each plan. Each AI action deducts from the available allowance; paid plans renew monthly, Free points are granted once.</p></div>
+        <div><h3>How AI points work</h3><p>Every AI action costs points. One website is 20 points, so Pro covers 15 websites a month.</p>
+<table class="go-pt"><thead><tr><th>AI function</th><th>Points</th></tr></thead><tbody>
+<tr><td>Website</td><td>20</td></tr>
+<tr><td>Presentation</td><td>20</td></tr>
+<tr><td>3D showcase</td><td>25</td></tr>
+<tr><td>Brochure</td><td>15</td></tr>
+<tr><td>Price estimator</td><td>12</td></tr>
+<tr><td>QR menu</td><td>10</td></tr>
+<tr><td>Business card</td><td>8</td></tr>
+<tr><td>AI edit in the Studio (also restyle)</td><td>8</td></tr>
+<tr><td>AI auto-offers</td><td>5</td></tr>
+<tr><td>Chat receptionist, per answer</td><td>3</td></tr>
+<tr><td>PowerPoint export and QR codes</td><td>Included</td></tr>
+</tbody></table>
+<p>Points are included with each plan. Each AI action deducts from the allowance. Paid plans renew monthly, Free points are granted once. A failed generation is refunded.</p></div>
         <div class="go-plan-points-note"><strong>Included with your subscription</strong><span>Free: 30 once · Pro: 300/month · Agency: 1,500/month</span><a href="/settings" data-link>See your remaining plan points in Settings</a></div>
       </div>
       <p class="price-note">Websites on Free and Pro carry a locked “Powered by GoldOffer” banner at the top that cannot be removed in the Studio. It is removed on the Agency plan, which also includes real custom domains.</p>
@@ -4610,7 +4624,7 @@ async function loadSites() {
         $('goAiQuotaTitle').textContent = plan.toUpperCase() + ' · AI points';
         $('goFreeCodeStatus').textContent = wallet ? Number(wallet.balance).toLocaleString('en-US') + ' points available' : 'Could not load balance';
         $('goFreeCodeStatus').classList.toggle('go-used', !!wallet && wallet.balance <= 0);
-        $('goAiQuotaNote').textContent = wallet ? Number(wallet.monthly) + ' plan points + ' + Number(wallet.bonus) + ' bonus · ' + Number(wallet.allowance) + ' included per month · Website: 10 points' : 'AI points are temporarily unavailable; website list still works.';
+        $('goAiQuotaNote').textContent = wallet ? Number(wallet.monthly) + ' plan points + ' + Number(wallet.bonus) + ' bonus · ' + Number(wallet.allowance) + ' included per month · Website: 20 points' : 'AI points are temporarily unavailable; website list still works.';
         $('goAiSitesTitle').textContent = plan.toUpperCase() + ' · Website capacity';
         $('goFreeLinkStatus').textContent = (d.sites?.length || 0) + ' of ' + (d.cap || d.planLimits?.sites || 0) + ' websites';
         $('goAiSitesNote').textContent = 'Pro tools are unlocked on this plan. The main site counts toward capacity.';
@@ -7228,7 +7242,7 @@ window.refreshPoints=refreshPoints;
 function openPoints(){
   var m=document.getElementById('ptsModal');
   if(!m){m=document.createElement('div');m.id='ptsModal';m.className='modal';m.onclick=function(e){if(e.target===m)m.style.display='none'};
-    m.innerHTML='<div class="modal-box" style="max-width:460px"><h3>Your plan AI points</h3><p id="ptsLine" style="margin:12px 0"></p><p>Website creation: 10 points · Studio AI edit: 5 points · AI offers and chat: 2–3 points.</p><p>Extra point packs are not sold. You can change your plan under Pricing.</p><a class="btn-ghost" href="/pricing" data-link onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">View plans</a> <button class="btn-ghost" type="button" onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">Close</button></div>';
+    m.innerHTML='<div class="modal-box" style="max-width:460px"><h3>Your plan AI points</h3><p id="ptsLine" style="margin:12px 0"></p><p>Website 20 points · presentation 20 · 3D 25 · brochure 15 · menu 10 · card 8 · estimator 12 · Studio AI edit 8 · offers 5 · chat 3. See Pricing for the full list.</p><p>Extra point packs are not sold. You can change your plan under Pricing.</p><a class="btn-ghost" href="/pricing" data-link onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">View plans</a> <button class="btn-ghost" type="button" onclick="document.getElementById(\'ptsModal\').style.display=\'none\'">Close</button></div>';
     document.body.appendChild(m)}
   m.style.display='flex';
   refreshPoints().then(function(){var l=document.getElementById('ptsLine');if(l&&PTS){
@@ -7350,7 +7364,7 @@ window.closeReview=function(){var m=document.getElementById('reviewModal');m.sty
 /* ---- change look ---- */
 window.goChangeLook=async function(){
   try{var r=await api('/api/site/change-look',{method:'POST',body:'{}'});
-    if(r.ai){if(!confirm('Restyle this AI website with a completely new look? It costs 5 AI points and keeps your content.'))return;
+    if(r.ai){if(!confirm('Restyle this AI website with a completely new look? It costs 8 AI points and keeps your content.'))return;
       var d=await api('/api/ai/site-edit',{method:'POST',body:JSON.stringify({instruction:'Give this website a completely different, modern visual style (new color palette, typography and layout feel) while keeping every text, offer, image and link exactly the same.'})});
       notify(d.changed&&d.changed.length?'New look applied.':(d.message||'Nothing changed.'),'Look');refreshPoints&&refreshPoints()}
     else notify('Look changed.','Look');
@@ -8751,6 +8765,11 @@ html.go-lite *,html.go-lite *::before,html.go-lite *::after{backdrop-filter:none
 html.go-lite .hm-hero .hm-reel .rs{transition-duration:.6s!important}
 html.go-lite *{scroll-behavior:auto!important}
 html.go-lite .hm-card,html.go-lite .hs-card{transition:none!important}
+html body#top#top#top #v-pricing .go-pt{width:100%;max-width:560px;margin:18px 0 20px;border-collapse:separate;border-spacing:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;overflow:hidden;font:400 15px/1.4 Inter,sans-serif}
+html body#top#top#top #v-pricing .go-pt th,html body#top#top#top #v-pricing .go-pt td{padding:11px 18px;text-align:left;border-bottom:1px solid rgba(255,255,255,.09)!important;background:transparent!important;color:#C9CBD4!important}
+html body#top#top#top #v-pricing .go-pt thead th{font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55)!important}
+html body#top#top#top #v-pricing .go-pt td:last-child,html body#top#top#top #v-pricing .go-pt th:last-child{text-align:right;font-weight:600;color:#E9C46A!important;width:110px}
+html body#top#top#top #v-pricing .go-pt tbody tr:last-child td{border-bottom:0!important}
 
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
