@@ -8890,6 +8890,11 @@ html body#top#top#top #v-aisites .fo-go{width:100%;background:transparent!import
 html body#top#top#top #v-aisites .fo-go:hover{background:#E9C46A!important;color:#0A0A0C!important;-webkit-text-fill-color:#0A0A0C!important;box-shadow:0 0 30px rgba(233,196,106,.25)}
 html body#top#top#top #v-aisites .fo-go:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
+/* Formats other than a website: hide website-only controls (purpose, source code export) */
+html body#top#top#top #v-aisites #aiFormPanel.go-fmt-x #aiPurpose,html body#top#top#top #v-aisites #aiFormPanel.go-fmt-x .go-output-choice,html body#top#top#top #v-aisites #aiFormPanel.go-fmt-x #goCodeFmtRow,html body#top#top#top #v-aisites #aiFormPanel.go-fmt-x .go-small-help{display:none!important}
+html body#top#top#top #v-aisites .fo-info{margin:2px 0 14px;padding:12px 14px;border-left:2px solid #E9C46A;font:400 13px/1.5 Inter,sans-serif;color:rgba(244,242,236,.82)!important;-webkit-text-fill-color:rgba(244,242,236,.82)!important}
+html body#top#top#top #v-aisites .fo-info[hidden]{display:none!important}
+
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
@@ -10372,7 +10377,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
   /* ---------- panel shell ---------- */
   var box = document.createElement('div'); box.id = 'goFmtOpts'; box.className = 'fo'; box.hidden = true;
-  box.innerHTML = '<div class="fo-head"><b id="foTitle"></b><span id="foSub"></span></div><div id="foBody"></div>';
+  box.innerHTML = '<div class="fo-head"><b id="foTitle"></b><span id="foSub"></span></div><div id="foBody"></div><p class="fo-info" id="foInfo" hidden></p>';
   chips.parentNode.insertBefore(box, chips.nextSibling);
   var body = $('foBody');
 
@@ -10572,6 +10577,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var isQr = f === 'qr';
     aib.classList.toggle('go-qr-on', isQr);
     if (goBtn && GO_LABEL[f] && !goBtn.disabled) goBtn.textContent = GO_LABEL[f];
+    chrome(f);
     if (isQr) loadLib().catch(function () { });
     if (prev) prev.hidden = !isQr;
     if (aibA) aibA.textContent = isQr ? 'Design a QR code. Choose what it opens, then pick the shape and colors. It is free and ready in a second.' : aibText;
@@ -10580,6 +10586,27 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     $('foTitle').textContent = DEF[f].title + ' options'; $('foSub').textContent = 'Optional. Leave anything you do not care about.';
     body.innerHTML = renderRows(f); box.hidden = false;
   }
+  /* wording and controls that only make sense for websites are hidden for the other formats */
+  var nameIn = $('aiName'), descIn = $('aiDesc'), meterEl = $('goAiPromptMeter'), meterSp = meterEl ? meterEl.querySelector('span') : null, pptBtn = $('pvPpt');
+  var ORIG = { name: nameIn ? nameIn.placeholder : '', desc: descIn ? descIn.placeholder : '', meter: meterSp ? meterSp.textContent : '' };
+  var NAMEPH = { presentation: 'Presentation title (e.g. Company overview)', brochure: 'Brochure title (e.g. Spring catalog)', menu: 'Restaurant or cafe name', card: 'Your full name', estimator: 'Business name', showcase: 'Brand or product name' };
+  var DESCPH = { presentation: 'What is the presentation about? Topic, key points, numbers, who will watch it...', brochure: 'What goes in the brochure? Products, prices, services, who it is for...', menu: 'Describe the place and list your dishes with prices if you have them...', card: 'Job title, company, a short bio and your contact details...', estimator: 'What do you sell and how is the price decided? Services, units, base prices...', showcase: 'Describe the brand or product and the story you want to tell...' };
+  var METER = { presentation: 'Describe your topic. You choose the number of slides above.', brochure: 'Describe what goes in the brochure. You choose the number of pages above.', menu: 'Describe your place and dishes. Prices help.', card: 'Add your title, company and contact details.', estimator: 'Describe your services and how you price them.', showcase: 'Describe the brand or product and its story.' };
+  var INFO = { presentation: 'You get an online link to present from any device, and a PowerPoint (.pptx) file to download and open in PowerPoint.', brochure: 'You get an online link with pages that turn like a book.', menu: 'You get an online menu link and QR codes for your tables.', card: 'You get an online link with a Save contact button.', estimator: 'You get an online link with your price calculator.', showcase: 'You get an online link with a 3D scene that moves as you scroll.' };
+  function chrome(f) {
+    var other = !!DEF[f] && f !== 'website';
+    panel.classList.toggle('go-fmt-x', other);
+    if (nameIn) nameIn.placeholder = other ? NAMEPH[f] : ORIG.name;
+    if (descIn) descIn.placeholder = other ? DESCPH[f] : ORIG.desc;
+    if (meterSp) meterSp.textContent = other ? METER[f] : ORIG.meter;
+    var info = $('foInfo'); if (info) { info.hidden = !other || !INFO[f]; info.textContent = other ? (INFO[f] || '') : ''; }
+    if (other) {
+      var link = document.querySelector('[name=goExportMode][value=link]'); if (link && !link.checked) { link.checked = true; try { link.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { } }
+      if (pur && pur.value && pur.value !== '3d') pur.value = '';
+    }
+  }
+  var pur = $('aiPurpose');
+  if (pptBtn) pptBtn.textContent = 'Download PowerPoint (.pptx)';
   sel.addEventListener('change', show);
   chips.addEventListener('click', function () { setTimeout(show, 0); });
   setInterval(show, 400); show();
