@@ -8019,7 +8019,7 @@ function findFile(name) {
   return candidates.find(p => fs.existsSync(p));
 }
 
-const PAGE_ROUTES = ['/business', '/analytics', '/settings', '/', '/how-it-works', '/features', '/professions', '/pricing', '/about', '/contact', '/build', '/dashboard', '/messages', '/reviews', '/privacy', '/terms', '/reset', '/studio', '/customers', '/calendar', '/orders', '/system', '/releases', '/ai-sites', '/pro', '/compare', '/updates', '/technology', '/login', '/signup', '/brochure', '/code'];
+const PAGE_ROUTES = ['/business', '/analytics', '/settings', '/', '/how-it-works', '/features', '/professions', '/pricing', '/about', '/contact', '/build', '/dashboard', '/messages', '/reviews', '/privacy', '/terms', '/reset', '/studio', '/customers', '/calendar', '/orders', '/system', '/releases', '/ai-sites', '/pro', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/login', '/signup', '/brochure', '/code'];
 app.get(PAGE_ROUTES, (req, res) => {
   const file = findFile('index.html');
   if (!file) return res.send('GoldOffer API is running.');
@@ -8066,7 +8066,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', async (req, res) => {
   try {
-    const publicPages = ['/', '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/about', '/contact', '/build', '/privacy', '/terms'];
+    const publicPages = ['/', '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/about', '/contact', '/build', '/privacy', '/terms'];
     const sites = await User.find({ published: true, slug: { $exists: true, $ne: '' } }).select('slug createdAt').limit(2000).lean();
     const today = new Date().toISOString().slice(0, 10);
     const urls = [
