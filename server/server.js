@@ -5145,31 +5145,41 @@ app.get('/site/:slug/presentation.pptx', chatLimiter, async (req, res) => {
 // Landing-page stock photos: the SERVER fetches real photographs from Wikimedia Commons once,
 // keeps them in memory and serves them from our own domain (no browser CSP / hotlink problems).
 const GO_STOCK_Q = {
-  'hero-reading': 'man reading book armchair', 'hero-barber': 'barber trimming hair', 'hero-dance': 'ballet dancer on stage',
-  'hero-florist': 'florist arranging flowers', 'hero-chef': 'chef cooking kitchen', 'hero-cafe': 'woman laptop cafe',
-  'Barber': 'barber shop haircut', 'Hairdresser': 'hairdresser salon', 'Florist': 'florist flower shop bouquet', 'Cafe': 'cafe coffee interior',
-  'Photographer': 'photographer with camera', 'Restaurant': 'restaurant interior', 'Bakery': 'bakery bread shop', 'Pastry chef': 'pastry chef kitchen'
+  'hero-barber': ['barber shop haircut', 'barber', 'barbershop interior'],
+  'hero-florist': ['florist flower shop', 'florist arranging flowers', 'flower bouquet shop'],
+  'hero-photographer': ['photographer with camera', 'photographer', 'photography studio'],
+  'hero-bakery': ['bakery bread shop', 'baker bread', 'bakery'],
+  'hero-reading': ['man reading book armchair'], 'hero-dance': ['ballet dancer on stage'], 'hero-chef': ['chef cooking kitchen'], 'hero-cafe': ['woman laptop cafe'],
+  'Barber': ['barber shop haircut', 'barber'], 'Hairdresser': ['hairdresser salon', 'hairdresser'], 'Florist': ['florist flower shop bouquet', 'florist'], 'Cafe': ['cafe coffee interior', 'coffee shop'],
+  'Photographer': ['photographer with camera', 'photographer'], 'Restaurant': ['restaurant interior'], 'Bakery': ['bakery bread shop', 'bakery'], 'Pastry chef': ['pastry chef kitchen', 'pastry chef'],
+  'Plumber': ['plumber working pipe', 'plumber'], 'Jeweler': ['jeweler workshop', 'jewelry maker'], 'Tutor': ['tutor teaching student', 'teacher classroom'], 'Gym': ['gym fitness training', 'personal trainer'],
+  'Dentist': ['dentist office', 'dentist'], 'Mechanic': ['auto mechanic garage', 'car mechanic']
 };
 const goStockCache = new Map();
 async function goStockFetch(key, width) {
   const ck = key + '@' + width;
   if (goStockCache.has(ck)) return goStockCache.get(ck);
+  if (goStockCache.size > 120) goStockCache.delete(goStockCache.keys().next().value);
   const ua = { 'User-Agent': 'GoldOfferStudio/1.0 (https://goldoffer.net; contact via site) node-fetch' };
-  const api = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=20&gsrsearch=' + encodeURIComponent(GO_STOCK_Q[key] + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=' + width;
   let out = null;
-  try {
-    const d = await (await fetch(api, { headers: ua })).json();
-    const pages = Object.values((d.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-    for (const pg of pages) {
-      const ii = (pg.imageinfo || [])[0]; if (!ii || ii.mime !== 'image/jpeg') continue;
-      const u = ii.thumburl || ii.url; if (!u || ii.width < width || ii.height < width * 0.5) continue;
-      if (/(logo|flag|map|icon|diagram|drawing|painting|poster|cover|screenshot|signature)/i.test(u)) continue;
-      const r = await fetch(u, { headers: ua }); if (!r.ok) continue;
-      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length < 8000 || buf.length > 3 * 1024 * 1024) continue;
-      out = buf; break;
-    }
-  } catch (e) { out = null; }
-  if (out) goStockCache.set(ck, out); else goStockCache.set(ck, null), setTimeout(() => goStockCache.delete(ck), 10 * 60 * 1000);
+  for (const term of GO_STOCK_Q[key]) {
+    if (out) break;
+    const api = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=' + width;
+    try {
+      const d = await (await fetch(api, { headers: ua })).json();
+      const pages = Object.values((d.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+      for (const pg of pages) {
+        const ii = (pg.imageinfo || [])[0]; if (!ii || ii.mime !== 'image/jpeg') continue;
+        const u = ii.thumburl || ii.url; if (!u || ii.width < 1000 || ii.height < 600) continue;
+        if (width > 1000 && ii.width < ii.height * 1.15) continue;
+        if (/(logo|flag|map|icon|diagram|drawing|painting|poster|cover|screenshot|signature)/i.test(u)) continue;
+        const r = await fetch(u, { headers: ua }); if (!r.ok) continue;
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length < 8000 || buf.length > 3 * 1024 * 1024) continue;
+        out = buf; break;
+      }
+    } catch (e) { out = null; }
+  }
+  if (out) goStockCache.set(ck, out); else { goStockCache.set(ck, null); setTimeout(() => goStockCache.delete(ck), 10 * 60 * 1000); }
   return out;
 }
 app.get('/api/stock/:key', chatLimiter, async (req, res) => {
