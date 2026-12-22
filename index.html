@@ -8731,6 +8731,8 @@ html body#top#top#top [id^="v-cmp-"] .cp-cta{text-align:center;margin-top:90px}
 html body#top#top#top [id^="v-cmp-"] .cp-cta h2{margin:0 0 40px;font:300 clamp(32px,4.4vw,64px)/1 Inter,sans-serif;letter-spacing:-.045em;text-align:center}
 html body#top#top#top #v-compare .cp-go{display:inline-block;margin-top:18px;color:#E9C46A!important;font:500 14px Inter,sans-serif;text-decoration:none}
 html body#top#top#top #v-compare .cp-go:hover{text-decoration:underline}
+html{scroll-behavior:auto!important}
+html body#top#top#top .hm-hero,html body#top#top#top .hm-dark,html body#top#top#top .hm-white{content-visibility:visible}
 
 html body#top#top#top #bg1 stop:first-child{stop-color:#FFD700!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
@@ -8796,7 +8798,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   /* ---------- carousel with 3D perspective ---------- */
   var track = $('hmTrack'), cards = q('.hm-card');
   function tilt() {
-    if (!track) return; var tr = track.getBoundingClientRect(), c = tr.left + tr.width / 2;
+    if (!track) return; var tr = track.getBoundingClientRect(); if (tr.bottom < -200 || tr.top > innerHeight + 200) return; var c = tr.left + tr.width / 2;
     cards.forEach(function (k) { var r = k.getBoundingClientRect(), d = (r.left + r.width / 2 - c) / (tr.width / 2); d = Math.max(-1.6, Math.min(1.6, d)); k.style.transform = 'rotateY(' + (-d * 16) + 'deg) translateZ(' + (-Math.abs(d) * 90) + 'px) scale(' + (1 - Math.abs(d) * .05) + ')'; });
   }
   if (track) {
@@ -8932,7 +8934,12 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   if (!reduce && !('ontouchstart' in window)) {
     var tgt = scrollY, cur = scrollY, raf = 0;
     function lim() { return document.documentElement.scrollHeight - innerHeight; }
-    function tick() { cur += (tgt - cur) * .085; if (Math.abs(tgt - cur) < .4) { cur = tgt; window.scrollTo(0, cur); raf = 0; return; } window.scrollTo(0, cur); raf = requestAnimationFrame(tick); }
+    var lastSet = -1;
+    function stopInertia() { if (raf) { cancelAnimationFrame(raf); raf = 0; } cur = tgt = scrollY; }
+    function tick() { cur += (tgt - cur) * .085; if (Math.abs(tgt - cur) < .4) { cur = tgt; lastSet = cur; window.scrollTo(0, cur); raf = 0; return; } lastSet = cur; window.scrollTo(0, cur); raf = requestAnimationFrame(tick); }
+    /* dragging the scrollbar, keys, or any outside scroll takes over at once */
+    window.addEventListener('pointerdown', function (e) { if (e.clientX >= document.documentElement.clientWidth - 2 || e.clientY >= document.documentElement.clientHeight - 2) stopInertia(); }, { passive: true, capture: true });
+    window.addEventListener('keydown', function () { stopInertia(); }, { passive: true, capture: true });
     window.addEventListener('wheel', function (e) {
       if (!active() || e.ctrlKey) return;
       var t = e.target; while (t && t !== document.body) { var cs = getComputedStyle(t); if (/(auto|scroll)/.test(cs.overflowY) && t.scrollHeight > t.clientHeight + 2 && t !== document.documentElement) return; if (/(auto|scroll)/.test(cs.overflowX) && t.scrollWidth > t.clientWidth + 2 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; t = t.parentElement; }
@@ -8940,10 +8947,11 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       e.preventDefault(); if (!raf) { cur = scrollY; tgt = scrollY; }
       tgt = Math.max(0, Math.min(lim(), tgt + e.deltaY * (e.deltaMode === 1 ? 32 : 1) * .9)); if (!raf) raf = requestAnimationFrame(tick);
     }, { passive: false });
-    window.addEventListener('scroll', function () { if (!raf) { cur = tgt = scrollY; } }, { passive: true });
+    window.addEventListener('scroll', function () { if (raf && Math.abs(scrollY - lastSet) > 3) stopInertia(); else if (!raf) { cur = tgt = scrollY; } }, { passive: true });
   }
 
-  window.addEventListener('scroll', onScroll, { passive: true });
+  var _sp = 0; function onScrollRaf() { if (_sp) return; _sp = requestAnimationFrame(function () { _sp = 0; onScroll(); }); }
+  window.addEventListener('scroll', onScrollRaf, { passive: true });
   window.addEventListener('resize', onScroll);
   setTimeout(onScroll, 100);
   // photos from Wikipedia: repaint a few times while they load
