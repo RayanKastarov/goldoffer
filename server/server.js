@@ -826,7 +826,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     sendMail({
       to: user.email,
       subject: 'New login to your GoldOffer account',
-      text: `Hello,\nYou signed in to your GoldOffer Studio account on ${nowSofia()}.\nIf this was not you, reset your password right away with "Forgot your password?" and write to rayankatsarov2013@gmail.com.`,
+      text: `Hello,\nYou signed in to your GoldOffer Studio account on ${nowSofia()}.\nIf this was not you, reset your password right away with "Forgot your password?" and write to studiogoldoffer@gmail.com.`,
       html: emailShell({
         icon: '&#128274;',
         preheader: 'New sign-in to your account',
@@ -897,7 +897,7 @@ app.post('/api/auth/reset', authLimiter, async (req, res) => {
     sendMail({
       to: user.email,
       subject: 'Your GoldOffer password was changed',
-      text: `Hello,\nThe password of your GoldOffer Studio account was changed on ${nowSofia()}.\nIf this was not you, request a new password right away and write to rayankatsarov2013@gmail.com.`,
+      text: `Hello,\nThe password of your GoldOffer Studio account was changed on ${nowSofia()}.\nIf this was not you, request a new password right away and write to studiogoldoffer@gmail.com.`,
       html: emailShell({
         icon: '&#10003;',
         preheader: 'Your password was changed',
