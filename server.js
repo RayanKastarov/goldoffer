@@ -5104,13 +5104,24 @@ const goTourClean = (s, n) => String(s == null ? '' : s).replace(/[<>`]/g, '').r
 /* ---- step 1: storyboard ---- */
 function goTourStillsPlan(job) {
   const d = String(job.description || '').replace(/\s+/g, ' ').trim().slice(0, 700);
+  const lo = d.toLowerCase();
   const base = 'Ultra realistic professional real-estate photograph, 35mm wide angle, natural light, sharp. The place is exactly as the owner describes it: ' + d + '. ';
-  const sc = [['Arrival', 'Exterior view of the whole building from the entrance side, showing the architecture, floors, colours and materials described.'],
-    ['Outside', 'Exterior view of the garden, pool, terrace or surroundings described, with the building behind.'],
-    ['Living room', 'Interior of the main living room of this building, in the same style, materials and colours.'],
-    ['Kitchen', 'Interior of the kitchen and dining area of this building, in the same style.'],
-    ['Bedroom', 'Interior of the main bedroom of this building, in the same style, with the view if described.'],
-    ['The view', 'The best terrace, balcony or view of this building at golden hour.']];
+  const has = (re) => re.test(lo);
+  const sc = [['Arrival', 'Exterior view of the whole building from the entrance side, showing the architecture, floors, colours and materials described.']];
+  const opt = [
+    [/pool|басейн/, 'The pool', 'The pool area of this building as described, with the building behind it.'],
+    [/garage|гараж|supercar|sports car|car collection|cars\b/, 'The garage', 'Interior of the private garage of this building with the cars described parked inside, showroom lighting, polished floor.'],
+    [/gym|fitness/, 'The gym', 'Interior of the home gym of this building.'],
+    [/cinema|theat/, 'The cinema', 'Interior of the home cinema room of this building.'],
+    [/spa|sauna|jacuzzi|hot tub/, 'The spa', 'Interior of the spa area of this building.'],
+    [/library|office|study/, 'The study', 'Interior of the study or library of this building.'],
+    [/rooftop|roof terrace|roof/, 'The rooftop', 'The rooftop terrace of this building with the view.'],
+    [/garden|olive|trees|lawn/, 'The garden', 'The garden around this building.'],
+    [/beach|sea|ocean|lake|mountain|view|hill/, 'The view', 'The view from the terrace or balcony of this building at golden hour.']
+  ];
+  for (const o of opt) if (has(o[0]) && sc.length < 5) sc.push([o[1], o[2]]);
+  const def = [['Living room', 'Interior of the main living room of this building, in the same style, materials and colours.'], ['Kitchen', 'Interior of the kitchen and dining area of this building, in the same style.'], ['Bedroom', 'Interior of the main bedroom of this building, in the same style, with the view if described.'], ['Terrace', 'The best terrace or balcony of this building at golden hour.']];
+  for (const x of def) if (sc.length < (job.shots || 6)) sc.push(x);
   return { name: job.name || '', tagline: '', style: 'Same building and same style in every picture, consistent light and materials.', shots: sc.slice(0, job.shots || 6).map(x => ({ title: x[0], caption: '', image_prompt: base + x[1], photo_query: '' })) };
 }
 async function goTourStoryboard(key, job) {
