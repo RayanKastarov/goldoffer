@@ -5597,7 +5597,8 @@ function goTourPage(req, res, site) {
 }
 
 /* ===== SCROLL TOUR (free: real photos, scroll-driven walkthrough) ===== */
-const GO_PTOUR_POINTS = Math.max(1, parseInt(process.env.PTOUR_POINTS, 10) || 10);
+const GO_PTOUR_POINTS = Math.max(1, parseInt(process.env.PTOUR_PHOTO_POINTS, 10) || 60);
+const GO_PTOUR_HOUSE_POINTS = Math.max(1, parseInt(process.env.PTOUR_HOUSE_POINTS, 10) || 20);
 const goPtourLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many scroll tours this hour. Please try again later.' } });
 
 
@@ -5760,8 +5761,8 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
       goTourRun(siteId).catch(e => console.error('[ptour] photos', e.message));
       return res.json({ ok: true, async: true, id: String(siteId), siteUrl: PUBLIC_BASE + '/site/' + sub.slug, slug: sub.slug, points: GO_PTOUR_POINTS });
     }
-    spent = await spendCredits(root, GO_PTOUR_POINTS);
-    if (!spent) return res.status(402).json({ message: 'Not enough AI points. A scroll tour costs ' + GO_PTOUR_POINTS + ' points.', needCredits: true, upgrade: true });
+    spent = await spendCredits(root, GO_PTOUR_HOUSE_POINTS);
+    if (!spent) return res.status(402).json({ message: 'Not enough AI points. A scroll tour costs ' + GO_PTOUR_HOUSE_POINTS + ' points.', needCredits: true, upgrade: true });
     const plan = await goHousePlan(key, { name, description, languageName });
     const wanted = String(opts.time || 'auto').toLowerCase();
     const time = ['day', 'dusk', 'night'].includes(wanted) ? wanted : plan.time;
@@ -5782,7 +5783,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
     sub.markModified('aiPage');
     await sub.save(); siteId = sub._id;
     for (let i = 0; i < photos.length; i++) await TourAsset.create({ site: siteId, idx: i, kind: 'img', mime: photos[i].mime, data: photos[i].buf });
-    res.json({ ok: true, id: String(siteId), siteUrl: PUBLIC_BASE + '/site/' + sub.slug, slug: sub.slug, points: GO_PTOUR_POINTS });
+    res.json({ ok: true, id: String(siteId), siteUrl: PUBLIC_BASE + '/site/' + sub.slug, slug: sub.slug, points: GO_PTOUR_HOUSE_POINTS });
   } catch (e) {
     if (siteId) { await TourAsset.deleteMany({ site: siteId }).catch(() => {}); await User.deleteOne({ _id: siteId }).catch(() => {}); }
     if (spent && root) await refundCredits(root, spent);
