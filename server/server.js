@@ -5605,9 +5605,10 @@ async function goStockPhoto(query, kind, used) {
         const dl = await goPtourDownload(f.url);
         used.add(f.url);
         return { dl, found: f };
-      } catch (e) { used.add(f.url); }
+      } catch (e) { used.add(f.url); console.warn('[stock] download failed', goTourErr(e)); }
     }
   }
+  console.warn('[stock] no photo found for', clean, '(tried ' + qs.length + ' searches)');
   return null;
 }
 function goTourKind(text) {
@@ -7222,7 +7223,7 @@ async function goAiCommonsPhotos(query, limit = 5) {
   try {
     const response = await axios.get('https://commons.wikimedia.org/w/api.php', {
       params: { action:'query', generator:'search', gsrsearch:q,
-        gsrnamespace:6, gsrlimit:35, prop:'imageinfo', iiprop:'url|extmetadata|mime',
+        gsrnamespace:6, gsrlimit:35, prop:'imageinfo', iiprop:'url|extmetadata|mime|size',
         iiurlwidth:1400, format:'json', formatversion:2 },
       timeout:8500, headers:{'User-Agent':'GoldOfferStudio/1.0 (website image discovery; contact: support@goldoffer.net)',
         'Accept':'application/json'}
