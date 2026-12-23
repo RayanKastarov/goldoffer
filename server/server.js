@@ -5932,7 +5932,7 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
       },
       freeActiveSite: subs.find(x => x.aiGenerated) ? { id: String(subs.find(x => x.aiGenerated)._id), siteName: subs.find(x => x.aiGenerated).siteName || 'AI website', slug: subs.find(x => x.aiGenerated).slug, siteUrl: subs.find(x => x.aiGenerated).slug ? `${PUBLIC_BASE}/site/${subs.find(x => x.aiGenerated).slug}` : null } : null,
       currentId: String(req.user.id), rootId: String(root._id), cap: SITE_CAP(root), plan: planOf(root), planLimits: limitsOf(root), canTemplate: hasFeature(root, 'templateSites'), aiReady: !!process.env.OPENROUTER_API_KEY,
-      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
+      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, format: (u.aiPage && u.aiPage.format) || 'website', isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
     });
   } catch (e) { console.error('[my-sites] Cannot load account sites:', e); res.status(500).json({ message: 'Could not load your sites. Check server logs and MongoDB connection.' }); }
 });
