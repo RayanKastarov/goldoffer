@@ -5170,9 +5170,32 @@ async function goTourFreeImageModels(key) {
   const ids = [...new Set([process.env.TOUR_FREE_IMAGE_MODEL, 'x-ai/grok-imagine-image-quality:free', ...found, 'recraft/recraft-v4.1-flash-v2:free'].filter(Boolean))].slice(0, 5);
   goTourFreeCache.at = Date.now(); goTourFreeCache.ids = ids; return ids;
 }
+const GO_POLL = (process.env.POLLINATIONS_BASE || 'https://image.pollinations.ai').replace(/\/$/, '');
+async function goTourPollinations(prompt, aspect) {
+  const w = aspect === '9:16' ? 720 : 1280, h = aspect === '9:16' ? 1280 : 720;
+  let lastErr;
+  for (let k = 0; k < 4; k++) {
+    try {
+      const url = GO_POLL + '/prompt/' + encodeURIComponent(String(prompt).slice(0, 900)) + '?model=flux&width=' + w + '&height=' + h + '&nologo=true&enhance=false&seed=' + Math.floor(Math.random() * 1e9);
+      const r = await axios.get(url, { responseType: 'arraybuffer', timeout: 120000, maxContentLength: 20 * 1024 * 1024 });
+      const mime = String(r.headers['content-type'] || '').split(';')[0];
+      const buf = Buffer.from(r.data);
+      if (!/^image\//.test(mime) || buf.length < 5000) throw new Error('Not an image');
+      return { buf, mime };
+    } catch (e) {
+      lastErr = e;
+      const st = e.response && e.response.status;
+      console.warn('[tour] pollinations', st || '', goTourErr(e));
+      if (st === 400 || st === 401 || st === 403) break;
+      await goTourSleep(st === 429 ? 16000 : 6000);
+    }
+  }
+  throw lastErr || new Error('Pollinations failed');
+}
 async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly) {
   const headers = goTourHeaders(key);
   let lastErr;
+  if (freeOnly) { try { return await goTourPollinations(prompt, aspect); } catch (e) { lastErr = e; } }
   const models = freeOnly ? await goTourFreeImageModels(key) : goTourImageModels();
   for (const model of models) {
     for (const withRefs of (refs.length ? [true, false] : [false])) {
