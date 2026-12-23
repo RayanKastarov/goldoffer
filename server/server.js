@@ -5081,10 +5081,22 @@ async function goTourAddCost(siteId, c) {
 }
 function goTourJson(text) {
   let t = String(text || '').trim();
-  const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) t = f[1];
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('The AI did not return a plan.');
-  return JSON.parse(t.slice(a, b + 1));
+  const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f && f[1].indexOf('{') >= 0) t = f[1];
+  // take the first complete {...} object, ignoring braces inside strings and any text after it
+  let lastErr = null;
+  for (let a = t.indexOf('{'); a >= 0; a = t.indexOf('{', a + 1)) {
+    let depth = 0, inStr = false, esc = false, end = -1;
+    for (let k = a; k < t.length; k++) {
+      const c = t[k];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '{') depth++; else if (c === '}') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) break;
+    const raw = t.slice(a, end + 1);
+    try { return JSON.parse(raw); } catch (e) { lastErr = e; }
+    try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1')); } catch (e) { lastErr = e; }
+  }
+  throw new Error(lastErr ? 'The AI answer was not valid. Please try again.' : 'The AI did not return a plan.');
 }
 const goTourClean = (s, n) => String(s == null ? '' : s).replace(/[<>`]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
