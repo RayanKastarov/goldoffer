@@ -5737,6 +5737,11 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
     if (String(opts.look || 'photos') === 'photos') {
       if (goPhotoDaily.day !== goTourDay()) { goPhotoDaily.day = goTourDay(); goPhotoDaily.n = 0; }
       if (goPhotoDaily.n >= (parseInt(process.env.PHOTO_TOUR_DAILY_MAX, 10) || 8)) return res.status(429).json({ message: 'The free AI picture limit for today is used up. Choose "3D house" for the look, or try again tomorrow.' });
+      if (isFree) return res.status(402).json({ message: 'Scroll tours with realistic AI pictures are for Pro and Agency. On the free plan choose "3D house" in Look.', upgrade: true });
+      const ms = new Date(); const monthStart = new Date(Date.UTC(ms.getUTCFullYear(), ms.getUTCMonth(), 1));
+      const mine = (await User.find({ ownerId: root._id, 'aiPage.tour.stills': true, 'aiPage.tour.createdAt': { $gte: monthStart } }).select('aiPage.tour.refunded').lean()).filter(x => !(x.aiPage && x.aiPage.tour && x.aiPage.tour.refunded)).length;
+      const myLimit = planOf(root) === 'agency' ? (parseInt(process.env.PTOUR_MONTHLY_AGENCY, 10) || 15) : (parseInt(process.env.PTOUR_MONTHLY_PRO, 10) || 8);
+      if (mine >= myLimit) return res.status(429).json({ message: 'You reached your limit of ' + myLimit + ' scroll tours with AI pictures this month on the ' + limitsOf(root).name + ' plan. The 3D house has no such limit.', upgrade: planOf(root) !== 'agency' });
       const busy = await User.exists({ ownerId: root._id, 'aiPage.format': 'tour', 'aiPage.tour.stills': true, 'aiPage.tour.status': { $in: ['queued', 'storyboard', 'images'] }, 'aiPage.tour.updatedAt': { $gt: new Date(Date.now() - 15 * 60 * 1000) } });
       if (busy) return res.status(429).json({ message: 'A scroll tour with AI pictures is still being made. Wait for it to finish first.' });
       let photoId = '';
