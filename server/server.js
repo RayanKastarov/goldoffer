@@ -5102,6 +5102,17 @@ function goTourJson(text) {
 const goTourClean = (s, n) => String(s == null ? '' : s).replace(/[<>`]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /* ---- step 1: storyboard ---- */
+function goTourStillsPlan(job) {
+  const d = String(job.description || '').replace(/\s+/g, ' ').trim().slice(0, 700);
+  const base = 'Ultra realistic professional real-estate photograph, 35mm wide angle, natural light, sharp. The place is exactly as the owner describes it: ' + d + '. ';
+  const sc = [['Arrival', 'Exterior view of the whole building from the entrance side, showing the architecture, floors, colours and materials described.'],
+    ['Outside', 'Exterior view of the garden, pool, terrace or surroundings described, with the building behind.'],
+    ['Living room', 'Interior of the main living room of this building, in the same style, materials and colours.'],
+    ['Kitchen', 'Interior of the kitchen and dining area of this building, in the same style.'],
+    ['Bedroom', 'Interior of the main bedroom of this building, in the same style, with the view if described.'],
+    ['The view', 'The best terrace, balcony or view of this building at golden hour.']];
+  return { name: job.name || '', tagline: '', style: 'Same building and same style in every picture, consistent light and materials.', shots: sc.slice(0, job.shots || 6).map(x => ({ title: x[0], caption: '', image_prompt: base + x[1], photo_query: '' })) };
+}
 async function goTourStoryboard(key, job) {
   const count = job.shots;
   const sys = 'You are a film director and a world-class photographer planning a cinematic video tour of a place or a product, made of ' + count + ' short shots that will be joined into one film. ' +
@@ -5109,22 +5120,30 @@ async function goTourStoryboard(key, job) {
     'Start with an establishing exterior or overview shot and end with the strongest hero shot. Choose the ' + count + ' most compelling spaces or scenes for this subject (a property, hotel, restaurant, shop, product or venue). Every image_prompt must be in English and must repeat the key elements of the style so the shots match. Titles and captions must be written in ' + job.languageName + '.' + (job.stills ? ' IMPORTANT: the customer wrote exactly what the place looks like. Every detail they wrote (architecture style, colours, materials, number of floors, rooms, pool, garden, view, setting, time of day) MUST appear in the prompts, and you must never replace or contradict it with ideas of your own; only fill in what they did not say. Use these shots in this order when they fit: 1 exterior at the entrance, 2 exterior with the pool or garden or view, then the main rooms they mention (living room, kitchen, bedroom, bathroom), and finish with the best terrace or view. Every image_prompt must describe an ultra realistic professional real-estate photograph (like a 35mm wide-angle architectural photo), never a drawing or render look.' : '');
   const userParts = [{ type: 'text', text: 'Name: ' + (job.name || '(none)') + '\nDescription from the customer: ' + (job.description || '(none)') + (job.hasPhoto ? '\nA reference photo is attached: keep the real architecture, materials, colours and setting of what it shows.' : '\nNo photo was given: invent a tasteful, believable subject that fits the description.') }];
   if (job.photoUrl) userParts.push({ type: 'image_url', image_url: { url: job.photoUrl } });
-  const model = process.env.TOUR_STORY_MODEL || process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
-  let r;
-  try {
-    r = await axios.post(GO_OR + '/chat/completions', { model, max_tokens: 2600, temperature: 0.7, messages: [{ role: 'system', content: sys }, { role: 'user', content: userParts }] }, { headers: goTourHeaders(key), timeout: 90000 });
-  } catch (e) {
-    if (!job.photoUrl) throw e;
-    // model without vision: retry text only
-    r = await axios.post(GO_OR + '/chat/completions', { model, max_tokens: 2600, temperature: 0.7, messages: [{ role: 'system', content: sys }, { role: 'user', content: userParts[0].text }] }, { headers: goTourHeaders(key), timeout: 90000 });
+  const models = [...new Set([process.env.TOUR_STORY_MODEL, process.env.OPENROUTER_MODEL, 'openai/gpt-oss-20b:free', 'meta-llama/llama-3.3-70b-instruct:free', 'openai/gpt-4o-mini'].filter(Boolean))];
+  let j = null, lastErr = null;
+  for (const model of models) {
+    for (const withPhoto of (job.photoUrl ? [true, false] : [false])) {
+      try {
+        const body = { model, max_tokens: 3500, temperature: 0.6, messages: [{ role: 'system', content: sys }, { role: 'user', content: withPhoto ? userParts : userParts[0].text }] };
+        const r = await axios.post(GO_OR + '/chat/completions', body, { headers: goTourHeaders(key), timeout: 90000 });
+        const msg = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message;
+        const content = typeof (msg && msg.content) === 'string' ? msg.content : Array.isArray(msg && msg.content) ? msg.content.map(p => p.text || '').join('') : '';
+        const parsed = goTourJson(content);
+        if (Array.isArray(parsed.shots) && parsed.shots.length >= 3) { j = parsed; break; }
+        throw new Error('plan too short');
+      } catch (e) { lastErr = e; console.warn('[tour] storyboard', model, withPhoto ? 'photo' : 'text', goTourErr(e)); }
+    }
+    if (j) break;
   }
-  const msg = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message;
-  const content = typeof (msg && msg.content) === 'string' ? msg.content : Array.isArray(msg && msg.content) ? msg.content.map(p => p.text || '').join('') : '';
-  const j = goTourJson(content);
+  if (!j) {
+    if (!job.stills) throw lastErr || new Error('The AI could not plan the tour.');
+    j = goTourStillsPlan(job);
+  }
   const shots = (Array.isArray(j.shots) ? j.shots : []).slice(0, count).map((s, i) => ({
     title: goTourClean(s && s.title, 40) || 'Scene ' + (i + 1),
     caption: goTourClean(s && s.caption, 140),
-    image_prompt: goTourClean(s && s.image_prompt, 900),
+    image_prompt: goTourClean(s && s.image_prompt, 1500),
     motion_prompt: goTourClean(s && s.motion_prompt, 240) || 'slow cinematic camera move forward',
     query: goTourClean(s && s.photo_query, 60),
     img: false, video: 'pending', jobId: '', polling: ''
@@ -5319,7 +5338,7 @@ async function goTourRun(siteId) {
     if (t.stills) {
       site = await User.findById(siteId); t = site.aiPage.tour;
       const ok = t.shots.map((sh, i) => ({ sh, i })).filter(x => have.has(x.i));
-      if (ok.length < 3) { await goStillsTo3d(siteId, key); return; }
+      if (ok.length < 3) return goTourFinishFail(siteId, rootId, 'The free AI picture models did not answer (only ' + ok.length + ' pictures). Your points were returned. Try again in a few minutes.');
       const shots = ok.map(({ sh, i }, k) => ({ title: sh.title, caption: sh.caption, facts: [], fx: 50, fy: k % 2 ? 58 : 46, photo: i, img: true }));
       await User.updateOne({ _id: siteId }, { $set: { 'aiPage.format': 'ptour', 'aiPage.tour.shots': shots, 'aiPage.tour.status': 'done', 'aiPage.tour.stage': 'Ready', 'aiPage.tour.calm': false, 'aiPage.tour.ai': true, 'aiPage.tour.cost': 0, 'aiPage.tour.updatedAt': new Date() } });
       return;
@@ -5400,7 +5419,6 @@ async function goTourRun(siteId) {
     console.error('[tour] run failed', goTourErr(e));
     try {
       const cur = await User.findById(siteId).select('aiPage.tour.stills aiPage.tour.status aiPage.format').lean();
-      if (cur && cur.aiPage && cur.aiPage.format === 'tour' && cur.aiPage.tour && cur.aiPage.tour.stills && cur.aiPage.tour.status !== 'done') { await goStillsTo3d(siteId, process.env.OPENROUTER_API_KEY); return; }
     } catch (e2) { console.error('[tour] 3d fallback failed', goTourErr(e2)); }
     const code = e.response && e.response.status;
     const msg = code === 402 ? 'The AI video service has no credit left. Your points were returned.' : 'The tour could not be finished. Your points were returned.';
