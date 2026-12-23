@@ -8955,7 +8955,8 @@ html body#top#top#top #v-aisites .wn-frame{position:relative;display:block;aspec
 html body#top#top#top #v-aisites .wn-frame iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;transform:scale(var(--s));pointer-events:none;opacity:0;transition:opacity .5s ease;background:#fff}
 html body#top#top#top #v-aisites .wn-frame.is-on iframe{opacity:1}
 html body#top#top#top #v-aisites .wn-skel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:rgba(244,242,236,.5)}
-html body#top#top#top #v-aisites .wn-skel b{font:600 40px/1 Inter,sans-serif;color:rgba(233,196,106,.7)}
+html body#top#top#top #v-aisites .wn-skel u{display:block;width:46px;height:2px;border-radius:2px;background:rgba(233,196,106,.55);animation:wnPulse 1.4s ease-in-out infinite}
+@keyframes wnPulse{0%,100%{opacity:.3;transform:scaleX(.6)}50%{opacity:1;transform:scaleX(1)}}
 html body#top#top#top #v-aisites .wn-skel em{font:400 12px/1 Inter,sans-serif;font-style:normal}
 html body#top#top#top #v-aisites .wn-body{display:grid;gap:9px;padding:16px 18px 16px}
 html body#top#top#top #v-aisites .wn-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -10838,8 +10839,8 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   function card(x, curId) {
     var f = x.format || 'website', u = x.siteUrl || '', label = x.isMain ? 'Main site' : (FMT[f] || 'Website');
     var frame = u
-      ? '<a class="wn-frame" href="' + esc(u) + '" target="_blank" rel="noopener" data-src="' + esc(u) + '" aria-label="Open ' + esc(x.siteName) + '"><span class="wn-skel"><b>' + esc((x.siteName || 'G').charAt(0).toUpperCase()) + '</b><em>Loading preview</em></span></a>'
-      : '<div class="wn-frame"><span class="wn-skel"><b>' + esc((x.siteName || 'G').charAt(0).toUpperCase()) + '</b><em>Not published yet</em></span></div>';
+      ? '<a class="wn-frame" href="' + esc(u) + '" target="_blank" rel="noopener" data-src="' + esc(u) + '" aria-label="Open ' + esc(x.siteName) + '"><span class="wn-skel"><u></u><em>Loading preview</em></span></a>'
+      : '<div class="wn-frame"><span class="wn-skel"><u></u><em>Not published yet</em></span></div>';
     var more = (x.id === curId ? '<span class="wn-cur">Active in dashboard</span>' : '<button type="button" class="wn-link" onclick="switchSite(\'' + x.id + '\')">Use in dashboard</button>') + (!x.isMain ? '<button type="button" class="wn-link" onclick="deleteSite(\'' + x.id + '\')">Delete</button>' : '');
     return '<article class="wn' + (x.id === curId ? ' cur' : '') + '" data-fmt="' + esc(f) + '">' + frame + '<div class="wn-body"><div class="wn-top"><b>' + esc(x.siteName || 'Untitled') + '</b><span class="wn-tag">' + esc(label) + '</span></div><small class="wn-url">' + esc(u ? u.replace(/^https?:\/\//, '') : 'No link yet') + '</small><div class="wn-acts">' + acts(x, f) + '</div><div class="wn-more">' + more + '</div></div></article>';
   }
