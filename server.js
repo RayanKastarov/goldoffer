@@ -4990,6 +4990,489 @@ function prepSite(req, user) {
   return true;
 }
 
+/*TOUR_START*/
+const GO_TOUR_PAGE_CSS = "*{box-sizing:border-box;margin:0;padding:0}\nhtml,body{height:100%;background:#050507;color:#F4EEDD;font-family:Inter,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}\nbutton,a.btn{font:inherit;color:#F4EEDD;background:rgba(5,5,7,.55);border:1px solid rgba(233,196,106,.55);border-radius:999px;padding:11px 20px;font-size:14px;letter-spacing:.02em;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background .25s,border-color .25s,color .25s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}\nbutton:hover,a.btn:hover{background:rgba(233,196,106,.16);border-color:#E9C46A;color:#fff}\n.stage{position:fixed;inset:0;background:#000}\n.layer{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;overflow:hidden}\n.layer.on{opacity:1}\n.layer video,.layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}\n.stage.contain .layer video,.stage.contain .layer img{object-fit:contain}\n.layer.zoom img{animation:kz 6s ease-out forwards}\n.layer.zoom2 img{animation:kz2 6s ease-out forwards}\n@keyframes kz{from{transform:scale(1)}to{transform:scale(1.09)}}\n@keyframes kz2{from{transform:scale(1.09) translateX(1.5%)}to{transform:scale(1)}}\n.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 20%,transparent 55%,rgba(0,0,0,.78))}\n.segs{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;gap:5px;z-index:5}\n.segs i{flex:1;height:3px;background:rgba(244,238,221,.28);border-radius:3px;overflow:hidden}\n.segs b{display:block;height:100%;width:0;background:#E9C46A}\n.tap{position:fixed;top:0;bottom:0;z-index:3;cursor:pointer;-webkit-tap-highlight-color:transparent}\n#tapL{left:0;width:28%}#tapR{right:0;width:28%}#tapC{left:28%;right:28%}\n.cap{position:fixed;left:0;right:0;bottom:calc(86px + env(safe-area-inset-bottom));padding:0 clamp(18px,5vw,64px);z-index:4;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none;max-width:760px}\n.cap.in{opacity:1;transform:none}\n.cap small{display:block;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#E9C46A;margin-bottom:8px}\n.cap p{font-size:clamp(20px,3.2vw,34px);line-height:1.25;font-weight:500;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.6)}\n.bar{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(14px,4vw,40px) calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:6;flex-wrap:wrap}\n.bar .nm{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,238,221,.8)}\n.bar .acts{display:flex;gap:8px;flex-wrap:wrap}\n.intro{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,.2));opacity:0;pointer-events:none;transition:opacity .9s}\n.intro.on{opacity:1}\n.intro h1{font-size:clamp(34px,7vw,84px);font-weight:600;letter-spacing:.01em;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6)}\n.intro p{margin-top:14px;font-size:clamp(14px,2vw,20px);color:#E9C46A;letter-spacing:.18em;text-transform:uppercase}\n.big{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}\n.big.on{display:flex}\n.big button{padding:18px 36px;font-size:16px}\n.end{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:rgba(5,5,7,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}\n.end.on{display:flex}\n.end h2{font-size:clamp(28px,5vw,52px);font-weight:600}\n.end p{color:#E9C46A;letter-spacing:.16em;text-transform:uppercase;font-size:13px}\n.end .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}\nbody.paused .segs i:first-child{outline:0}\n.badge{position:fixed;right:12px;top:calc(34px + env(safe-area-inset-top));z-index:6;font-size:11px;letter-spacing:.06em;color:rgba(244,238,221,.55)}\n.badge a{color:inherit}\n/* waiting screen */\n.wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 0,#17140d,#050507 70%)}\n.wcard{width:min(560px,100%);border:1px solid rgba(233,196,106,.35);border-radius:20px;padding:clamp(22px,5vw,38px);background:rgba(16,16,20,.78)}\n.wcard small{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#E9C46A}\n.wcard h1{font-size:clamp(24px,5vw,34px);font-weight:600;margin:10px 0 6px}\n.wcard p{color:rgba(244,238,221,.7);font-size:14px;line-height:1.5}\n.track{height:6px;border-radius:6px;background:rgba(244,238,221,.14);margin:22px 0 8px;overflow:hidden}\n.track b{display:block;height:100%;width:0;background:linear-gradient(90deg,#B8922F,#E9C46A);border-radius:6px;transition:width 1.2s ease;position:relative;overflow:hidden}\n.track b:after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:sh 1.8s linear infinite}\n@keyframes sh{to{transform:translateX(100%)}}\n.wrow{display:flex;justify-content:space-between;font-size:13px;color:rgba(244,238,221,.75)}\n.wsteps{list-style:none;margin-top:18px;display:grid;gap:8px;font-size:14px;color:rgba(244,238,221,.45)}\n.wsteps li.on{color:#F4EEDD}\n.wsteps li:before{content:\"\";display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid rgba(233,196,106,.7);margin-right:10px}\n.wsteps li.on:before{background:#E9C46A}\n.wthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}\n.wthumbs img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;border:1px solid rgba(233,196,106,.25);animation:fi .8s ease}\n@keyframes fi{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}\n.werr{color:#f0b4a8;margin-top:14px;font-size:14px}\nbody:not(.failed) .werr{display:none}\nbody.failed .track,body.failed .wsteps{display:none}\n.wnote{margin-top:16px;font-size:12px;color:rgba(244,238,221,.45)}\n@media (prefers-reduced-motion:reduce){.layer{transition:none}.track b:after{animation:none}}\n@media (max-width:600px){.bar .nm{display:none}.bar{justify-content:center}.cap{bottom:calc(88px + env(safe-area-inset-bottom))}.badge{top:calc(26px + env(safe-area-inset-top))}}\n";
+const GO_TOUR_PLAYER_JS = "(function () {\n  'use strict';\n  var C = JSON.parse(document.getElementById('tour-cfg').textContent);\n  var $ = function (id) { return document.getElementById(id); };\n  var base = '/site/' + encodeURIComponent(C.slug) + '/tour/';\n  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }\n\n  /* ---------- while the tour is being made ---------- */\n  if (C.status !== 'done') {\n    var wait = $('wait'); if (!wait) return;\n    var bar = $('wbar'), pct = $('wpct'), stage = $('wstage'), steps = $('wsteps'), thumbs = $('wthumbs'), err = $('werr');\n    var shown = {};\n    function paint(s) {\n      if (bar) bar.style.width = s.percent + '%';\n      if (pct) pct.textContent = s.percent + '%';\n      if (stage) stage.textContent = s.status === 'failed' ? 'Could not finish' : (s.stage || 'Working');\n      if (steps) {\n        var rows = [['Plan the tour', s.status !== 'queued' && s.status !== 'storyboard'], ['Pictures ' + s.images + ' / ' + s.total, s.status === 'videos' || s.status === 'done'], ['Clips ' + s.videos + ' / ' + s.total, s.status === 'done']];\n        steps.textContent = '';\n        rows.forEach(function (r) { var li = document.createElement('li'); li.className = r[1] ? 'on' : ''; li.textContent = r[0]; steps.appendChild(li); });\n      }\n      if (thumbs) (s.shots || []).forEach(function (sh, i) {\n        if (sh.img && !shown[i]) { shown[i] = 1; var im = new Image(); im.alt = ''; im.src = base + 'img/' + i + '?t=' + Date.now(); thumbs.appendChild(im); }\n      });\n      if (s.status === 'failed') { document.body.classList.add('failed'); if (err) err.textContent = s.error || 'Something went wrong. Your points were returned.'; }\n    }\n    paint(C);\n    if (C.status === 'failed') return;\n    var tick = function () {\n      fetch(base + 'status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {\n        paint(s);\n        if (s.status === 'done') { location.reload(); return; }\n        if (s.status !== 'failed') setTimeout(tick, 4000);\n      }).catch(function () { setTimeout(tick, 6000); });\n    };\n    setTimeout(tick, 3000);\n    return;\n  }\n\n  /* ---------- player ---------- */\n  var shots = (C.shots || []).map(function (s, i) { return { i: i, title: s.title, caption: s.caption, video: s.video === 'done', img: s.img }; }).filter(function (s) { return s.video || s.img; });\n  if (!shots.length) return;\n  var stageEl = $('stage'), cap = $('cap'), capT = $('capT'), capC = $('capC'), segs = $('segs'), intro = $('intro'), endc = $('end'), playBtn = $('big');\n  var layers = [0, 1].map(function (n) {\n    var d = document.createElement('div'); d.className = 'layer';\n    var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';\n    var im = document.createElement('img'); im.alt = '';\n    d.appendChild(v); d.appendChild(im); stageEl.appendChild(d);\n    return { d: d, v: v, im: im, idx: -1 };\n  });\n  var cur = -1, active = 0, paused = false, timer = null, startedAt = 0, stillMs = 5200, ended = false, started = false;\n  var segEls = shots.map(function () { var s = document.createElement('i'); var b = document.createElement('b'); s.appendChild(b); segs.appendChild(s); return b; });\n\n  function fit() {\n    var r = innerWidth / innerHeight, v = C.aspect === '9:16' ? 9 / 16 : 16 / 9;\n    stageEl.className = 'stage ' + (Math.abs(Math.log(r / v)) < 0.3 ? 'cover' : 'contain');\n  }\n  addEventListener('resize', fit); fit();\n\n  function load(L, k) {\n    var sh = shots[k]; L.idx = k;\n    L.d.classList.remove('still', 'zoom', 'zoom2');\n    if (sh.video) { L.d.classList.remove('is-still'); L.v.style.display = 'block'; L.im.style.display = 'none'; L.v.src = base + 'clip/' + sh.i; L.v.load(); }\n    else { L.d.classList.add('is-still'); L.v.removeAttribute('src'); L.v.style.display = 'none'; L.im.style.display = 'block'; L.im.src = base + 'img/' + sh.i; }\n  }\n  function setSegs(k, frac) { segEls.forEach(function (b, n) { b.style.width = (n < k ? 100 : n === k ? Math.round(frac * 100) : 0) + '%'; }); }\n  function caption(k) {\n    cap.classList.remove('in');\n    setTimeout(function () { capT.textContent = shots[k].title; capC.textContent = shots[k].caption; cap.classList.add('in'); }, 250);\n  }\n  function clearTimer() { if (timer) { cancelAnimationFrame(timer); timer = null; } }\n  function loop() {\n    var L = layers[active], sh = shots[cur], frac;\n    if (sh.video) { var d = L.v.duration || 0; frac = d ? L.v.currentTime / d : 0; }\n    else { frac = (performance.now() - startedAt) / stillMs; if (frac >= 1 && !paused) { next(); return; } }\n    setSegs(cur, Math.min(1, frac));\n    timer = requestAnimationFrame(loop);\n  }\n  function go(k, instant) {\n    clearTimer(); ended = false; endc.classList.remove('on');\n    if (k >= shots.length) { finish(); return; }\n    if (k < 0) k = 0;\n    var L = layers[1 - active];\n    if (L.idx !== k) load(L, k);\n    var old = layers[active];\n    cur = k; active = 1 - active;\n    var L2 = layers[active];\n    var show = function () {\n      L2.d.classList.add('on'); if (old !== L2) { setTimeout(function () { if (layers[active] !== old) { old.d.classList.remove('on'); try { old.v.pause(); } catch (e) { } } }, 900); }\n      caption(k); startedAt = performance.now();\n      if (!shots[k].video && !reduce) L2.d.classList.add(k % 2 ? 'zoom2' : 'zoom');\n      timer = requestAnimationFrame(loop);\n      var nx = layers[1 - active], nk = k + 1;\n      if (nk < shots.length && nx.idx !== nk) load(nx, nk);\n    };\n    if (shots[k].video) {\n      L2.v.currentTime = 0;\n      var p = L2.v.play();\n      var fire = function () { show(); };\n      if (p && p.then) p.then(fire, function () { if (!started) showPlay(); else fire(); }); else fire();\n      L2.v.onended = function () { if (!paused) next(); };\n    } else show();\n    if (paused) { paused = false; document.body.classList.remove('paused'); }\n  }\n  function next() { go(cur + 1); }\n  function prev() { go(cur - 1); }\n  function finish() {\n    clearTimer(); ended = true; setSegs(shots.length, 1);\n    endc.classList.add('on'); cap.classList.remove('in');\n  }\n  function toggle() {\n    if (ended) return go(0);\n    var L = layers[active]; paused = !paused; document.body.classList.toggle('paused', paused);\n    if (paused) { if (shots[cur].video) L.v.pause(); clearTimer(); }\n    else { if (shots[cur].video) L.v.play(); else startedAt = performance.now() - (parseFloat(segEls[cur].style.width) / 100) * stillMs; timer = requestAnimationFrame(loop); }\n  }\n  function showPlay() { playBtn.classList.add('on'); }\n  function begin() {\n    started = true; playBtn.classList.remove('on'); intro.classList.add('on');\n    layers[1].v.muted = layers[0].v.muted = true;\n    setTimeout(function () { intro.classList.remove('on'); }, 3200);\n    go(0);\n  }\n  playBtn.addEventListener('click', function (e) { e.stopPropagation(); begin(); });\n  $('again').addEventListener('click', function (e) { e.stopPropagation(); go(0); });\n  $('tapL').addEventListener('click', function () { if (started) prev(); });\n  $('tapR').addEventListener('click', function () { if (started) next(); });\n  $('tapC').addEventListener('click', function () { if (started) toggle(); });\n  addEventListener('keydown', function (e) {\n    if (e.key === ' ') { e.preventDefault(); if (!started) begin(); else toggle(); }\n    else if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') prev();\n  });\n  var sh = $('share');\n  if (sh) sh.addEventListener('click', function () {\n    var u = location.href.split('#')[0];\n    if (navigator.share) navigator.share({ title: C.name, url: u }).catch(function () { });\n    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { sh.textContent = 'Link copied'; setTimeout(function () { sh.textContent = 'Share'; }, 1800); });\n  });\n  document.addEventListener('visibilitychange', function () { if (document.hidden && started && !paused && !ended) toggle(); });\n  // start automatically (muted); if the browser refuses, a Play button appears\n  begin();\n})();\n";
+function goTourPageHtml(cfg, base) {
+  const esc2 = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const url = base + '/site/' + encodeURIComponent(cfg.slug);
+  const head = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>' + esc2(cfg.name) + '</title>' +
+    '<meta name="description" content="' + esc2(cfg.tagline || (cfg.name + ' - video tour')) + '"><meta property="og:title" content="' + esc2(cfg.name) + '"><meta property="og:description" content="' + esc2(cfg.tagline || 'Video tour') + '">' +
+    (cfg.status === 'done' ? '<meta property="og:image" content="' + esc2(url + '/tour/img/0') + '">' : '') +
+    '<meta name="theme-color" content="#050507"><style>' + GO_TOUR_PAGE_CSS + '</style></head>';
+  let body;
+  if (cfg.status === 'done') {
+    const hasZip = true;
+    body = '<body><div class="stage cover" id="stage"></div><div class="shade"></div><div class="segs" id="segs"></div>' +
+      '<div class="tap" id="tapL"></div><div class="tap" id="tapR"></div><div class="tap" id="tapC"></div>' +
+      '<div class="intro" id="intro"><h1>' + esc2(cfg.name) + '</h1>' + (cfg.tagline ? '<p>' + esc2(cfg.tagline) + '</p>' : '') + '</div>' +
+      '<div class="cap" id="cap"><small id="capT"></small><p id="capC"></p></div>' +
+      '<div class="bar"><span class="nm">' + esc2(cfg.name) + '</span><div class="acts"><button type="button" id="share">Share</button>' +
+      (hasZip ? '<a class="btn" href="' + esc2('/site/' + encodeURIComponent(cfg.slug) + '/tour/download.zip') + '">Download clips</a>' : '') +
+      (cfg.phone ? '<a class="btn" href="tel:' + esc2(String(cfg.phone).replace(/[^0-9+]/g, '')) + '">Enquire</a>' : '') + '</div></div>' +
+      '<div class="big" id="big"><button type="button">Play the tour</button></div>' +
+      '<div class="end" id="end"><p>The end</p><h2>' + esc2(cfg.name) + '</h2><div class="row"><button type="button" id="again">Watch again</button>' +
+      (cfg.phone ? '<a class="btn" href="tel:' + esc2(String(cfg.phone).replace(/[^0-9+]/g, '')) + '">Enquire</a>' : '') + '</div></div>' +
+      (cfg.badge ? '<div class="badge">Made with <a href="' + esc2(base) + '" target="_blank" rel="noopener">GoldOffer Studio</a></div>' : '');
+  } else {
+    body = '<body><div class="wait" id="wait"><div class="wcard"><small>AI video tour</small><h1>' + esc2(cfg.status === 'failed' ? 'This tour could not be finished' : 'Your tour is being filmed') + '</h1>' +
+      '<p>' + esc2(cfg.status === 'failed' ? '' : 'The AI plans the scenes, creates the pictures and films each clip. This takes a few minutes. You can close this page and come back later.') + '</p>' +
+      '<div class="track"><b id="wbar"></b></div><div class="wrow"><span id="wstage"></span><span id="wpct"></span></div>' +
+      '<ul class="wsteps" id="wsteps"></ul><div class="wthumbs" id="wthumbs"></div><p class="werr" id="werr"></p>' +
+      (cfg.badge ? '<p class="wnote">Made with GoldOffer Studio</p>' : '') + '</div></div>';
+  }
+  return head + body + '<script type="application/json" id="tour-cfg">' + json + '</script><script>' + GO_TOUR_PLAYER_JS + '</script></body></html>';
+}
+
+/* ===== AI VIDEO TOUR (OpenRouter images + image-to-video) ===== */
+const GO_TOUR_POINTS = Math.max(1, parseInt(process.env.TOUR_POINTS, 10) || 150);
+const GO_TOUR_DAILY_MAX = Math.max(1, parseInt(process.env.TOUR_DAILY_MAX, 10) || 25);
+const GO_TOUR_VIDEO_WAIT_MS = 14 * 60 * 1000;
+const GO_TOUR_MAX_STORED_VIDEO = 12 * 1024 * 1024;
+const GO_OR = (process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
+const TourAsset = mongoose.model('TourAsset', new mongoose.Schema({
+  site: { type: mongoose.Schema.Types.ObjectId, index: true },
+  idx: Number, kind: String, mime: String, data: Buffer,
+  createdAt: { type: Date, default: Date.now }
+}));
+const goTourRunning = new Map();
+const goTourSleep = (ms) => new Promise(r => setTimeout(r, ms));
+const goTourDay = () => new Date().toISOString().slice(0, 10);
+const goTourDaily = { day: '', n: 0 };
+
+function goTourHeaders(key) { return { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': PUBLIC_BASE, 'X-Title': 'GoldOffer Studio' }; }
+function goTourErr(e) {
+  const d = e && e.response && e.response.data;
+  const m = (d && (d.error && (d.error.message || d.error) || d.message)) || (e && e.message) || 'Unknown error';
+  return String(typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 300);
+}
+async function goTourSet(siteId, patch) {
+  const set = {};
+  for (const k of Object.keys(patch)) set['aiPage.tour.' + k] = patch[k];
+  set['aiPage.tour.updatedAt'] = new Date();
+  await User.updateOne({ _id: siteId }, { $set: set });
+}
+async function goTourAddCost(siteId, c) {
+  const n = Number(c);
+  if (Number.isFinite(n) && n > 0) await User.updateOne({ _id: siteId }, { $inc: { 'aiPage.tour.cost': n } }).catch(() => {});
+}
+function goTourJson(text) {
+  let t = String(text || '').trim();
+  const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) t = f[1];
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('The AI did not return a plan.');
+  return JSON.parse(t.slice(a, b + 1));
+}
+const goTourClean = (s, n) => String(s == null ? '' : s).replace(/[<>`]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+/* ---- step 1: storyboard ---- */
+async function goTourStoryboard(key, job) {
+  const count = job.shots;
+  const sys = 'You are a film director and a world-class photographer planning a cinematic video tour of a place or a product, made of ' + count + ' short shots that will be joined into one film. ' +
+    'Return ONLY JSON: {"name":"short title","tagline":"one elegant line","style":"ONE paragraph of 35-50 words describing the single consistent look used in every shot: time of day, light, colour palette, materials, lens, mood","shots":[{"title":"2-4 words","caption":"max 16 words, calm and factual, no invented prices, numbers or claims","image_prompt":"a precise photorealistic still for an image model: subject, room or place, composition, light, details. Never include readable text, logos, brand names or recognisable people","motion_prompt":"how the camera moves in this shot, max 25 words, e.g. slow dolly forward, gentle pan, drone rising"}]}. ' +
+    'Start with an establishing exterior or overview shot and end with the strongest hero shot. Choose the ' + count + ' most compelling spaces or scenes for this subject (a property, hotel, restaurant, shop, product or venue). Every image_prompt must be in English and must repeat the key elements of the style so the shots match. Titles and captions must be written in ' + job.languageName + '.';
+  const userParts = [{ type: 'text', text: 'Name: ' + (job.name || '(none)') + '\nDescription from the customer: ' + (job.description || '(none)') + (job.hasPhoto ? '\nA reference photo is attached: keep the real architecture, materials, colours and setting of what it shows.' : '\nNo photo was given: invent a tasteful, believable subject that fits the description.') }];
+  if (job.photoUrl) userParts.push({ type: 'image_url', image_url: { url: job.photoUrl } });
+  const model = process.env.TOUR_STORY_MODEL || process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+  let r;
+  try {
+    r = await axios.post(GO_OR + '/chat/completions', { model, max_tokens: 2600, temperature: 0.7, messages: [{ role: 'system', content: sys }, { role: 'user', content: userParts }] }, { headers: goTourHeaders(key), timeout: 90000 });
+  } catch (e) {
+    if (!job.photoUrl) throw e;
+    // model without vision: retry text only
+    r = await axios.post(GO_OR + '/chat/completions', { model, max_tokens: 2600, temperature: 0.7, messages: [{ role: 'system', content: sys }, { role: 'user', content: userParts[0].text }] }, { headers: goTourHeaders(key), timeout: 90000 });
+  }
+  const msg = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message;
+  const content = typeof (msg && msg.content) === 'string' ? msg.content : Array.isArray(msg && msg.content) ? msg.content.map(p => p.text || '').join('') : '';
+  const j = goTourJson(content);
+  const shots = (Array.isArray(j.shots) ? j.shots : []).slice(0, count).map((s, i) => ({
+    title: goTourClean(s && s.title, 40) || 'Scene ' + (i + 1),
+    caption: goTourClean(s && s.caption, 140),
+    image_prompt: goTourClean(s && s.image_prompt, 900),
+    motion_prompt: goTourClean(s && s.motion_prompt, 240) || 'slow cinematic camera move forward',
+    img: false, video: 'pending', jobId: '', polling: ''
+  })).filter(s => s.image_prompt);
+  if (shots.length < 3) throw new Error('The AI could not plan enough shots. Try a longer description.');
+  return { name: goTourClean(j.name, 80) || job.name || 'Video tour', tagline: goTourClean(j.tagline, 140), style: goTourClean(j.style, 500), shots };
+}
+
+/* ---- step 2: images ---- */
+function goTourDataUrl(buf, mime) { return 'data:' + (mime || 'image/jpeg') + ';base64,' + buf.toString('base64'); }
+function goTourImageModels() {
+  const l = [process.env.TOUR_IMAGE_MODEL, 'google/gemini-3.1-flash-image', 'google/gemini-2.5-flash-image'].filter(Boolean);
+  return [...new Set(l)];
+}
+async function goTourGetImage(key, prompt, refs, aspect, siteId) {
+  const headers = goTourHeaders(key);
+  let lastErr;
+  for (const model of goTourImageModels()) {
+    for (const withRefs of (refs.length ? [true, false] : [false])) {
+      try {
+        const body = { model, prompt, aspect_ratio: aspect, output_format: 'jpeg', n: 1 };
+        if (withRefs) body.input_references = refs.map(u => ({ type: 'image_url', image_url: { url: u } }));
+        const r = await axios.post(GO_OR + '/images', body, { headers, timeout: 150000, maxBodyLength: Infinity });
+        const it = r.data && r.data.data && r.data.data[0];
+        let buf = null, mime = (it && it.media_type) || 'image/jpeg';
+        if (it && it.b64_json) buf = Buffer.from(it.b64_json, 'base64');
+        else if (it && it.url) { const dl = await axios.get(it.url, { responseType: 'arraybuffer', timeout: 60000 }); buf = Buffer.from(dl.data); }
+        if (!buf || buf.length < 2000) throw new Error('Empty image');
+        await goTourAddCost(siteId, r.data && r.data.usage && r.data.usage.cost);
+        return { buf, mime };
+      } catch (e) {
+        lastErr = e;
+        const st = e.response && e.response.status;
+        console.warn('[tour] image', model, withRefs ? 'with refs' : 'no refs', st || '', goTourErr(e));
+        if (st === 401 || st === 402 || st === 403) throw e;
+      }
+    }
+  }
+  // fallback: chat-completions image output
+  try {
+    const model = goTourImageModels()[0];
+    const content = [{ type: 'text', text: prompt + ' Aspect ratio ' + aspect + '.' }].concat(refs.slice(0, 2).map(u => ({ type: 'image_url', image_url: { url: u } })));
+    const r = await axios.post(GO_OR + '/chat/completions', { model, modalities: ['image', 'text'], messages: [{ role: 'user', content }] }, { headers, timeout: 150000, maxBodyLength: Infinity });
+    const im = r.data.choices[0].message.images && r.data.choices[0].message.images[0];
+    const url = im && (im.image_url && im.image_url.url || im.url);
+    const m = String(url || '').match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
+    if (m) { await goTourAddCost(siteId, r.data.usage && r.data.usage.cost); return { buf: Buffer.from(m[2], 'base64'), mime: m[1] }; }
+  } catch (e) { lastErr = e; }
+  throw lastErr || new Error('Image generation failed');
+}
+
+/* ---- step 3: video ---- */
+const GO_TOUR_VIDEO_PREF = ['google/veo-3.1-lite', 'alibaba/wan-3.0', 'bytedance/seedance-2.0-mini', 'google/veo-3.1-fast', 'alibaba/happywan', 'minimax/hailuo-3'];
+async function goTourPickVideoModel(key, aspect) {
+  const want = process.env.TOUR_VIDEO_MODEL;
+  let list = [];
+  try {
+    const r = await axios.get(GO_OR + '/videos/models', { headers: goTourHeaders(key), timeout: 30000 });
+    list = (r.data && (r.data.data || r.data.models)) || [];
+  } catch (e) { console.warn('[tour] videos/models', goTourErr(e)); }
+  const okFrame = (m) => Array.isArray(m.supported_frame_images) && m.supported_frame_images.includes('first_frame');
+  const okAspect = (m) => !Array.isArray(m.supported_aspect_ratios) || !m.supported_aspect_ratios.length || m.supported_aspect_ratios.includes(aspect);
+  let m = null;
+  if (want) m = list.find(x => x.id === want) || { id: want };
+  if (!m) for (const id of GO_TOUR_VIDEO_PREF) { const x = list.find(y => y.id === id); if (x && okFrame(x) && okAspect(x)) { m = x; break; } }
+  if (!m) m = list.find(x => okFrame(x) && okAspect(x) && !/upscale|avatar|edit|aleph/i.test(x.id));
+  if (!m) throw new Error('No video model is available right now.');
+  const durs = (m.supported_durations || []).filter(n => n > 0).sort((a, b) => a - b);
+  const duration = durs.length ? durs.reduce((best, n) => (Math.abs(n - 6) <= Math.abs(best - 6) ? n : best), durs[0]) : undefined;
+  const ress = m.supported_resolutions || [];
+  const resolution = ress.includes('720p') ? '720p' : (ress[0] || undefined);
+  return { id: m.id, duration, resolution, audio: m.generate_audio === true };
+}
+async function goTourSubmitVideo(key, vm, aspect, shot, style, imgBuf, imgMime) {
+  const body = {
+    model: vm.id, aspect_ratio: aspect,
+    prompt: (shot.motion_prompt + '. Cinematic, smooth, steady camera, photorealistic, natural light. ' + (style || '')).slice(0, 900),
+    frame_images: [{ type: 'image_url', image_url: { url: goTourDataUrl(imgBuf, imgMime) }, frame_type: 'first_frame' }]
+  };
+  if (vm.duration) body.duration = vm.duration;
+  if (vm.resolution) body.resolution = vm.resolution;
+  if (vm.audio) body.generate_audio = false;
+  const r = await axios.post(GO_OR + '/videos', body, { headers: goTourHeaders(key), timeout: 90000, maxBodyLength: Infinity });
+  const d = r.data || {};
+  if (!d.id) throw new Error('The video service did not accept the job.');
+  return { id: d.id, polling: d.polling_url || (GO_OR + '/videos/' + d.id) };
+}
+
+/* ---- runner ---- */
+async function goTourFinishFail(siteId, rootId, msg) {
+  await goTourSet(siteId, { status: 'failed', error: String(msg || 'Failed').slice(0, 280), stage: 'Failed' });
+  await goTourRefund(siteId, rootId);
+}
+async function goTourRefund(siteId, rootId) {
+  try {
+    const r = await User.updateOne({ _id: siteId, 'aiPage.tour.refunded': { $ne: true } }, { $set: { 'aiPage.tour.refunded': true } });
+    if (!((r.modifiedCount != null ? r.modifiedCount : r.nModified) || 0)) return;
+    const site = await User.findById(siteId).select('aiPage.tour.spent').lean();
+    const root = await User.findById(rootId);
+    const sp = site && site.aiPage && site.aiPage.tour && site.aiPage.tour.spent;
+    if (root && sp) await refundCredits(root, { fromM: sp.fromM || 0, fromB: sp.fromB || 0, refunded: false });
+  } catch (e) { console.error('[tour] refund failed', e.message); }
+}
+async function goTourRun(siteId) {
+  const sid = String(siteId);
+  if (goTourRunning.has(sid)) return;
+  goTourRunning.set(sid, true);
+  let rootId = null;
+  try {
+    const key = process.env.OPENROUTER_API_KEY;
+    let site = await User.findById(siteId);
+    if (!site || !site.aiPage || !site.aiPage.tour) return;
+    rootId = site.ownerId;
+    let t = site.aiPage.tour;
+    if (!key) return goTourFinishFail(siteId, rootId, 'AI is not set up on the server.');
+    const aspect = t.aspect === '9:16' ? '9:16' : '16:9';
+    const refs = [];
+    if (t.photoId) {
+      const ph = await Image.findById(t.photoId).lean();
+      if (ph && ph.data) refs.push(goTourDataUrl(Buffer.from(ph.data.buffer || ph.data), ph.contentType || 'image/jpeg'));
+    }
+    // 1. storyboard
+    if (!t.plan || !Array.isArray(t.shots) || !t.shots.length) {
+      await goTourSet(siteId, { status: 'storyboard', stage: 'Planning your tour' });
+      const plan = await goTourStoryboard(key, { shots: t.shotCount || 6, name: site.siteName, description: t.description, languageName: t.languageName || 'English', hasPhoto: !!refs.length, photoUrl: refs[0] || '' });
+      await goTourSet(siteId, { plan: { name: plan.name, tagline: plan.tagline, style: plan.style }, shots: plan.shots });
+      await User.updateOne({ _id: siteId }, { $set: { siteName: plan.name || site.siteName } });
+      site = await User.findById(siteId); t = site.aiPage.tour;
+    }
+    const n = t.shots.length;
+    // 2. images
+    await goTourSet(siteId, { status: 'images', stage: 'Creating the pictures' });
+    const have = new Set((await TourAsset.find({ site: siteId, kind: 'img' }).select('idx').lean()).map(x => x.idx));
+    const imgOf = async (i) => { const a = await TourAsset.findOne({ site: siteId, kind: 'img', idx: i }).lean(); return a ? { buf: Buffer.from(a.data.buffer || a.data), mime: a.mime } : null; };
+    const doImage = async (i, extraRefs) => {
+      if (have.has(i)) return;
+      const shot = t.shots[i];
+      const prompt = shot.image_prompt + ' ' + (t.plan && t.plan.style ? 'Look: ' + t.plan.style + ' ' : '') + 'Photorealistic, high-end architectural and travel photography, natural light, sharp, no text, no logos, no watermarks.';
+      try {
+        const out = await goTourGetImage(key, prompt, refs.concat(extraRefs).slice(0, 3), aspect, siteId);
+        await TourAsset.create({ site: siteId, idx: i, kind: 'img', mime: out.mime, data: out.buf });
+        have.add(i);
+        await goTourSet(siteId, { ['shots.' + i + '.img']: true, imagesDone: have.size });
+      } catch (e) {
+        if (e.response && [401, 402, 403].includes(e.response.status)) throw e;
+        await goTourSet(siteId, { ['shots.' + i + '.img']: false, ['shots.' + i + '.error']: goTourErr(e) });
+      }
+    };
+    await doImage(0, []);
+    const first = await imgOf(0);
+    const extra = first ? [goTourDataUrl(first.buf, first.mime)] : [];
+    const queue = []; for (let i = 1; i < n; i++) queue.push(i);
+    const workers = [0, 1].map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
+    await Promise.all(workers);
+    if (!have.size) return goTourFinishFail(siteId, rootId, 'No pictures could be created. Your points were returned.');
+    // 3. videos
+    await goTourSet(siteId, { status: 'videos', stage: 'Filming the clips' });
+    site = await User.findById(siteId); t = site.aiPage.tour;
+    let vm = t.videoModel && t.videoModel.id ? t.videoModel : null;
+    if (!vm) { vm = await goTourPickVideoModel(key, aspect); await goTourSet(siteId, { videoModel: vm }); }
+    for (let i = 0; i < n; i++) {
+      const sh = t.shots[i];
+      if (!have.has(i) || sh.jobId || sh.video === 'done' || sh.video === 'failed') continue;
+      try {
+        const im = await imgOf(i);
+        const job = await goTourSubmitVideo(key, vm, aspect, sh, t.plan && t.plan.style, im.buf, im.mime);
+        await goTourSet(siteId, { ['shots.' + i + '.jobId']: job.id, ['shots.' + i + '.polling']: job.polling, ['shots.' + i + '.video']: 'running' });
+      } catch (e) {
+        console.warn('[tour] submit', i, goTourErr(e));
+        if (e.response && [401, 402, 403].includes(e.response.status)) { await goTourSet(siteId, { ['shots.' + i + '.video']: 'failed', ['shots.' + i + '.error']: goTourErr(e) }); break; }
+        await goTourSet(siteId, { ['shots.' + i + '.video']: 'failed', ['shots.' + i + '.error']: goTourErr(e) });
+      }
+      await goTourSleep(500);
+    }
+    const started = Date.now();
+    for (;;) {
+      site = await User.findById(siteId); if (!site) return; t = site.aiPage.tour;
+      let open = 0, done = 0;
+      for (let i = 0; i < n; i++) {
+        const sh = t.shots[i];
+        if (sh.video === 'done') { done++; continue; }
+        if (sh.video !== 'running' || !sh.jobId) continue;
+        try {
+          const pr = await axios.get(sh.polling && String(sh.polling).startsWith(GO_OR) ? sh.polling : GO_OR + '/videos/' + sh.jobId, { headers: goTourHeaders(key), timeout: 30000 });
+          const st = pr.data && pr.data.status;
+          if (st === 'completed') {
+            const c = await axios.get(GO_OR + '/videos/' + sh.jobId + '/content?index=0', { headers: goTourHeaders(key), responseType: 'arraybuffer', timeout: 180000, maxContentLength: 80 * 1024 * 1024 });
+            const buf = Buffer.from(c.data);
+            if (buf.length < 5000) throw new Error('Empty video');
+            let stored = false;
+            if (buf.length <= GO_TOUR_MAX_STORED_VIDEO) { await TourAsset.deleteMany({ site: siteId, kind: 'video', idx: i }); await TourAsset.create({ site: siteId, idx: i, kind: 'video', mime: 'video/mp4', data: buf }); stored = true; }
+            await goTourAddCost(siteId, pr.data.usage && pr.data.usage.cost);
+            await goTourSet(siteId, { ['shots.' + i + '.video']: 'done', ['shots.' + i + '.stored']: stored });
+            done++;
+          } else if (st === 'failed' || st === 'cancelled' || st === 'expired') {
+            await goTourSet(siteId, { ['shots.' + i + '.video']: 'failed', ['shots.' + i + '.error']: String((pr.data && (pr.data.error || pr.data.status_detail)) || st).slice(0, 200) });
+          } else { open++; if (pr.data && typeof pr.data.progress === 'number') await goTourSet(siteId, { ['shots.' + i + '.progress']: pr.data.progress }); }
+        } catch (e) {
+          const code = e.response && e.response.status;
+          if (code === 404 || code === 410) await goTourSet(siteId, { ['shots.' + i + '.video']: 'failed', ['shots.' + i + '.error']: 'Video not found' });
+          else open++; // temporary network trouble: try again next round
+        }
+      }
+      await goTourSet(siteId, { videosDone: done });
+      if (!open) break;
+      if (Date.now() - started > GO_TOUR_VIDEO_WAIT_MS) {
+        for (let i = 0; i < n; i++) if (t.shots[i].video === 'running') await goTourSet(siteId, { ['shots.' + i + '.video']: 'failed', ['shots.' + i + '.error']: 'Timed out' });
+        break;
+      }
+      await goTourSleep(6000);
+    }
+    site = await User.findById(siteId); t = site.aiPage.tour;
+    const ok = t.shots.filter(s => s.video === 'done').length;
+    if (!ok) return goTourFinishFail(siteId, rootId, 'The video clips could not be made. Your points were returned.');
+    await goTourSet(siteId, { status: 'done', stage: 'Ready' });
+  } catch (e) {
+    console.error('[tour] run failed', goTourErr(e));
+    const code = e.response && e.response.status;
+    const msg = code === 402 ? 'The AI video service has no credit left. Your points were returned.' : 'The tour could not be finished. Your points were returned.';
+    await goTourFinishFail(siteId, rootId, msg).catch(() => {});
+  } finally { goTourRunning.delete(sid); }
+}
+function goTourResumeIfStale(site) {
+  const t = site && site.aiPage && site.aiPage.tour;
+  if (!t || !['queued', 'storyboard', 'images', 'videos'].includes(t.status)) return;
+  if (goTourRunning.has(String(site._id))) return;
+  const age = Date.now() - new Date(t.updatedAt || t.createdAt || 0).getTime();
+  if (age > 45000) goTourRun(site._id).catch(() => {});
+}
+function goTourPublicState(site) {
+  const t = (site.aiPage && site.aiPage.tour) || {};
+  const shots = (t.shots || []).map(s => ({ title: s.title, caption: s.caption, img: s.img === true, video: s.video || 'pending', progress: typeof s.progress === 'number' ? s.progress : null }));
+  const n = shots.length || t.shotCount || 6;
+  const imgs = shots.filter(s => s.img).length, vids = shots.filter(s => s.video === 'done').length;
+  const failedVids = shots.filter(s => s.video === 'failed').length;
+  let pct = 3;
+  if (t.status === 'storyboard') pct = 8;
+  else if (t.status === 'images') pct = 12 + Math.round(imgs / n * 28);
+  else if (t.status === 'videos') pct = 42 + Math.round((vids + failedVids) / n * 54);
+  else if (t.status === 'done') pct = 100;
+  return { status: t.status || 'queued', stage: t.stage || '', percent: Math.min(100, pct), images: imgs, videos: vids, total: n, error: t.status === 'failed' ? (t.error || '') : '', name: site.siteName, aspect: t.aspect || '16:9', shots };
+}
+
+/* ---- create ---- */
+const goTourLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many video tours this hour. Please try again later.' } });
+app.post('/api/ai/tour-create', authenticateToken, goTourLimiter, async (req, res) => {
+  let spent = null, root = null;
+  try {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) return res.status(503).json({ message: 'AI is not set up yet. Add OPENROUTER_API_KEY on the server.' });
+    root = await familyOf(req.user.id);
+    if (!root) return res.status(404).json({ message: 'Account not found.' });
+    if (planOf(root) === 'free') return res.status(402).json({ message: 'AI video tours are available on Pro and Agency, because each film costs real money to make.', upgrade: true });
+    const count = await User.countDocuments({ ownerId: root._id });
+    if (count + 1 >= SITE_CAP(root)) return res.status(402).json({ message: 'Your ' + limitsOf(root).name + ' plan allows ' + SITE_CAP(root) + ' websites. Delete one to make room.', upgrade: true });
+    const busy = await User.exists({ ownerId: root._id, 'aiPage.format': 'tour', 'aiPage.tour.status': { $in: ['queued', 'storyboard', 'images', 'videos'] }, 'aiPage.tour.updatedAt': { $gt: new Date(Date.now() - 20 * 60 * 1000) } });
+    if (busy) return res.status(429).json({ message: 'A video tour is still being made. Wait for it to finish first.' });
+    if (goTourDaily.day !== goTourDay()) { goTourDaily.day = goTourDay(); goTourDaily.n = 0; }
+    if (goTourDaily.n >= GO_TOUR_DAILY_MAX) return res.status(429).json({ message: 'The daily limit for video tours was reached. Please try again tomorrow.' });
+    const description = cleanStr(req.body.description, 1800);
+    const name = cleanStr(req.body.name, 80) || cleanStr(description, 60);
+    if (!name && !description) return res.status(400).json({ message: 'Add a name or describe the place.' });
+    let photoId = '';
+    const media = goAiMediaFromRequest(req.body.media).filter(m => m.type === 'image');
+    if (media.length) {
+      const id = media[0].url.split('/').pop();
+      if (!mongoose.isValidObjectId(id) || !(await Image.exists({ _id: id, userId: req.user.id }))) return res.status(403).json({ message: 'That photo does not belong to your account. Upload it again.' });
+      photoId = id;
+    }
+    const opts = (req.body.fmtOpts && typeof req.body.fmtOpts === 'object') ? req.body.fmtOpts : {};
+    const shotCount = Math.min(6, Math.max(4, parseInt(opts.shots, 10) || 6));
+    const aspect = opts.orientation === 'vertical' ? '9:16' : '16:9';
+    const lang = goAiWebsiteLanguage(req.body.lang, description + ' ' + name);
+    let languageName = 'English';
+    try { languageName = new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) {}
+    spent = await spendCredits(root, GO_TOUR_POINTS);
+    if (!spent) return res.status(402).json({ message: 'Not enough AI points. A video tour costs ' + GO_TOUR_POINTS + ' points.', needCredits: true, upgrade: true });
+    goTourDaily.n++;
+    const now = new Date();
+    const sub = new User({
+      firstName: root.firstName, lastName: root.lastName, email: 'site-' + root._id + '-' + Date.now().toString(36) + '@sites.goldoffer.local', password: root.password,
+      subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, aiGenerated: true, emailVerified: true,
+      siteName: name || 'Video tour', sellerBio: cleanStr(description, 650), category: '', city: '', address: '', phone: cleanStr(req.body.phone, 60), hours: '',
+      theme: 'gold', layout: 'signature', font: 'sans', notifyEmail: root.notifyEmail || root.email, lang: root.lang || 'en', siteLang: lang, published: true,
+      aiPage: { html: '<main class="ai-original"></main>', css: '', format: 'tour', palette: { a: '#E9C46A', b: '#B8922F', bg: '#050507', panel: '#101014', text: '#F4EEDD' },
+        tour: { status: 'queued', stage: 'Starting', aspect, shotCount, description, languageName, photoId, spent: { fromM: spent.fromM, fromB: spent.fromB }, cost: 0, shots: [], createdAt: now, updatedAt: now } }
+    });
+    sub.slug = await uniqueSlug(req.body.slug || name || 'tour', sub._id);
+    await sub.save();
+    const siteId = sub._id;
+    goTourRun(siteId).catch(e => console.error('[tour] start', e.message));
+    res.json({ ok: true, id: String(siteId), siteUrl: PUBLIC_BASE + '/site/' + sub.slug, slug: sub.slug, points: GO_TOUR_POINTS });
+  } catch (e) {
+    if (spent && root) await refundCredits(root, spent);
+    console.error('[tour] create', goTourErr(e));
+    if (!res.headersSent) res.status(500).json({ message: 'Could not start the video tour.' });
+  }
+});
+app.get('/api/ai/tour-status/:id', authenticateToken, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Not found.' });
+    const root = await familyOf(req.user.id);
+    const site = await User.findById(req.params.id);
+    if (!root || !site || String(site.ownerId) !== String(root._id) || !(site.aiPage && site.aiPage.tour)) return res.status(404).json({ message: 'Not found.' });
+    goTourResumeIfStale(site);
+    const st = goTourPublicState(site);
+    st.siteUrl = PUBLIC_BASE + '/site/' + site.slug;
+    res.json(st);
+  } catch (e) { res.status(500).json({ message: 'Could not read the status.' }); }
+});
+app.get('/site/:slug/tour/status', chatLimiter, async (req, res) => {
+  try {
+    const site = await User.findOne({ slug: req.params.slug });
+    if (!prepSite(req, site) || !(site.aiPage && site.aiPage.tour)) return res.status(404).json({ message: 'Not found.' });
+    goTourResumeIfStale(site);
+    res.set('Cache-Control', 'no-store');
+    res.json(goTourPublicState(site));
+  } catch (e) { res.status(500).json({ message: 'Error' }); }
+});
+async function goTourSendAsset(req, res, siteId, kind, idx, fallbackVideo) {
+  const a = await TourAsset.findOne({ site: siteId, kind, idx }).lean();
+  if (!a) return false;
+  const buf = Buffer.from(a.data.buffer || a.data);
+  res.set({ 'Content-Type': a.mime || (kind === 'video' ? 'video/mp4' : 'image/jpeg'), 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'same-origin' });
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) {
+    let s = m[1] ? parseInt(m[1], 10) : Math.max(0, buf.length - parseInt(m[2], 10));
+    let e = m[1] && m[2] ? Math.min(parseInt(m[2], 10), buf.length - 1) : buf.length - 1;
+    if (s > e || s >= buf.length) { res.status(416).set('Content-Range', 'bytes */' + buf.length).end(); return true; }
+    res.status(206).set({ 'Content-Range': 'bytes ' + s + '-' + e + '/' + buf.length, 'Content-Length': String(e - s + 1) });
+    res.end(buf.subarray(s, e + 1)); return true;
+  }
+  res.set('Content-Length', String(buf.length)); res.end(buf); return true;
+}
+app.get('/site/:slug/tour/img/:i', chatLimiter, async (req, res) => {
+  try {
+    const site = await User.findOne({ slug: req.params.slug }).select('_id published ownerId aiPage.tour.status aiPage.format');
+    if (!site || !site.published || !site.aiPage || site.aiPage.format !== 'tour') return res.status(404).end();
+    const i = parseInt(req.params.i, 10);
+    if (!(await goTourSendAsset(req, res, site._id, 'img', i))) res.status(404).end();
+  } catch (e) { res.status(500).end(); }
+});
+app.get('/site/:slug/tour/clip/:i', chatLimiter, async (req, res) => {
+  try {
+    const site = await User.findOne({ slug: req.params.slug });
+    if (!site || !site.published || !site.aiPage || site.aiPage.format !== 'tour') return res.status(404).end();
+    const i = parseInt(req.params.i, 10);
+    if (req.query.dl) res.set('Content-Disposition', 'attachment; filename="' + (String(site.siteName || 'tour').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'tour') + '-' + (i + 1) + '.mp4"');
+    if (await goTourSendAsset(req, res, site._id, 'video', i)) return;
+    const sh = site.aiPage.tour && site.aiPage.tour.shots && site.aiPage.tour.shots[i];
+    if (!sh || sh.video !== 'done' || !sh.jobId || !process.env.OPENROUTER_API_KEY) return res.status(404).end();
+    const up = await axios.get(GO_OR + '/videos/' + sh.jobId + '/content?index=0', { headers: Object.assign(goTourHeaders(process.env.OPENROUTER_API_KEY), req.headers.range ? { Range: req.headers.range } : {}), responseType: 'stream', timeout: 60000, validateStatus: s => s < 500 });
+    res.status(up.status);
+    ['content-type', 'content-length', 'content-range', 'accept-ranges'].forEach(h => { if (up.headers[h]) res.set(h, up.headers[h]); });
+    res.set('Cache-Control', 'public, max-age=3600');
+    up.data.pipe(res);
+  } catch (e) { if (!res.headersSent) res.status(502).end(); }
+});
+app.get('/site/:slug/tour/download.zip', chatLimiter, async (req, res) => {
+  try {
+    const site = await User.findOne({ slug: req.params.slug });
+    if (!site || !site.published || !site.aiPage || site.aiPage.format !== 'tour') return res.status(404).end();
+    const files = [];
+    const shots = (site.aiPage.tour && site.aiPage.tour.shots) || [];
+    for (let i = 0; i < shots.length; i++) {
+      const a = await TourAsset.findOne({ site: site._id, kind: 'video', idx: i }).lean();
+      if (a) files.push({ name: String(i + 1).padStart(2, '0') + '-' + (goTourClean(shots[i].title, 30).replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-') || 'clip') + '.mp4', data: Buffer.from(a.data.buffer || a.data) });
+    }
+    if (!files.length) return res.status(404).send('No stored clips.');
+    const zip = goZip(files);
+    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="' + (String(site.siteName || 'tour').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'tour') + '-clips.zip"' });
+    res.send(zip);
+  } catch (e) { res.status(500).end(); }
+});
+const GO_TOUR_CSP = ["default-src 'self'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src 'self' data:", "media-src 'self' blob:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
+function goTourPage(req, res, site) {
+  goTourResumeIfStale(site);
+  const st = goTourPublicState(site);
+  const cfg = Object.assign({}, st, { slug: site.slug, tagline: (site.aiPage.tour.plan && site.aiPage.tour.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel') });
+  res.set({ 'Content-Security-Policy': GO_TOUR_CSP, 'Cache-Control': 'no-store, max-age=0', 'Content-Type': 'text/html; charset=utf-8' });
+  res.send(goTourPageHtml(cfg, PUBLIC_BASE));
+}
+
+/*TOUR_END*/
 // Extra AI pages are stored under the same website record and do not consume site slots.
 app.get('/site/:slug/page/:pageKey', async (req,res) => {
   try {
@@ -5011,6 +5494,7 @@ app.get('/site/:slug', async (req, res) => {
   try {
     const user = await User.findOne({ slug: req.params.slug });
     if (!prepSite(req, user)) return res.status(404).send('Site not found.');
+    if (user.aiPage && user.aiPage.format === 'tour') return goTourPage(req, res, user);
     const offers = await Offer.find({ userId: user._id }).sort({ createdAt: -1 });
     res.setHeader('Content-Security-Policy', SITE_CSP); res.setHeader('Cache-Control', 'no-store, max-age=0');
     const inv=await ShopSetting.findOne({sellerId:user._id}).select('stock').lean();user._stockMap=inv?.stock?Object.fromEntries(Object.entries(inv.stock)):{};user._offerOpts=offers.map(o=>({id:String(o._id),title:o.title}));res.send(renderSite(user, offers, req.query.sent === '1'));
@@ -5942,7 +6426,7 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
       freeCodeUsed, freeLinkUsed, freeLinkLimit: 1,
       aiMonthlyUsed: (monthUsage && monthUsage.count) || 0,
       aiMonthlyLimit: null,
-      credits: wallet ? { balance: wallet.balance, monthly: wallet.monthly, bonus: wallet.bonus, allowance: wallet.monthlyAllowance } : null, creditsError,
+      tourPoints: GO_TOUR_POINTS, credits: wallet ? { balance: wallet.balance, monthly: wallet.monthly, bonus: wallet.bonus, allowance: wallet.monthlyAllowance } : null, creditsError,
       ownerStatus: {
         mainAccount: String(req.user.id) === String(root._id),
         emailVerified: root.emailVerified !== false,
@@ -5951,7 +6435,7 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
       },
       freeActiveSite: subs.find(x => x.aiGenerated) ? { id: String(subs.find(x => x.aiGenerated)._id), siteName: subs.find(x => x.aiGenerated).siteName || 'AI website', slug: subs.find(x => x.aiGenerated).slug, siteUrl: subs.find(x => x.aiGenerated).slug ? `${PUBLIC_BASE}/site/${subs.find(x => x.aiGenerated).slug}` : null } : null,
       currentId: String(req.user.id), rootId: String(root._id), cap: SITE_CAP(root), plan: planOf(root), planLimits: limitsOf(root), canTemplate: hasFeature(root, 'templateSites'), aiReady: !!process.env.OPENROUTER_API_KEY,
-      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, format: (u.aiPage && u.aiPage.format) || 'website', isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
+      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, format: (u.aiPage && u.aiPage.format) || 'website', tour: (u.aiPage && u.aiPage.format === 'tour') ? goTourPublicState(u) : undefined, isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
     });
   } catch (e) { console.error('[my-sites] Cannot load account sites:', e); res.status(500).json({ message: 'Could not load your sites. Check server logs and MongoDB connection.' }); }
 });
@@ -5972,6 +6456,7 @@ app.delete('/api/my-sites/:id', authenticateToken, async (req, res) => {
     const target = await User.findById(req.params.id);
     if (!root || !target || !target.ownerId || String(target.ownerId) !== String(root._id)) return res.status(403).json({ message: 'Only extra sites can be deleted.' });
     await Offer.deleteMany({ userId: target._id });
+    await TourAsset.deleteMany({ site: target._id }).catch(() => {});
     await User.deleteOne({ _id: target._id });
     res.json({ ok: true, rootId: String(root._id) });
   } catch (e) { res.status(500).json({ message: 'Could not delete the site.' }); }
