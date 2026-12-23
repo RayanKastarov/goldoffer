@@ -5247,15 +5247,16 @@ async function goTourRun(siteId) {
     const have = new Set((await TourAsset.find({ site: siteId, kind: 'img' }).select('idx').lean()).map(x => x.idx));
     const imgOf = async (i) => { const a = await TourAsset.findOne({ site: siteId, kind: 'img', idx: i }).lean(); return a ? { buf: Buffer.from(a.data.buffer || a.data), mime: a.mime } : null; };
     const stock = !refs.length;
+    const stockUsed = new Set();
     const doImage = async (i, extraRefs) => {
       if (have.has(i)) return;
       const shot = t.shots[i];
       let stockRef = [];
       if (stock && shot.query) {
         try {
-          const found = await goAiSearchPhoto(shot.query + ' photo');
-          if (found && found.url) {
-            const dl = await goPtourDownload(found.url);
+          const r = await goStockPhoto(shot.query, goTourKind((t.plan && t.plan.name || '') + ' ' + (t.description || '')), stockUsed);
+          const found = r && r.found, dl = r && r.dl;
+          if (found && dl) {
             await User.updateOne({ _id: siteId }, { $push: { 'aiPage.tour.credits': { credit: goTourClean(found.credit, 80), license: goTourClean(found.license, 60) } } }).catch(() => {});
             if (aspect === '16:9') {
               await TourAsset.create({ site: siteId, idx: i, kind: 'img', mime: dl.mime, data: dl.buf });
@@ -5571,6 +5572,37 @@ async function goPtourDownload(url) {
   if (buf.length < 8000) throw new Error('Image too small');
   return { buf, mime: String(r.headers['content-type'] || 'image/jpeg').split(';')[0] };
 }
+
+// Finds a real photograph for one scene. Tries the scene query, then shorter and more general
+// versions of it, then generic searches for the kind of place. Never repeats a picture.
+async function goStockPhoto(query, kind, used) {
+  const clean = String(query || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const w = clean.split(' ').filter(Boolean);
+  const qs = [];
+  const add = (x) => { x = String(x || '').trim(); if (x && !qs.includes(x.toLowerCase())) qs.push(x.toLowerCase()); };
+  add(clean); if (w.length > 3) { add(w.slice(0, 3).join(' ')); add(w.slice(-3).join(' ')); }
+  if (w.length > 2) { add(w.slice(0, 2).join(' ')); add(w.slice(-2).join(' ')); }
+  add(kind + ' interior'); add(kind + ' exterior'); add(kind);
+  for (const q of qs.slice(0, 8)) {
+    let list = [];
+    try { list = await goAiCommonsPhotos(q, 9); } catch (e) {}
+    if (!list.length) { try { goAiPhotosCache.delete('commons:' + q); } catch (e) {} }
+    for (const f of list) {
+      if (!f || !f.url || used.has(f.url)) continue;
+      try {
+        const dl = await goPtourDownload(f.url);
+        used.add(f.url);
+        return { dl, found: f };
+      } catch (e) { used.add(f.url); }
+    }
+  }
+  return null;
+}
+function goTourKind(text) {
+  const t = String(text || '').toLowerCase();
+  const m = t.match(/\b(villa|apartment|penthouse|house|hotel|resort|restaurant|cafe|bar|office|shop|store|boutique|gym|spa|salon|studio|cabin|chalet|castle|garden|farm|winery|museum|gallery|showroom|warehouse)\b/);
+  return m ? m[1] : 'modern house';
+}
 app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, res) => {
   let spent = null, root = null, siteId = null;
   try {
@@ -5608,11 +5640,13 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
       plan.scenes.forEach((s, i) => { s.photo = i % photos.length; });
     } else {
       let idx = 0;
+      const used = new Set();
+      const kind = goTourKind(description + ' ' + name);
       for (const s of plan.scenes) {
         let got = null;
         try {
-          const found = await goAiSearchPhoto(s.query || (name + ' interior'));
-          if (found && found.url) { const dl = await goPtourDownload(found.url); got = dl; credits.push({ credit: cleanStr(found.credit, 80), license: cleanStr(found.license, 60) }); }
+          const r = await goStockPhoto(s.query || (name + ' interior'), kind, used);
+          if (r) { got = r.dl; credits.push({ credit: cleanStr(r.found.credit, 80), license: cleanStr(r.found.license, 60) }); }
         } catch (e) { console.warn('[ptour] photo', s.query, goTourErr(e)); }
         if (got) { assets.push(got); s.photo = idx++; } else s.photo = -1;
       }
