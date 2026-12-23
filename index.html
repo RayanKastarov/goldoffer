@@ -8651,6 +8651,12 @@ html body#top#top#top .hm-hero .hm-hero-in{margin-top:-4vh}
 @media(max-width:640px){html body#top#top#top .hm-hero .hm-hero-in{margin-top:-2vh}}
 html body#top#top#top .hm-hero .hm-hero-in{margin-top:-10vh}
 
+/* real clips on top of the photos */
+html body#top#top#top .hs-card .hp video.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease;z-index:2}
+html body#top#top#top .hs-card .hp video.hv.on{opacity:1}
+html body#top#top#top .hm-reel .rs video.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease}
+html body#top#top#top .hm-reel .rs video.hv.on{opacity:1}
+
 html body#top#top#top .tk-in{max-width:1180px;margin:0 auto;padding:110px 28px;text-align:center}
 html body#top#top#top .tk-list{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
 html body#top#top#top .tk-list li{background:#07070a;padding:34px 20px;display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -10336,6 +10342,82 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   }
 })();
 
+/* Real short clips for the hero: each trade card and the background behind it play a light looping clip
+   from Wikimedia Commons (free licences). If no clip is found the photo stays. Skipped in lite mode,
+   with reduced motion or Data Saver. In lite mode only the cards play, at low resolution. Only the active card plays, so it stays light. */
+(function () {
+  var KEY = 'heroClips_v2', TTL = 6 * 864e5, MAXS = 9;
+  var Q = { Barber: ['barber haircut', 'barber shop', 'hairdresser cutting hair'], Florist: ['florist flowers', 'flower bouquet', 'flower shop'],
+    Photographer: ['photographer camera', 'photographer taking photo', 'camera photography'], Bakery: ['baker bread', 'bakery bread', 'baking bread dough'] };
+  var BAD = /logo|lecture|interview|presentation|tutorial|slideshow|screencast|conference|speech|news|trailer|animation|diagram|timelapse of the sun/i;
+  function off() {
+    var d = document.documentElement, c = navigator.connection || {};
+    return c.saveData || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  var probe = document.createElement('video');
+  function playable(t) { return !!probe.canPlayType && !!probe.canPlayType(String(t).replace(/;.*$/, '') + (/webm/i.test(t) ? '; codecs="vp9"' : '')); }
+  var LITE = function () { return document.documentElement.classList.contains('go-lite'); };
+  async function find(trade) {
+    var qs = Q[trade] || [trade];
+    for (var q = 0; q < qs.length; q++) {
+      var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=15&gsrsearch=' +
+        encodeURIComponent(qs[q] + ' filetype:video') + '&prop=imageinfo&iiprop=url|size|mime|derivatives';
+      try {
+        var data = await (await fetch(url)).json();
+        var pages = Object.values((data.query || {}).pages || {}).sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+        for (var i = 0; i < pages.length; i++) {
+          var ii = (pages[i].imageinfo || [])[0]; if (!ii || BAD.test(pages[i].title || '')) continue;
+          var dur = Number(ii.duration || 0); if (dur && (dur < 3 || dur > 240)) continue;
+          var ders = (ii.derivatives || []).filter(function (d) { return d && d.src && d.height && d.height <= (LITE() ? 360 : 480) && d.height >= 240 && playable(d.type || d.shorttitle || ''); });
+          ders.sort(function (a, b) { return (/mp4/i.test(b.type) ? 1 : 0) - (/mp4/i.test(a.type) ? 1 : 0) || a.height - b.height; });
+          if (ders.length) return { src: ders[0].src, page: ii.descriptionurl || '', title: String(pages[i].title || '').replace(/^File:/, '') };
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+  window.goHeroClips = function (defs, slots, cards) {
+    if (off()) return { sync: function () {}, bg: function () {} };
+    var n = defs.length, found = {}, cache = load(), now = Date.now(), vids = {}, bgv = {}, idx = 0, useBg = 0;
+    function mk(parent, key, k) {
+      if (vids[key]) return vids[key];
+      var v = document.createElement('video'); v.muted = true; v.loop = false; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'metadata';
+      v.src = found[k].src; v.className = 'hv'; v.setAttribute('aria-hidden', 'true');
+      v.addEventListener('loadeddata', function () { v.classList.add('on'); });
+      v.addEventListener('timeupdate', function () { if (v.currentTime > MAXS) v.currentTime = 0.1; });
+      v.addEventListener('ended', function () { v.currentTime = 0.1; v.play().catch(function () {}); });
+      v.addEventListener('error', function () { v.remove(); delete vids[key]; });
+      parent.appendChild(v); vids[key] = v; return v;
+    }
+    function apply() {
+      for (var i = 0; i < cards.length; i++) {
+        var k = i % n; if (!found[k]) continue;
+        var hp = cards[i].querySelector('.hp'); if (!hp) continue;
+        var act = i === idx;
+        var key = 'c' + i;
+        if (act) { var v = mk(hp, key, k); if (v.paused) v.play().catch(function () {}); }
+        else if (vids[key] && !vids[key].paused) vids[key].pause();
+      }
+      for (var b = 0; b < n && !LITE(); b++) {
+        if (!found[b] || !slots[b]) continue;
+        if (b === useBg) { var w = mk(slots[b], 'b' + b, b); if (w.paused) w.play().catch(function () {}); }
+        else if (vids['b' + b] && !vids['b' + b].paused) vids['b' + b].pause();
+      }
+    }
+    var tr = defs.map(function (d) { return d[3][0]; });
+    tr.forEach(function (name, k) {
+      var c = cache[name];
+      if (c && now - c.at < TTL) { if (c.clip) { found[k] = c.clip; } return; }
+      find(name).then(function (clip) { cache[name] = { at: Date.now(), clip: clip }; save(cache); if (clip) { found[k] = clip; apply(); } });
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) Object.keys(vids).forEach(function (x) { vids[x].pause(); }); else apply(); });
+    setTimeout(apply, 50);
+    return { sync: function (i) { idx = i; apply(); }, bg: function (u) { useBg = u; apply(); } };
+  };
+})();
+
 /* Hero: cinematic photo reel tied to the website cards at the bottom.
    Card 1 = barber, 2 = florist, 3 = photographer, 4 = bakery. When the strip slides, the background changes to the same trade.
    Sources, in order: your own /media/hero-N.jpg, our server /api/stock/<key>. */
@@ -10368,6 +10450,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       cur = i; if (use < 0) return;
       slots.forEach(function (s, k) { if (k !== use) s.classList.remove('on'); });
       var s = slots[use]; if (!s.classList.contains('on')) { void s.offsetWidth; s.classList.add('on'); }
+      if (typeof HC !== 'undefined' && HC) HC.bg(use);
     }
     // optional own footage
     try { fetch('/media/hero.mp4', { method: 'HEAD' }).then(function (r) { if (!r.ok || !/video/i.test(r.headers.get('content-type') || '')) return; var v = document.createElement('video'); v.src = '/media/hero.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; reel.insertBefore(v, reel.firstChild); v.addEventListener('canplay', function () { v.classList.add('on'); hero.classList.add('has-reel'); v.play().catch(function () {}); }); }).catch(function () {}); } catch (e) {}
@@ -10382,12 +10465,14 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     });
     hero.appendChild(strip);
     var cards = track.children, idx = 0;
+    var HC = window.goHeroClips ? window.goHeroClips(defs, slots, cards) : null;
     function place(animate) {
       var c = cards[idx]; if (!c) return;
       var x = c.offsetLeft + c.offsetWidth / 2 - hero.clientWidth / 2;
       if (!animate) track.classList.add('nt'); track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
       if (!animate) { void track.offsetWidth; track.classList.remove('nt'); }
       Array.prototype.forEach.call(cards, function (k, i) { k.classList.toggle('act', i === idx); });
+      if (HC) HC.sync(idx);
     }
     function paint() {
       Array.prototype.forEach.call(track.querySelectorAll('i[data-k]'), function (el) {
