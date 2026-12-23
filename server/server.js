@@ -5120,7 +5120,7 @@ async function goTourStoryboard(key, job) {
     'Start with an establishing exterior or overview shot and end with the strongest hero shot. Choose the ' + count + ' most compelling spaces or scenes for this subject (a property, hotel, restaurant, shop, product or venue). Every image_prompt must be in English and must repeat the key elements of the style so the shots match. Titles and captions must be written in ' + job.languageName + '.' + (job.stills ? ' IMPORTANT: the customer wrote exactly what the place looks like. Every detail they wrote (architecture style, colours, materials, number of floors, rooms, pool, garden, view, setting, time of day) MUST appear in the prompts, and you must never replace or contradict it with ideas of your own; only fill in what they did not say. Use these shots in this order when they fit: 1 exterior at the entrance, 2 exterior with the pool or garden or view, then the main rooms they mention (living room, kitchen, bedroom, bathroom), and finish with the best terrace or view. Every image_prompt must describe an ultra realistic professional real-estate photograph (like a 35mm wide-angle architectural photo), never a drawing or render look.' : '');
   const userParts = [{ type: 'text', text: 'Name: ' + (job.name || '(none)') + '\nDescription from the customer: ' + (job.description || '(none)') + (job.hasPhoto ? '\nA reference photo is attached: keep the real architecture, materials, colours and setting of what it shows.' : '\nNo photo was given: invent a tasteful, believable subject that fits the description.') }];
   if (job.photoUrl) userParts.push({ type: 'image_url', image_url: { url: job.photoUrl } });
-  const models = [...new Set([process.env.TOUR_STORY_MODEL, process.env.OPENROUTER_MODEL, 'openai/gpt-oss-20b:free', 'meta-llama/llama-3.3-70b-instruct:free', 'openai/gpt-4o-mini'].filter(Boolean))];
+  const models = [...new Set([process.env.TOUR_STORY_MODEL, process.env.OPENROUTER_MODEL].filter(Boolean))];
   let j = null, lastErr = null;
   for (const model of models) {
     for (const withPhoto of (job.photoUrl ? [true, false] : [false])) {
@@ -5199,13 +5199,18 @@ async function goTourPollinations(prompt, aspect) {
   throw lastErr || new Error('Pollinations failed');
 }
 /* AI Horde: free, volunteer-run, no account needed (anonymous key). Slower, but it works without money. */
+const goHordeState = { deadUntil: 0, last: 0 };
 const GO_HORDE = (process.env.HORDE_BASE || 'https://aihorde.net/api/v2').replace(/\/$/, '');
 async function goTourHorde(prompt, aspect) {
   const key = process.env.HORDE_API_KEY || '0000000000';
+  if (!process.env.HORDE_API_KEY && Date.now() < goHordeState.deadUntil) throw new Error('Horde anonymous pool is full');
+  const wait = goHordeState.last + 1500 - Date.now(); goHordeState.last = Math.max(Date.now(), goHordeState.last) + 1500; if (wait > 0) await goTourSleep(wait);
   const hd = { apikey: key, 'Client-Agent': 'GoldOffer:1.0:support@goldoffer.net', 'Content-Type': 'application/json' };
   const w = aspect === '9:16' ? 576 : 1024, h = aspect === '9:16' ? 1024 : 576;
   const body = { prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { width: w, height: h, steps: 28, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a', karras: true }, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true, models: [] };
-  const sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 });
+  let sub;
+  try { sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 }); }
+  catch (e) { if (!process.env.HORDE_API_KEY && /anonymous/i.test(goTourErr(e))) goHordeState.deadUntil = Date.now() + 10 * 60 * 1000; throw e; }
   const id = sub.data && sub.data.id; if (!id) throw new Error('Horde gave no job');
   const t0 = Date.now(); let last = '';
   while (Date.now() - t0 < 9 * 60 * 1000) {
@@ -5231,9 +5236,9 @@ async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly) {
   let lastErr;
   if (freeOnly) {
     try { return await goTourPollinations(prompt, aspect); } catch (e) { lastErr = e; }
-    for (let k = 0; k < 2; k++) { try { return await goTourHorde(prompt, aspect); } catch (e) { lastErr = e; console.warn('[tour] horde', goTourErr(e)); } }
+    for (let k = 0; k < 2; k++) { if (!process.env.HORDE_API_KEY && Date.now() < goHordeState.deadUntil) break; try { return await goTourHorde(prompt, aspect); } catch (e) { lastErr = e; console.warn('[tour] horde', goTourErr(e)); } }
   }
-  const models = freeOnly ? await goTourFreeImageModels(key) : goTourImageModels();
+  const models = freeOnly ? [] : goTourImageModels();
   for (const model of models) {
     for (const withRefs of (refs.length ? [true, false] : [false])) {
       for (const slim of [false, true]) {
@@ -5261,7 +5266,7 @@ async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly) {
   }
   // fallback: chat-completions image output
   try {
-    const model = models[0];
+    const model = models[0]; if (!model) throw lastErr || new Error('No picture service answered');
     const content = [{ type: 'text', text: prompt + ' Aspect ratio ' + aspect + '.' }].concat(refs.slice(0, 2).map(u => ({ type: 'image_url', image_url: { url: u } })));
     const r = await axios.post(GO_OR + '/chat/completions', { model, modalities: ['image', 'text'], messages: [{ role: 'user', content }] }, { headers, timeout: 170000, maxBodyLength: Infinity });
     const im = r.data.choices[0].message.images && r.data.choices[0].message.images[0];
@@ -5392,13 +5397,13 @@ async function goTourRun(siteId) {
     const first = await imgOf(0);
     const extra = first && !stock ? [goTourDataUrl(first.buf, first.mime)] : [];
     const queue = []; for (let i = 1; i < n; i++) queue.push(i);
-    const workers = (t.stills ? [0, 1] : [0, 1]).map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
+    const workers = (t.stills ? [0] : [0, 1]).map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
     await Promise.all(workers);
     if (!have.size && !t.stills) return goTourFinishFail(siteId, rootId, 'No pictures could be created. Your points were returned.');
     if (t.stills) {
       site = await User.findById(siteId); t = site.aiPage.tour;
       const ok = t.shots.map((sh, i) => ({ sh, i })).filter(x => have.has(x.i));
-      if (ok.length < 3) return goTourFinishFail(siteId, rootId, 'The free AI picture models did not answer (only ' + ok.length + ' pictures). Your points were returned. Try again in a few minutes.');
+      if (ok.length < 3) return goTourFinishFail(siteId, rootId, 'The free AI picture servers are full right now (' + ok.length + ' of ' + t.shots.length + ' pictures were made). Your points were returned. Try again in a few minutes.');
       const shots = ok.map(({ sh, i }, k) => ({ title: sh.title, caption: sh.caption, facts: [], fx: 50, fy: k % 2 ? 58 : 46, photo: i, img: true }));
       await User.updateOne({ _id: siteId }, { $set: { 'aiPage.format': 'ptour', 'aiPage.tour.shots': shots, 'aiPage.tour.status': 'done', 'aiPage.tour.stage': 'Ready', 'aiPage.tour.calm': false, 'aiPage.tour.ai': true, 'aiPage.tour.cost': 0, 'aiPage.tour.updatedAt': new Date() } });
       return;
