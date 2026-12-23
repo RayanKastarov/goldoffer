@@ -10618,7 +10618,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     },
     ptour: {
       title: 'Scroll tour', rows: [
-        { k: 'look', t: 'one', label: 'Look', opts: [['photos', 'Realistic AI pictures from my words (2 to 5 minutes)'], ['house', '3D house (instant, simple look)']], def: 'photos' },
+        { k: 'look', t: 'one', label: 'Look', opts: [['photos', 'Realistic AI pictures from my words (3 to 10 minutes)'], ['house', '3D house (instant, simple look)']], def: 'photos' },
         { k: 'time', t: 'one', label: 'Light', opts: [['auto', 'Let the AI choose from my description'], ['day', 'Daylight'], ['dusk', 'Sunset'], ['night', 'Night']], def: 'auto' }]
     },
     tour: {
@@ -10879,7 +10879,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     if (nameIn) nameIn.placeholder = other ? NAMEPH[f] : ORIG.name;
     if (descIn) descIn.placeholder = other ? DESCPH[f] : ORIG.desc;
     if (meterSp) meterSp.textContent = other ? METER[f] : ORIG.meter;
-    var info = $('foInfo'); if (info) { var itxt = f === 'ptour' ? ('The AI reads exactly what you write and makes realistic pictures of the house: outside, the main rooms and the view. Visitors scroll or drag to walk through them. It uses free AI picture models, so it takes 2 to 5 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.ptourPoints) || 60)) + ' AI points. If the picture models do not answer, your points are returned. The pictures are AI made, so write every detail you want: style, colours, rooms, pool, view.') : f === 'tour' ? ('A real AI film, not a template: the AI makes photographs of your place, then films each one as a moving clip with captions. It takes about 5 to 10 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.tourPoints) || 150)) + ' AI points. Pro and Agency plans, with a monthly limit. Without a photo the AI starts from real photographs found on Wikimedia Commons.') : (INFO[f] || ''); info.hidden = !other || !itxt; info.textContent = other ? itxt : ''; }
+    var info = $('foInfo'); if (info) { var itxt = f === 'ptour' ? ('The AI reads exactly what you write and makes realistic pictures of the house: outside, the main rooms and the view. Visitors scroll or drag to walk through them. It uses free AI picture models, so it takes 3 to 10 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.ptourPoints) || 60)) + ' AI points. If the picture models do not answer, your points are returned. The pictures are AI made, so write every detail you want: style, colours, rooms, pool, view.') : f === 'tour' ? ('A real AI film, not a template: the AI makes photographs of your place, then films each one as a moving clip with captions. It takes about 5 to 10 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.tourPoints) || 150)) + ' AI points. Pro and Agency plans, with a monthly limit. Without a photo the AI starts from real photographs found on Wikimedia Commons.') : (INFO[f] || ''); info.hidden = !other || !itxt; info.textContent = other ? itxt : ''; }
     var mb = document.querySelector('.go-ai-media-box');
     if (mb) { var ml = mb.querySelector('label'); if (ml) { if (!ml.getAttribute('data-o')) ml.setAttribute('data-o', ml.textContent); ml.textContent = f === 'tour' ? 'Photo of the place (recommended, the AI films this exact place)' : f === 'ptour' ? 'Photos of the real place (optional, shown on the room cards)' : ml.getAttribute('data-o'); } var dt = mb.closest ? mb.closest('details') : null; if (dt && (f === 'tour' || f === 'ptour')) dt.open = true; }
     if (other) {
@@ -11026,7 +11026,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   function tourPaint(art, st) {
     var fr = art.querySelector('.wn-frame'); if (!fr) return;
     var b = fr.querySelector('[data-tbar]'), g = fr.querySelector('[data-tstage]'), p = fr.querySelector('[data-tpct]');
-    if (b) b.style.width = st.percent + '%'; if (g) g.textContent = st.stage || 'Working'; if (p) p.textContent = st.percent + '%  ·  ' + (st.stills ? 'about 2 to 5 minutes' : 'about 5 to 10 minutes');
+    if (b) b.style.width = st.percent + '%'; if (g) g.textContent = st.stage || 'Working'; if (p) p.textContent = st.percent + '%  ·  ' + (st.stills ? 'about 3 to 10 minutes' : 'about 5 to 10 minutes');
   }
   function tourWatch() {
     clearTimeout(tourTimer);
@@ -11082,7 +11082,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       tries = 0;
       if (st.status === 'done') { genTour(100, stills ? 'Your scroll tour is ready' : 'Your video tour is ready', stills ? (st.fallback ? 'The free AI picture models were busy, so we built the 3D house instead. Find it in the window below, press Open.' : 'Find it in the window below, press Open tour.') : 'Find it in the window below, press Watch.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200); break; }
       if (st.status === 'failed') { genTour(0, 'The tour could not be finished', st.error || 'Your points were returned.', 'error'); break; }
-      var note = st.status === 'images' ? (stills ? 'Picture ' + st.images + ' of ' + st.total + '. Free AI models are slow, about 1 to 3 minutes.' : 'Pictures ' + st.images + ' of ' + st.total) : st.status === 'videos' ? 'Clips ' + st.videos + ' of ' + st.total + '. This is the slow part.' : 'The AI is planning the scenes.';
+      var note = st.status === 'images' ? (stills ? 'Picture ' + st.images + ' of ' + st.total + '. Free AI is slow, about 1 to 2 minutes for each picture.' : 'Pictures ' + st.images + ' of ' + st.total) : st.status === 'videos' ? 'Clips ' + st.videos + ' of ' + st.total + '. This is the slow part.' : 'The AI is planning the scenes.';
       genTour(st.percent, st.stage || 'Working', note + ' You can close this and come back later.', 'working');
       await new Promise(function (r) { setTimeout(r, 4000); });
     }

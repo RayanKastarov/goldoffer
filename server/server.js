@@ -5171,12 +5171,17 @@ async function goTourFreeImageModels(key) {
   goTourFreeCache.at = Date.now(); goTourFreeCache.ids = ids; return ids;
 }
 const GO_POLL = (process.env.POLLINATIONS_BASE || 'https://image.pollinations.ai').replace(/\/$/, '');
+const goPollState = { deadUntil: 0 };
 async function goTourPollinations(prompt, aspect) {
   const w = aspect === '9:16' ? 720 : 1280, h = aspect === '9:16' ? 1280 : 720;
+  const pk = process.env.POLLINATIONS_KEY;
+  if (!pk && Date.now() < goPollState.deadUntil) throw new Error('Pollinations needs a key right now');
   let lastErr;
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < (pk ? 3 : 1); k++) {
     try {
-      const url = GO_POLL + '/prompt/' + encodeURIComponent(String(prompt).slice(0, 900)) + '?model=flux&width=' + w + '&height=' + h + '&nologo=true&enhance=false&seed=' + Math.floor(Math.random() * 1e9);
+      const q = '?model=flux&width=' + w + '&height=' + h + '&nologo=true&enhance=false&seed=' + Math.floor(Math.random() * 1e9);
+      const url = pk ? 'https://gen.pollinations.ai/image/' + encodeURIComponent(String(prompt).slice(0, 900)) + q + '&key=' + encodeURIComponent(pk)
+        : GO_POLL + '/prompt/' + encodeURIComponent(String(prompt).slice(0, 900)) + q;
       const r = await axios.get(url, { responseType: 'arraybuffer', timeout: 120000, maxContentLength: 20 * 1024 * 1024 });
       const mime = String(r.headers['content-type'] || '').split(';')[0];
       const buf = Buffer.from(r.data);
@@ -5185,17 +5190,49 @@ async function goTourPollinations(prompt, aspect) {
     } catch (e) {
       lastErr = e;
       const st = e.response && e.response.status;
-      console.warn('[tour] pollinations', st || '', goTourErr(e));
+      console.warn('[tour] pollinations', pk ? 'key' : 'anon', st || '', goTourErr(e));
+      if (!pk && (st === 402 || st === 401 || st === 403 || st === 429)) { goPollState.deadUntil = Date.now() + 10 * 60 * 1000; break; }
       if (st === 400 || st === 401 || st === 403) break;
-      await goTourSleep(st === 429 ? 16000 : 6000);
+      await goTourSleep(st === 429 ? 16000 : 5000);
     }
   }
   throw lastErr || new Error('Pollinations failed');
 }
+/* AI Horde: free, volunteer-run, no account needed (anonymous key). Slower, but it works without money. */
+const GO_HORDE = (process.env.HORDE_BASE || 'https://aihorde.net/api/v2').replace(/\/$/, '');
+async function goTourHorde(prompt, aspect) {
+  const key = process.env.HORDE_API_KEY || '0000000000';
+  const hd = { apikey: key, 'Client-Agent': 'GoldOffer:1.0:support@goldoffer.net', 'Content-Type': 'application/json' };
+  const w = aspect === '9:16' ? 576 : 1024, h = aspect === '9:16' ? 1024 : 576;
+  const body = { prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { width: w, height: h, steps: 28, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a', karras: true }, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true, models: [] };
+  const sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 });
+  const id = sub.data && sub.data.id; if (!id) throw new Error('Horde gave no job');
+  const t0 = Date.now(); let last = '';
+  while (Date.now() - t0 < 9 * 60 * 1000) {
+    await goTourSleep(6000);
+    let c; try { c = (await axios.get(GO_HORDE + '/generate/check/' + id, { headers: hd, timeout: 20000 })).data; } catch (e) { last = goTourErr(e); continue; }
+    if (c && c.faulted) throw new Error('Horde job failed');
+    if (c && c.done) {
+      const st = (await axios.get(GO_HORDE + '/generate/status/' + id, { headers: hd, timeout: 30000 })).data;
+      const g = st && st.generations && st.generations[0];
+      if (!g || !g.img || g.censored) throw new Error('Horde returned no picture');
+      let buf, mime = 'image/webp';
+      if (/^https?:/.test(g.img)) { const dl = await axios.get(g.img, { responseType: 'arraybuffer', timeout: 60000 }); buf = Buffer.from(dl.data); mime = String(dl.headers['content-type'] || 'image/webp').split(';')[0]; }
+      else buf = Buffer.from(g.img, 'base64');
+      if (buf.length < 3000) throw new Error('Empty picture');
+      return { buf, mime };
+    }
+  }
+  axios.delete(GO_HORDE + '/generate/status/' + id, { headers: hd, timeout: 10000 }).catch(() => {});
+  throw new Error('Horde was too slow' + (last ? ': ' + last : ''));
+}
 async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly) {
   const headers = goTourHeaders(key);
   let lastErr;
-  if (freeOnly) { try { return await goTourPollinations(prompt, aspect); } catch (e) { lastErr = e; } }
+  if (freeOnly) {
+    try { return await goTourPollinations(prompt, aspect); } catch (e) { lastErr = e; }
+    for (let k = 0; k < 2; k++) { try { return await goTourHorde(prompt, aspect); } catch (e) { lastErr = e; console.warn('[tour] horde', goTourErr(e)); } }
+  }
   const models = freeOnly ? await goTourFreeImageModels(key) : goTourImageModels();
   for (const model of models) {
     for (const withRefs of (refs.length ? [true, false] : [false])) {
@@ -5355,7 +5392,7 @@ async function goTourRun(siteId) {
     const first = await imgOf(0);
     const extra = first && !stock ? [goTourDataUrl(first.buf, first.mime)] : [];
     const queue = []; for (let i = 1; i < n; i++) queue.push(i);
-    const workers = (t.stills ? [0] : [0, 1]).map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
+    const workers = (t.stills ? [0, 1] : [0, 1]).map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
     await Promise.all(workers);
     if (!have.size && !t.stills) return goTourFinishFail(siteId, rootId, 'No pictures could be created. Your points were returned.');
     if (t.stills) {
