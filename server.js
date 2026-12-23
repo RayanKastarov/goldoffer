@@ -5033,7 +5033,7 @@ function goPtourPageHtml(cfg, base) {
   const esc2 = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const tel = cfg.phone ? 'tel:' + esc2(String(cfg.phone).replace(/[^0-9+]/g, '')) : '';
-  const cr = cfg.stock && cfg.credits && cfg.credits.length ? 'Photos from Wikimedia Commons: ' + cfg.credits.map(c => esc2(c.credit) + (c.license ? ' (' + esc2(c.license) + ')' : '')).join(', ') + '. They illustrate the kind of place and may not show it exactly.' : '';
+  const cr = cfg.stock && cfg.credits && cfg.credits.length ? 'Photos from Wikimedia Commons: ' + cfg.credits.map(c => esc2(c.credit) + (c.license ? ' (' + esc2(c.license) + ')' : '')).join(', ') + '. They illustrate the kind of place and may not show it exactly.' : (cfg.ai ? 'The pictures were created by AI from the description.' : '');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>' + esc2(cfg.name) + '</title>' +
     '<meta name="description" content="' + esc2(cfg.tagline || (cfg.name + ' - scroll tour')) + '"><meta property="og:title" content="' + esc2(cfg.name) + '"><meta property="og:description" content="' + esc2(cfg.tagline || 'Scroll tour') + '">' +
     (cfg.scenes[0] ? '<meta property="og:image" content="' + esc2(base + cfg.scenes[0].img) + '">' : '') +
@@ -5106,7 +5106,7 @@ async function goTourStoryboard(key, job) {
   const count = job.shots;
   const sys = 'You are a film director and a world-class photographer planning a cinematic video tour of a place or a product, made of ' + count + ' short shots that will be joined into one film. ' +
     'Return ONLY JSON: {"name":"short title","tagline":"one elegant line","style":"ONE paragraph of 35-50 words describing the single consistent look used in every shot: time of day, light, colour palette, materials, lens, mood","shots":[{"title":"2-4 words","caption":"max 16 words, calm and factual, no invented prices, numbers or claims","image_prompt":"a precise photorealistic still for an image model: subject, room or place, composition, light, details. Never include readable text, logos, brand names or recognisable people","motion_prompt":"how the camera moves in this shot, max 25 words, e.g. slow dolly forward, gentle pan, drone rising","photo_query":"3-5 English words to find a real, beautiful photograph of this scene, e.g. luxury villa swimming pool dusk"}]}. ' +
-    'Start with an establishing exterior or overview shot and end with the strongest hero shot. Choose the ' + count + ' most compelling spaces or scenes for this subject (a property, hotel, restaurant, shop, product or venue). Every image_prompt must be in English and must repeat the key elements of the style so the shots match. Titles and captions must be written in ' + job.languageName + '.';
+    'Start with an establishing exterior or overview shot and end with the strongest hero shot. Choose the ' + count + ' most compelling spaces or scenes for this subject (a property, hotel, restaurant, shop, product or venue). Every image_prompt must be in English and must repeat the key elements of the style so the shots match. Titles and captions must be written in ' + job.languageName + '.' + (job.stills ? ' IMPORTANT: the customer wrote exactly what the place looks like. Every detail they wrote (architecture style, colours, materials, number of floors, rooms, pool, garden, view, setting, time of day) MUST appear in the prompts, and you must never replace or contradict it with ideas of your own; only fill in what they did not say. Use these shots in this order when they fit: 1 exterior at the entrance, 2 exterior with the pool or garden or view, then the main rooms they mention (living room, kitchen, bedroom, bathroom), and finish with the best terrace or view. Every image_prompt must describe an ultra realistic professional real-estate photograph (like a 35mm wide-angle architectural photo), never a drawing or render look.' : '');
   const userParts = [{ type: 'text', text: 'Name: ' + (job.name || '(none)') + '\nDescription from the customer: ' + (job.description || '(none)') + (job.hasPhoto ? '\nA reference photo is attached: keep the real architecture, materials, colours and setting of what it shows.' : '\nNo photo was given: invent a tasteful, believable subject that fits the description.') }];
   if (job.photoUrl) userParts.push({ type: 'image_url', image_url: { url: job.photoUrl } });
   const model = process.env.TOUR_STORY_MODEL || process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
@@ -5139,35 +5139,52 @@ function goTourImageModels() {
   const l = [process.env.TOUR_IMAGE_MODEL, 'google/gemini-3.1-flash-image', 'google/gemini-2.5-flash-image'].filter(Boolean);
   return [...new Set(l)];
 }
-async function goTourGetImage(key, prompt, refs, aspect, siteId) {
+const goTourFreeCache = { at: 0, ids: [] };
+async function goTourFreeImageModels(key) {
+  if (goTourFreeCache.ids.length && Date.now() - goTourFreeCache.at < 3600000) return goTourFreeCache.ids;
+  const found = [];
+  try {
+    const r = await axios.get(GO_OR + '/images/models', { headers: goTourHeaders(key), timeout: 15000 });
+    const walk = (x, d) => { if (!x || d > 6) return; if (Array.isArray(x)) x.forEach(v => walk(v, d + 1)); else if (typeof x === 'object') { if (typeof x.id === 'string' && /:free$/.test(x.id)) found.push(x.id); Object.values(x).forEach(v => { if (v && typeof v === 'object') walk(v, d + 1); }); } };
+    walk(r.data, 0);
+  } catch (e) { console.warn('[tour] free image models', goTourErr(e)); }
+  const ids = [...new Set([process.env.TOUR_FREE_IMAGE_MODEL, 'x-ai/grok-imagine-image-quality:free', ...found, 'recraft/recraft-v4.1-flash-v2:free'].filter(Boolean))].slice(0, 5);
+  goTourFreeCache.at = Date.now(); goTourFreeCache.ids = ids; return ids;
+}
+async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly) {
   const headers = goTourHeaders(key);
   let lastErr;
-  for (const model of goTourImageModels()) {
+  const models = freeOnly ? await goTourFreeImageModels(key) : goTourImageModels();
+  for (const model of models) {
     for (const withRefs of (refs.length ? [true, false] : [false])) {
-      try {
-        const body = { model, prompt, aspect_ratio: aspect, output_format: 'jpeg', n: 1 };
-        if (withRefs) body.input_references = refs.map(u => ({ type: 'image_url', image_url: { url: u } }));
-        const r = await axios.post(GO_OR + '/images', body, { headers, timeout: 150000, maxBodyLength: Infinity });
-        const it = r.data && r.data.data && r.data.data[0];
-        let buf = null, mime = (it && it.media_type) || 'image/jpeg';
-        if (it && it.b64_json) buf = Buffer.from(it.b64_json, 'base64');
-        else if (it && it.url) { const dl = await axios.get(it.url, { responseType: 'arraybuffer', timeout: 60000 }); buf = Buffer.from(dl.data); }
-        if (!buf || buf.length < 2000) throw new Error('Empty image');
-        await goTourAddCost(siteId, r.data && r.data.usage && r.data.usage.cost);
-        return { buf, mime };
-      } catch (e) {
-        lastErr = e;
-        const st = e.response && e.response.status;
-        console.warn('[tour] image', model, withRefs ? 'with refs' : 'no refs', st || '', goTourErr(e));
-        if (st === 401 || st === 402 || st === 403) throw e;
+      for (const slim of [false, true]) {
+        try {
+          const body = slim ? { model, prompt: prompt + ' Wide 16:9 composition.' } : { model, prompt, aspect_ratio: aspect, output_format: 'jpeg', n: 1 };
+          if (withRefs) body.input_references = refs.map(u => ({ type: 'image_url', image_url: { url: u } }));
+          const r = await axios.post(GO_OR + '/images', body, { headers, timeout: 170000, maxBodyLength: Infinity });
+          const it = r.data && r.data.data && r.data.data[0];
+          let buf = null, mime = (it && it.media_type) || 'image/jpeg';
+          if (it && it.b64_json) buf = Buffer.from(it.b64_json, 'base64');
+          else if (it && it.url) { const dl = await axios.get(it.url, { responseType: 'arraybuffer', timeout: 60000 }); buf = Buffer.from(dl.data); }
+          if (!buf || buf.length < 2000) throw new Error('Empty image');
+          await goTourAddCost(siteId, r.data && r.data.usage && r.data.usage.cost);
+          return { buf, mime };
+        } catch (e) {
+          lastErr = e;
+          const st = e.response && e.response.status;
+          console.warn('[tour] image', model, withRefs ? 'with refs' : 'no refs', slim ? 'slim' : '', st || '', goTourErr(e));
+          if (st === 401 || st === 402 || st === 403) { if (freeOnly) break; throw e; }
+          if (st === 429) { await goTourSleep(9000); }
+          if (st !== 400 && st !== 422) break;
+        }
       }
     }
   }
   // fallback: chat-completions image output
   try {
-    const model = goTourImageModels()[0];
+    const model = models[0];
     const content = [{ type: 'text', text: prompt + ' Aspect ratio ' + aspect + '.' }].concat(refs.slice(0, 2).map(u => ({ type: 'image_url', image_url: { url: u } })));
-    const r = await axios.post(GO_OR + '/chat/completions', { model, modalities: ['image', 'text'], messages: [{ role: 'user', content }] }, { headers, timeout: 150000, maxBodyLength: Infinity });
+    const r = await axios.post(GO_OR + '/chat/completions', { model, modalities: ['image', 'text'], messages: [{ role: 'user', content }] }, { headers, timeout: 170000, maxBodyLength: Infinity });
     const im = r.data.choices[0].message.images && r.data.choices[0].message.images[0];
     const url = im && (im.image_url && im.image_url.url || im.url);
     const m = String(url || '').match(/^data:(image\/[a-z+]+);base64,(.+)$/i);
@@ -5249,7 +5266,7 @@ async function goTourRun(siteId) {
     // 1. storyboard
     if (!t.plan || !Array.isArray(t.shots) || !t.shots.length) {
       await goTourSet(siteId, { status: 'storyboard', stage: 'Planning your tour' });
-      const plan = await goTourStoryboard(key, { shots: t.shotCount || 6, name: site.siteName, description: t.description, languageName: t.languageName || 'English', hasPhoto: !!refs.length, photoUrl: refs[0] || '' });
+      const plan = await goTourStoryboard(key, { shots: t.shotCount || 6, name: site.siteName, description: t.description, languageName: t.languageName || 'English', hasPhoto: !!refs.length, photoUrl: refs[0] || '', stills: !!t.stills });
       await goTourSet(siteId, { plan: { name: plan.name, tagline: plan.tagline, style: plan.style }, shots: plan.shots });
       await User.updateOne({ _id: siteId }, { $set: { siteName: plan.name || site.siteName } });
       site = await User.findById(siteId); t = site.aiPage.tour;
@@ -5259,7 +5276,7 @@ async function goTourRun(siteId) {
     await goTourSet(siteId, { status: 'images', stage: 'Creating the pictures' });
     const have = new Set((await TourAsset.find({ site: siteId, kind: 'img' }).select('idx').lean()).map(x => x.idx));
     const imgOf = async (i) => { const a = await TourAsset.findOne({ site: siteId, kind: 'img', idx: i }).lean(); return a ? { buf: Buffer.from(a.data.buffer || a.data), mime: a.mime } : null; };
-    const stock = !refs.length;
+    const stock = !refs.length && !t.stills;
     const stockUsed = new Set();
     const doImage = async (i, extraRefs) => {
       if (have.has(i)) return;
@@ -5283,12 +5300,12 @@ async function goTourRun(siteId) {
       }
       const prompt = shot.image_prompt + ' ' + (t.plan && t.plan.style ? 'Look: ' + t.plan.style + ' ' : '') + 'Photorealistic, high-end architectural and travel photography, natural light, sharp, no text, no logos, no watermarks.';
       try {
-        const out = await goTourGetImage(key, prompt, refs.concat(stockRef, extraRefs).slice(0, 3), aspect, siteId);
+        const out = await goTourGetImage(key, prompt, refs.concat(stockRef, extraRefs).slice(0, 3), aspect, siteId, !!t.stills);
         await TourAsset.create({ site: siteId, idx: i, kind: 'img', mime: out.mime, data: out.buf });
         have.add(i);
         await goTourSet(siteId, { ['shots.' + i + '.img']: true, imagesDone: have.size });
       } catch (e) {
-        if (e.response && [401, 402, 403].includes(e.response.status)) throw e;
+        if (!t.stills && e.response && [401, 402, 403].includes(e.response.status)) throw e;
         await goTourSet(siteId, { ['shots.' + i + '.img']: false, ['shots.' + i + '.error']: goTourErr(e) });
       }
     };
@@ -5296,9 +5313,17 @@ async function goTourRun(siteId) {
     const first = await imgOf(0);
     const extra = first && !stock ? [goTourDataUrl(first.buf, first.mime)] : [];
     const queue = []; for (let i = 1; i < n; i++) queue.push(i);
-    const workers = [0, 1].map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
+    const workers = (t.stills ? [0] : [0, 1]).map(async () => { while (queue.length) await doImage(queue.shift(), extra); });
     await Promise.all(workers);
-    if (!have.size) return goTourFinishFail(siteId, rootId, 'No pictures could be created. Your points were returned.');
+    if (!have.size && !t.stills) return goTourFinishFail(siteId, rootId, 'No pictures could be created. Your points were returned.');
+    if (t.stills) {
+      site = await User.findById(siteId); t = site.aiPage.tour;
+      const ok = t.shots.map((sh, i) => ({ sh, i })).filter(x => have.has(x.i));
+      if (ok.length < 3) { await goStillsTo3d(siteId, key); return; }
+      const shots = ok.map(({ sh, i }, k) => ({ title: sh.title, caption: sh.caption, facts: [], fx: 50, fy: k % 2 ? 58 : 46, photo: i, img: true }));
+      await User.updateOne({ _id: siteId }, { $set: { 'aiPage.format': 'ptour', 'aiPage.tour.shots': shots, 'aiPage.tour.status': 'done', 'aiPage.tour.stage': 'Ready', 'aiPage.tour.calm': false, 'aiPage.tour.ai': true, 'aiPage.tour.cost': 0, 'aiPage.tour.updatedAt': new Date() } });
+      return;
+    }
     // 3. videos
     await goTourSet(siteId, { status: 'videos', stage: 'Filming the clips' });
     site = await User.findById(siteId); t = site.aiPage.tour;
@@ -5373,6 +5398,10 @@ async function goTourRun(siteId) {
     await goTourSet(siteId, { status: 'done', stage: 'Ready' });
   } catch (e) {
     console.error('[tour] run failed', goTourErr(e));
+    try {
+      const cur = await User.findById(siteId).select('aiPage.tour.stills aiPage.tour.status aiPage.format').lean();
+      if (cur && cur.aiPage && cur.aiPage.format === 'tour' && cur.aiPage.tour && cur.aiPage.tour.stills && cur.aiPage.tour.status !== 'done') { await goStillsTo3d(siteId, process.env.OPENROUTER_API_KEY); return; }
+    } catch (e2) { console.error('[tour] 3d fallback failed', goTourErr(e2)); }
     const code = e.response && e.response.status;
     const msg = code === 402 ? 'The AI video service has no credit left. Your points were returned.' : 'The tour could not be finished. Your points were returned.';
     await goTourFinishFail(siteId, rootId, msg).catch(() => {});
@@ -5393,10 +5422,10 @@ function goTourPublicState(site) {
   const failedVids = shots.filter(s => s.video === 'failed').length;
   let pct = 3;
   if (t.status === 'storyboard') pct = 8;
-  else if (t.status === 'images') pct = 12 + Math.round(imgs / n * 28);
+  else if (t.status === 'images') pct = t.stills ? 10 + Math.round(imgs / n * 85) : 12 + Math.round(imgs / n * 28);
   else if (t.status === 'videos') pct = 42 + Math.round((vids + failedVids) / n * 54);
   else if (t.status === 'done') pct = 100;
-  return { status: t.status || 'queued', stage: t.stage || '', percent: Math.min(100, pct), images: imgs, videos: vids, total: n, error: t.status === 'failed' ? (t.error || '') : '', name: site.siteName, aspect: t.aspect || '16:9', shots };
+  return { stills: !!t.stills, fallback: !!t.fellBack, status: t.status || 'queued', stage: t.stage || '', percent: Math.min(100, pct), images: imgs, videos: vids, total: n, error: t.status === 'failed' ? (t.error || '') : '', name: site.siteName, aspect: t.aspect || '16:9', shots };
 }
 
 /* ---- create ---- */
@@ -5636,6 +5665,32 @@ function goTourKind(text) {
   const m = t.match(/\b(villa|apartment|penthouse|house|hotel|resort|restaurant|cafe|bar|office|shop|store|boutique|gym|spa|salon|studio|cabin|chalet|castle|garden|farm|winery|museum|gallery|showroom|warehouse)\b/);
   return m ? m[1] : 'modern house';
 }
+
+const goPhotoDaily = { day: '', n: 0 };
+function goHouseSite(plan, wantedTime, description) {
+  const time = ['day', 'dusk', 'night'].includes(String(wantedTime || '').toLowerCase()) ? String(wantedTime).toLowerCase() : plan.time;
+  const villa = Object.assign({}, plan.villa, { time });
+  const title = plan.villa.name || 'Scroll tour';
+  const html = '<main class="ai-original"><section><h1>' + goTourClean(title, 80) + '</h1><p>' + goTourClean(plan.villa.tagline, 80) + '</p></section>' +
+    plan.villa.stops.map(x => '<section><h2>' + goTourClean(x.title, 60) + '</h2><p>' + goTourClean(x.text, 260) + '</p></section>').join('') + '</main>';
+  return { title, villa, html };
+}
+async function goStillsTo3d(siteId, key) {
+  const site = await User.findById(siteId);
+  const t = site && site.aiPage && site.aiPage.tour; if (!t) return;
+  await goTourSet(siteId, { stage: 'Building the 3D house instead' });
+  const plan = await goHousePlan(key, { name: site.siteName, description: t.description, languageName: t.languageName || 'English' });
+  const h = goHouseSite(plan, t.time, t.description);
+  await TourAsset.deleteMany({ site: siteId }).catch(() => {});
+  const s2 = await User.findById(siteId);
+  s2.siteName = h.title;
+  s2.aiPage.html = h.html; s2.aiPage.format = 'showcase'; s2.aiPage.scrollTour = true;
+  s2.aiPage.scene3d = { scenePreset: 'luxury-villa', accent: '#b07b04', bg: '#0a0b10' };
+  s2.aiPage.villa = h.villa;
+  s2.aiPage.tour.status = 'done'; s2.aiPage.tour.stage = 'Ready'; s2.aiPage.tour.fellBack = true; s2.aiPage.tour.updatedAt = new Date();
+  s2.markModified('aiPage');
+  await s2.save();
+}
 app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, res) => {
   let spent = null, root = null, siteId = null;
   try {
@@ -5660,6 +5715,33 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
     const lang = goAiWebsiteLanguage(req.body.lang, description + ' ' + name);
     let languageName = 'English';
     try { languageName = new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) {}
+    if (String(opts.look || 'photos') === 'photos') {
+      if (goPhotoDaily.day !== goTourDay()) { goPhotoDaily.day = goTourDay(); goPhotoDaily.n = 0; }
+      if (goPhotoDaily.n >= (parseInt(process.env.PHOTO_TOUR_DAILY_MAX, 10) || 8)) return res.status(429).json({ message: 'The free AI picture limit for today is used up. Choose "3D house" for the look, or try again tomorrow.' });
+      const busy = await User.exists({ ownerId: root._id, 'aiPage.format': 'tour', 'aiPage.tour.stills': true, 'aiPage.tour.status': { $in: ['queued', 'storyboard', 'images'] }, 'aiPage.tour.updatedAt': { $gt: new Date(Date.now() - 15 * 60 * 1000) } });
+      if (busy) return res.status(429).json({ message: 'A scroll tour with AI pictures is still being made. Wait for it to finish first.' });
+      let photoId = '';
+      if (media.length) {
+        const mid = media[0].url.split('/').pop();
+        if (mongoose.isValidObjectId(mid) && await Image.exists({ _id: mid, userId: req.user.id })) photoId = mid;
+      }
+      spent = await spendCredits(root, GO_PTOUR_POINTS);
+      if (!spent) return res.status(402).json({ message: 'Not enough AI points. A scroll tour costs ' + GO_PTOUR_POINTS + ' points.', needCredits: true, upgrade: true });
+      goPhotoDaily.n++;
+      const now = new Date();
+      const sub = new User({
+        firstName: root.firstName, lastName: root.lastName, email: 'site-' + root._id + '-' + Date.now().toString(36) + '@sites.goldoffer.local', password: root.password,
+        subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, aiGenerated: true, emailVerified: true,
+        siteName: name || 'Scroll tour', sellerBio: cleanStr(description, 650), category: '', city: '', address: '', phone: cleanStr(req.body.phone, 60), hours: '',
+        theme: 'gold', layout: 'signature', font: 'sans', notifyEmail: root.notifyEmail || root.email, lang: root.lang || 'en', siteLang: lang, published: true,
+        aiPage: { html: '<main class="ai-original"></main>', css: '', format: 'tour', palette: { a: '#b07b04', b: '#875f03', bg: '#050507', panel: '#101014', text: '#F4EEDD' },
+          tour: { status: 'queued', stage: 'Starting', aspect: '16:9', shotCount: 6, stills: true, time: String(opts.time || 'auto'), description: description + ({ day: '\nTime of day for every picture: bright daylight.', dusk: '\nTime of day for every picture: golden hour sunset.', night: '\nTime of day for every picture: night with warm lights on.' }[String(opts.time || '')] || ''), languageName, photoId, spent: { fromM: spent.fromM, fromB: spent.fromB }, cost: 0, shots: [], createdAt: now, updatedAt: now } }
+      });
+      sub.slug = await uniqueSlug(req.body.slug || name || 'tour', sub._id);
+      await sub.save(); siteId = sub._id;
+      goTourRun(siteId).catch(e => console.error('[ptour] photos', e.message));
+      return res.json({ ok: true, async: true, id: String(siteId), siteUrl: PUBLIC_BASE + '/site/' + sub.slug, slug: sub.slug, points: GO_PTOUR_POINTS });
+    }
     spent = await spendCredits(root, GO_PTOUR_POINTS);
     if (!spent) return res.status(402).json({ message: 'Not enough AI points. A scroll tour costs ' + GO_PTOUR_POINTS + ' points.', needCredits: true, upgrade: true });
     const plan = await goHousePlan(key, { name, description, languageName });
@@ -5693,7 +5775,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
 function goPtourPage(req, res, site) {
   const t = site.aiPage.tour || {};
   const base = '/site/' + encodeURIComponent(site.slug) + '/tour/img/';
-  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
+  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, ai: !!t.ai, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
     scenes: (t.shots || []).map(s => ({ title: s.title, text: s.caption, facts: s.facts || [], fx: s.fx, fy: s.fy, img: base + s.photo })) };
   res.set({ 'Content-Security-Policy': GO_TOUR_CSP, 'Cache-Control': 'no-store, max-age=0', 'Content-Type': 'text/html; charset=utf-8' });
   res.send(goPtourPageHtml(cfg, PUBLIC_BASE));

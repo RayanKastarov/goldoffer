@@ -9252,7 +9252,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     // chat transcript + format chips
     var chat = document.createElement('div'); chat.className = 'aib-chat'; chat.innerHTML = '<div class="b u" id="aibU" hidden></div><div class="b a" id="aibA">Tell me what to build. I can make a website, a presentation, a brochure, a 3D showcase, a digital menu, a business card, a price calculator or a styled QR code.</div>';
     var chips = document.createElement('div'); chips.className = 'aib-chips';
-    var fm = [['tour', 'AI video tour', 'A cinematic film from one photo or a description'], ['ptour', 'Scroll tour', 'Scroll through a 3D house built from your words'], ['', 'Website', 'Hosted link'], ['presentation', 'Presentation', 'Slides and PowerPoint'], ['brochure', 'Brochure', 'Flip-through pages'], ['showcase', '3D showcase', 'Moving 3D scene'], ['menu', 'Digital menu', 'QR for tables'], ['card', 'Business card', 'Digital card'], ['estimator', 'Price estimator', 'Live calculator'], ['qr', 'QR code', 'Free and styled']];
+    var fm = [['tour', 'AI video tour', 'A cinematic film from one photo or a description'], ['ptour', 'Scroll tour', 'Scroll through realistic pictures made from your words'], ['', 'Website', 'Hosted link'], ['presentation', 'Presentation', 'Slides and PowerPoint'], ['brochure', 'Brochure', 'Flip-through pages'], ['showcase', '3D showcase', 'Moving 3D scene'], ['menu', 'Digital menu', 'QR for tables'], ['card', 'Business card', 'Digital card'], ['estimator', 'Price estimator', 'Live calculator'], ['qr', 'QR code', 'Free and styled']];
     fm.forEach(function (f, i) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + f[1] + '</b><small>' + f[2] + '</small>'; b.setAttribute('data-f', f[0]); if (f[0] === '') b.className = 'on'; chips.appendChild(b); });
     var sel = $('aiFormat');
     var pur = $('aiPurpose'), scn = $('aiScene');
@@ -10618,6 +10618,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     },
     ptour: {
       title: 'Scroll tour', rows: [
+        { k: 'look', t: 'one', label: 'Look', opts: [['photos', 'Realistic AI pictures from my words (free, 2 to 5 minutes)'], ['house', '3D house (instant, simple look)']], def: 'photos' },
         { k: 'time', t: 'one', label: 'Light', opts: [['auto', 'Let the AI choose from my description'], ['day', 'Daylight'], ['dusk', 'Sunset'], ['night', 'Night']], def: 'auto' }]
     },
     tour: {
@@ -10869,8 +10870,8 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   var nameIn = $('aiName'), descIn = $('aiDesc'), meterEl = $('goAiPromptMeter'), meterSp = meterEl ? meterEl.querySelector('span') : null, pptBtn = $('pvPpt');
   var ORIG = { name: nameIn ? nameIn.placeholder : '', desc: descIn ? descIn.placeholder : '', meter: meterSp ? meterSp.textContent : '' };
   var NAMEPH = { presentation: 'Presentation title (e.g. Company overview)', brochure: 'Brochure title (e.g. Spring catalog)', menu: 'Restaurant or cafe name', card: 'Your full name', estimator: 'Business name', showcase: 'Brand or product name', tour: 'Name of the place (e.g. Villa Aurora)', ptour: 'Name of the place (e.g. Villa Aurora)' };
-  var DESCPH = { ptour: 'Describe the house: style, rooms, setting, pool or garden, what makes it special. The AI builds a 3D house from your words.', tour: 'Describe the place: style, spaces, setting, what makes it special. Add a photo below and the AI films that exact place.', presentation: 'What is the presentation about? Topic, key points, numbers, who will watch it...', brochure: 'What goes in the brochure? Products, prices, services, who it is for...', menu: 'Describe the place and list your dishes with prices if you have them...', card: 'Job title, company, a short bio and your contact details...', estimator: 'What do you sell and how is the price decided? Services, units, base prices...', showcase: 'Describe the brand or product and the story you want to tell...' };
-  var METER = { ptour: 'The AI writes the words for every room and chooses the light from your description.', tour: 'The AI plans the scenes from your words and your photo.', presentation: 'Describe your topic. You choose the number of slides above.', brochure: 'Describe what goes in the brochure. You choose the number of pages above.', menu: 'Describe your place and dishes. Prices help.', card: 'Add your title, company and contact details.', estimator: 'Describe your services and how you price them.', showcase: 'Describe the brand or product and its story.' };
+  var DESCPH = { ptour: 'Describe the house exactly as you want it: style, colours, materials, floors, rooms, pool, garden, view, setting. The AI follows your words.', tour: 'Describe the place: style, spaces, setting, what makes it special. Add a photo below and the AI films that exact place.', presentation: 'What is the presentation about? Topic, key points, numbers, who will watch it...', brochure: 'What goes in the brochure? Products, prices, services, who it is for...', menu: 'Describe the place and list your dishes with prices if you have them...', card: 'Job title, company, a short bio and your contact details...', estimator: 'What do you sell and how is the price decided? Services, units, base prices...', showcase: 'Describe the brand or product and the story you want to tell...' };
+  var METER = { ptour: 'The AI makes the pictures and the words from your description.', tour: 'The AI plans the scenes from your words and your photo.', presentation: 'Describe your topic. You choose the number of slides above.', brochure: 'Describe what goes in the brochure. You choose the number of pages above.', menu: 'Describe your place and dishes. Prices help.', card: 'Add your title, company and contact details.', estimator: 'Describe your services and how you price them.', showcase: 'Describe the brand or product and its story.' };
   var INFO = { tour: '', presentation: 'You get an online link to present from any device, and a PowerPoint (.pptx) file to download and open in PowerPoint.', brochure: 'You get an online link with pages that turn like a book.', menu: 'You get an online menu link and QR codes for your tables.', card: 'You get an online link with a Save contact button.', estimator: 'You get an online link with your price calculator.', showcase: 'You get an online link with a 3D scene that moves as you scroll.' };
   function chrome(f) {
     var other = !!DEF[f] && f !== 'website';
@@ -10878,7 +10879,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     if (nameIn) nameIn.placeholder = other ? NAMEPH[f] : ORIG.name;
     if (descIn) descIn.placeholder = other ? DESCPH[f] : ORIG.desc;
     if (meterSp) meterSp.textContent = other ? METER[f] : ORIG.meter;
-    var info = $('foInfo'); if (info) { var itxt = f === 'ptour' ? ('Visitors scroll or drag and a camera walks through a 3D house built from your description: arrival, hall, kitchen, living room, bathroom, bedroom and the terrace. It is free of real cost, only ' + (((window.S && S.sitesInfo && S.sitesInfo.ptourPoints) || 10)) + ' AI points. It is a 3D model, not a copy of a real building. Photos of the real place are optional and appear on the room cards.') : f === 'tour' ? ('A real AI film, not a template: the AI makes photographs of your place, then films each one as a moving clip with captions. It takes about 5 to 10 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.tourPoints) || 150)) + ' AI points. Pro and Agency plans, with a monthly limit. Without a photo the AI starts from real photographs found on Wikimedia Commons.') : (INFO[f] || ''); info.hidden = !other || !itxt; info.textContent = other ? itxt : ''; }
+    var info = $('foInfo'); if (info) { var itxt = f === 'ptour' ? ('The AI reads exactly what you write and makes realistic pictures of the house: outside, the main rooms and the view. Visitors scroll or drag to walk through them. It uses free AI picture models, so it takes 2 to 5 minutes and costs only ' + (((window.S && S.sitesInfo && S.sitesInfo.ptourPoints) || 10)) + ' AI points. If the free models are busy, a 3D house is built instead. The pictures are AI made, so write every detail you want: style, colours, rooms, pool, view.') : f === 'tour' ? ('A real AI film, not a template: the AI makes photographs of your place, then films each one as a moving clip with captions. It takes about 5 to 10 minutes and costs ' + (((window.S && S.sitesInfo && S.sitesInfo.tourPoints) || 150)) + ' AI points. Pro and Agency plans, with a monthly limit. Without a photo the AI starts from real photographs found on Wikimedia Commons.') : (INFO[f] || ''); info.hidden = !other || !itxt; info.textContent = other ? itxt : ''; }
     var mb = document.querySelector('.go-ai-media-box');
     if (mb) { var ml = mb.querySelector('label'); if (ml) { if (!ml.getAttribute('data-o')) ml.setAttribute('data-o', ml.textContent); ml.textContent = f === 'tour' ? 'Photo of the place (recommended, the AI films this exact place)' : f === 'ptour' ? 'Photos of the real place (optional, shown on the room cards)' : ml.getAttribute('data-o'); } var dt = mb.closest ? mb.closest('details') : null; if (dt && (f === 'tour' || f === 'ptour')) dt.open = true; }
     if (other) {
@@ -11025,7 +11026,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   function tourPaint(art, st) {
     var fr = art.querySelector('.wn-frame'); if (!fr) return;
     var b = fr.querySelector('[data-tbar]'), g = fr.querySelector('[data-tstage]'), p = fr.querySelector('[data-tpct]');
-    if (b) b.style.width = st.percent + '%'; if (g) g.textContent = st.stage || 'Working'; if (p) p.textContent = st.percent + '%  ·  about 5 to 10 minutes';
+    if (b) b.style.width = st.percent + '%'; if (g) g.textContent = st.stage || 'Working'; if (p) p.textContent = st.percent + '%  ·  ' + (st.stills ? 'about 2 to 5 minutes' : 'about 5 to 10 minutes');
   }
   function tourWatch() {
     clearTimeout(tourTimer);
@@ -11041,6 +11042,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   }
   var oldAfter = window.goWindowsAfter;
   window.goWindowsAfter = function (box) { if (oldAfter) oldAfter(box); tourWatch(); };
+  var tourLabels = ['Plan the scenes', 'Create the pictures', 'Film the clips'];
   function genTour(pct, title, note, state) {
     if (!gen) return;
     clearInterval(tm); clearTimeout(hideT);
@@ -11050,35 +11052,37 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var t = $('goGenerationTitle'), ph = $('goGenerationPhase'), n = $('goGenerationNote');
     if (t) t.textContent = title; if (ph) ph.textContent = state === 'done' ? 'Completed' : state === 'error' ? 'Interrupted' : Math.round(pct) + '%'; if (n) n.textContent = note || '';
     var lis = gen.querySelectorAll('[data-genstep]');
-    var labels = ['Plan the scenes', 'Create the pictures', 'Film the clips'];
+    var labels = tourLabels;
     Array.prototype.forEach.call(lis, function (li, i) { li.textContent = labels[i] || li.textContent; li.classList.toggle('completed', pct >= [12, 42, 100][i] - (i === 2 ? 0 : 0) && (i < 2 ? pct >= [12, 42][i] : state === 'done')); li.classList.toggle('active', state !== 'done' && state !== 'error' && (i === 0 ? pct < 12 : i === 1 ? pct >= 12 && pct < 42 : pct >= 42)); });
   }
   window.goTourStart = async function (a) {
+    var d, stills = false; tourLabels = ['Plan the scenes', 'Create the pictures', 'Film the clips'];
     var imgs = (a.media || []).filter(function (m) { return m.type === 'image'; });
     if (a.kind === 'ptour') {
       var pct = 4, pt = setInterval(function () { pct = Math.min(90, pct + Math.max(.4, (90 - pct) * .04)); genTour(pct, 'Building your scroll tour', 'Writing the words for every room and building the 3D house. About 20 to 60 seconds.', 'working'); }, 700);
       genTour(4, 'Building your scroll tour', 'Writing the words for every room and building the 3D house. About 20 to 60 seconds.', 'working');
       try {
         var r = await tapi('/api/ai/ptour-create', { method: 'POST', body: JSON.stringify({ name: a.name, description: a.desc, lang: a.lang, media: imgs, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined) }) });
-        clearInterval(pt); genTour(100, 'Your scroll tour is ready', 'Find it in the window below, press Open tour.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200);
+        clearInterval(pt);
+        if (r && r.async) { d = r; stills = true; }
+        else { genTour(100, 'Your scroll tour is ready', 'Find it in the window below, press Open tour.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200); }
       } catch (e) { clearInterval(pt); genTour(0, 'Could not build the tour', e.message, 'error'); $('aiMsg').textContent = e.message; }
-      if (window.loadSites) await window.loadSites();
-      return;
+      if (!stills) { if (window.loadSites) await window.loadSites(); return; }
     }
-    genTour(2, 'Starting your video tour', 'Sending your photo and description.', 'working');
-    var d;
+    if (!stills) genTour(2, 'Starting your video tour', 'Sending your photo and description.', 'working');
+    else { tourLabels = ['Plan the rooms', 'Create realistic pictures', 'Build the walk']; genTour(3, 'Creating your scroll tour', 'The AI is planning the rooms from your words.', 'working'); }
     try {
-      d = await tapi('/api/ai/tour-create', { method: 'POST', body: JSON.stringify({ name: a.name, description: a.desc, lang: a.lang, media: imgs, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined) }) });
+      if (!stills) d = await tapi('/api/ai/tour-create', { method: 'POST', body: JSON.stringify({ name: a.name, description: a.desc, lang: a.lang, media: imgs, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined) }) });
     } catch (e) { genTour(0, 'Could not start', e.message, 'error'); $('aiMsg').textContent = e.message; if (e.data && e.data.upgrade && !e.data.needCredits && window.payNow) { /* plan upsell is shown in the message */ } return; }
-    $('aiMsg').textContent = 'Your video tour is being made. You can leave this page: it keeps working and appears below when it is ready.';
+    $('aiMsg').textContent = stills ? 'Your scroll tour is being made. You can leave this page: it keeps working and appears below when it is ready.' : 'Your video tour is being made. You can leave this page: it keeps working and appears below when it is ready.';
     var tries = 0;
     for (;;) {
       var st;
       try { st = await tapi('/api/ai/tour-status/' + d.id); } catch (e) { if (++tries > 6) break; await new Promise(function (r) { setTimeout(r, 5000); }); continue; }
       tries = 0;
-      if (st.status === 'done') { genTour(100, 'Your video tour is ready', 'Find it in the window below, press Watch.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200); break; }
+      if (st.status === 'done') { genTour(100, stills ? 'Your scroll tour is ready' : 'Your video tour is ready', stills ? (st.fallback ? 'The free AI picture models were busy, so we built the 3D house instead. Find it in the window below, press Open.' : 'Find it in the window below, press Open tour.') : 'Find it in the window below, press Watch.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200); break; }
       if (st.status === 'failed') { genTour(0, 'The tour could not be finished', st.error || 'Your points were returned.', 'error'); break; }
-      var note = st.status === 'images' ? 'Pictures ' + st.images + ' of ' + st.total : st.status === 'videos' ? 'Clips ' + st.videos + ' of ' + st.total + '. This is the slow part.' : 'The AI is planning the scenes.';
+      var note = st.status === 'images' ? (stills ? 'Picture ' + st.images + ' of ' + st.total + '. Free AI models are slow, about 1 to 3 minutes.' : 'Pictures ' + st.images + ' of ' + st.total) : st.status === 'videos' ? 'Clips ' + st.videos + ' of ' + st.total + '. This is the slow part.' : 'The AI is planning the scenes.';
       genTour(st.percent, st.stage || 'Working', note + ' You can close this and come back later.', 'working');
       await new Promise(function (r) { setTimeout(r, 4000); });
     }
