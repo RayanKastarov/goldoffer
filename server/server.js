@@ -5218,8 +5218,8 @@ async function goTourHorde(prompt, aspect) {
   const wait = goHordeState.last + 1500 - Date.now(); goHordeState.last = Math.max(Date.now(), goHordeState.last) + 1500; if (wait > 0) await goTourSleep(wait);
   const hd = { apikey: key, 'Client-Agent': 'GoldOffer:1.0:support@goldoffer.net', 'Content-Type': 'application/json' };
   const big = !!process.env.HORDE_API_KEY;
-  const w = aspect === '9:16' ? (big ? 576 : 384) : (big ? 1024 : 576), h = aspect === '9:16' ? (big ? 1024 : 576) : (big ? 576 : 384);
-  const body = { prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { width: w, height: h, steps: big ? 28 : 20, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a', karras: true }, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true, models: [] };
+  const w = aspect === '9:16' ? (big ? 576 : 320) : (big ? 1024 : 512), h = aspect === '9:16' ? (big ? 1024 : 512) : (big ? 576 : 320);
+  const body = { prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { width: w, height: h, steps: big ? 28 : 20, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a', karras: false }, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true, models: big ? [] : ['Realistic Vision V6.0 B1', 'Deliberate', 'stable_diffusion'] };
   let sub;
   try { sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 }); }
   catch (e) { if (!process.env.HORDE_API_KEY && /anonymous/i.test(goTourErr(e))) goHordeState.deadUntil = Date.now() + 10 * 60 * 1000; throw e; }
