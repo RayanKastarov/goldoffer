@@ -5894,7 +5894,7 @@ async function goAiDayIsFull(){
   const b=await GOAiProviderBudget.findOne({day:new Date().toISOString().slice(0,10)}).lean();
   return !!b&&(b.calls+4>goAiSafeLimit('GO_OPENROUTER_DAILY_CALLS',600,1,100000)||b.reservedOutputTokens+24000>goAiSafeLimit('GO_OPENROUTER_DAILY_OUTPUT_TOKENS',3600000,10000,100000000));
 }
-const goAiFullMessage=()=>`Today's free AI allowance is used up. It renews in about ${Math.max(1,Math.ceil((86400000-Date.now()%86400000)/3600000))} h. Your points were not used. A Scroll tour of a house, hotel, restaurant, shop or office works now.`;
+const goAiFullMessage=(tour)=>`Today's free AI allowance is used up. It renews in about ${Math.max(1,Math.ceil((86400000-Date.now()%86400000)/3600000))} h. Your points were not used.`+(tour?' A Scroll tour with real photos works now.':'');
 axios.interceptors.request.use(async cfg=>{
   let uri;
   try {uri=new URL(cfg.url,cfg.baseURL);}catch{return cfg;}
@@ -7113,7 +7113,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,nex
       ? 'the language of the original customer description (detect it from the text; if truly ambiguous, use English)'
       : (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();
     if (!desc && !cleanStr(req.body.name,60)) return res.status(400).json({ message: 'Enter at least one character for the website name or description.' });
-    if(await goAiDayIsFull())return res.status(429).json({message:goAiFullMessage()});
+    if(await goAiDayIsFull()){const tour=!isCode&&!!tourPhotos.placeKind(name+' '+desc);return res.status(429).json({message:goAiFullMessage(tour),code:'AI_DAY_FULL',tour});}
     // Reserve a MongoDB-backed daily token allowance and lock per owner; no parallel generations.
     const aiGuard=await goAiAcquireGeneration(root);
     if(!aiGuard)return res.status(429).json({message:'Daily AI generation budget reached or another generation is running. Please try again later.'});

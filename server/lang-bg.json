@@ -472,7 +472,7 @@
 "First offer": "Първа оферта",
 "Second offer": "Втора оферта",
 "Third offer": "Трета оферта",
-"Adding your offers": "Добавяме офертите ти",
+"Adding your offers": "Добавяне на офертите ти",
 "Made for the work you already do": "За работата, която вече вършиш",
 "Pick one of 52 professions and start from a site that already speaks its language.": "Избери една от 52 професии и започни със сайт, който вече говори на твоя език.",
 "Barber": "Бръснар",
@@ -1337,5 +1337,13 @@
 "The AI is planning the rooms from your words.": "AI планира стаите по твоите думи.",
 "Your scroll tour is being made. You can leave this page: it keeps working and appears below when it is ready.": "Обиколката ти се прави. Можеш да затвориш страницата: тя продължава и се появява долу, когато е готова.",
 "The free AI picture servers do not answer right now and we have no example photos for this idea. Your points were returned. Try the 3D house look, or describe a house, hotel, restaurant, shop or office.": "Безплатните AI сървъри за снимки не отговарят сега, а за тази идея нямаме примерни снимки. Точките ти са върнати. Пробвай вида „3D къща“ или опиши къща, хотел, ресторант, магазин или офис.",
-"Generation stopped": "Създаването спря"
+"Generation stopped": "Създаването спря",
+"Make a Scroll tour now": "Направи обиколка със скрол сега",
+"Setting up the space": "Подготовка на мястото",
+"Placing the photos": "Слагане на снимките",
+"Moving the camera": "Движение на камерата",
+"Laying out the page": "Подреждане на страницата",
+"Writing the first words": "Писане на първите думи",
+"Choosing photos": "Избиране на снимки",
+"Create 3D showcase": "Създай 3D витрина"
 }

@@ -4529,7 +4529,7 @@ const PANEL_DICT = {
  'More options':'Още опции','More text options':'Още опции за текст','More box options':'Още опции за кутията','Text':'Текст','Color':'Цвят','Font':'Шрифт','Box':'Кутия','Fill':'Фон','Corners':'Ъгли','Shadow':'Сянка','Opacity':'Прозрачност','Width':'Ширина','Height':'Височина','Actions':'Действия','Hide':'Скрий','Show':'Покажи','Duplicate':'Дублирай','Colors':'Цветове','Accent':'Акцент','Background':'Фон','Panels':'Панели',
  'Verification administration':'Администрация на верификации','Check pending requests':'Провери чакащите заявки','Website builder':'Конструктор на сайт','Offers':'Оферти','Add offer':'Добави оферта','Title':'Заглавие','Price':'Цена','Description':'Описание'
 };
-const PANEL_PAT = [["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\..*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколка със скрол на къща, хотел, ресторант, магазин или офис работи и сега.'],['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. (\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри не отговориха, затова използвахме истински примерни снимки. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
+const PANEL_PAT = [['^Picture (\\d+) of (\\d+)\\. Free AI is slow, about 1 to 2 minutes for each picture\\. You can close this and come back later\\.$','Снимка $1 от $2. Безплатният AI е бавен, около 1 до 2 минути за снимка. Можеш да затвориш и да се върнеш по-късно.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\.$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\..*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколка със скрол с истински снимки работи и сега.'],['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. (\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри не отговориха, затова използвахме истински примерни снимки. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
   ['^Good (morning), (.+)$','Добро утро, $2'],
   ['^Good afternoon, (.+)$','Добър ден, $1'],
   ['^Good evening, (.+)$','Добър вечер, $1'],
@@ -4770,6 +4770,7 @@ async function generateSite() {
     goSetGenerationProgress(3,'done','Website created','Your website has been saved successfully.');
   } catch (e) {
     goSetGenerationProgress(0,'error','Generation stopped',e.message || 'No result was confirmed. Check your websites list before retrying.');
+    if (e.data && e.data.tour && window.goOfferTour) window.goOfferTour();
     $('aiMsg').textContent = 'Generation not completed here: ' + e.message + '. Your sites list below will show whether a link was saved.';
   } finally {
     btn.disabled = false;
@@ -10324,6 +10325,13 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     var labels = tourLabels;
     Array.prototype.forEach.call(lis, function (li, i) { li.textContent = labels[i] || li.textContent; li.classList.toggle('completed', pct >= [12, 42, 100][i] - (i === 2 ? 0 : 0) && (i < 2 ? pct >= [12, 42][i] : state === 'done')); li.classList.toggle('active', state !== 'done' && state !== 'error' && (i === 0 ? pct < 12 : i === 1 ? pct >= 12 && pct < 42 : pct >= 42)); });
   }
+  /* AI is resting for today: the same words become a scroll tour with one press */
+  window.goOfferTour = function () {
+    var close = $('goGenClose'), b = $('goGenTour'); if (b) return;
+    b = document.createElement('button'); b.type = 'button'; b.id = 'goGenTour'; b.className = 'btn'; b.textContent = 'Make a Scroll tour now'; close.parentNode.insertBefore(b, close);
+    var ob = new MutationObserver(function () { if (gen.hidden || gen.getAttribute('data-state') !== 'error') { ob.disconnect(); b.remove(); } }); ob.observe(gen, { attributes: true, attributeFilter: ['data-state', 'hidden'] });
+    b.addEventListener('click', function () { closeGen(false); var c = document.querySelector('.pk-card[data-pk="ptour"]'); if (c) c.click(); setTimeout(function () { $('aiGo').click(); }, 150); });
+  };
   window.goTourStart = async function (a) {
     var d, stills = false; tourLabels = ['Plan the scenes', 'Create the pictures', 'Film the clips'];
     var imgs = (a.media || []).filter(function (m) { return m.type === 'image'; });
@@ -10636,8 +10644,11 @@ body#top#top#top#top#top #nav:not(.gs-top){background:#15171b!important}}
     [/plumb|electric|repair|build|clean|водопров|електр|ремонт|строит|почист/i, 'd-loc3', ['Call-out', 'Repair', 'Yearly check'], 'blue']];
   function read(o) {
     var t = (o.name || '') + ' ' + (o.desc || ''), k = null; KIND.some(function (x) { if (x[0].test(t)) { k = x; return true; } }); k = k || [0, 'd-ag3', ['First offer', 'Second offer', 'Third offer'], 'light'];
-    var first = String(o.desc || '').trim().split(/[.!?\n]/)[0], name = String(o.name || '').trim();
-    return { pic: k[1], items: k[2], look: o.look || k[3], title: (name || first || 'Your business').slice(0, 48), line: name && first ? first.slice(0, 90) : '' };
+    var text = String(o.desc || '').replace(/\s+/g, ' ').trim(), name = String(o.name || '').trim(), title = name, rest = text;
+    if (!name && text) { var cut = text.search(/[.!?](\s|$)/); if (cut < 0 || cut > 48) cut = text.length > 48 ? Math.max(text.lastIndexOf(' ', 48), 20) : text.length; title = text.slice(0, cut); rest = text.slice(cut).replace(/^[\s.!?]+/, ''); }
+    /* while you type, a long text shows its newest words */
+    if (rest.length > 120) rest = o.live ? '… ' + rest.slice(rest.indexOf(' ', rest.length - 110) + 1) : rest.slice(0, rest.lastIndexOf(' ', 110)) + ' …';
+    return { pic: k[1], items: k[2], look: o.look || k[3], title: (title || 'Your business').slice(0, 60), line: rest };
   }
   var STAGE = { website: ['Laying out the page', 'Writing the first words', 'Choosing photos', 'Adding your offers'], presentation: ['Planning the slides', 'Writing the titles', 'Placing photos', 'Lining up the deck'], brochure: ['Folding the pages', 'Writing the cover', 'Placing photos', 'Adding prices'], showcase: ['Setting up the space', 'Writing the first words', 'Placing the photos', 'Moving the camera'], menu: ['Setting the sections', 'Naming the dishes', 'Adding photos', 'Adding prices'], card: ['Cutting the card', 'Writing your name', 'Placing the photo', 'Adding contacts'], estimator: ['Drawing the calculator', 'Naming the services', 'Placing the photo', 'Adding it all up'], tour: ['Reading your idea', 'Writing the scenes', 'Framing the pictures', 'Joining the film'] };
   function paper(f, m) {
@@ -10651,11 +10662,35 @@ body#top#top#top#top#top #nav:not(.gs-top){background:#15171b!important}}
     return '<div class="sk-nav s1"><b class="s2">' + E(m.title.slice(0, 22)) + '</b><i></i><i></i><i></i></div><div class="sk-hero s1">' + img + '<div>' + h + '<em class="s4">' + (/\S/.test(m.title) ? 'Book or order' : '') + '</em></div></div><ul class="sk-cards s1">' + rows + '</ul>';
   }
   window.GoSketch = function (el) {
-    var o = {}, step = 4, timer = 0, sig = '';
+    var o = {}, step = 4, timer = 0, grow = null;
     el.classList.add('sk'); el.innerHTML = '<div class="sk-bar"><span></span><span></span><span></span><b></b></div><div class="sk-p"></div><p class="sk-s"></p>';
     var bar = el.querySelector('.sk-bar b'), page = el.querySelector('.sk-p'), say = el.querySelector('.sk-s');
     function fmt() { var f = o.fmt || 'website'; return f === 'ptour' ? 'tour' : STAGE[f] ? f : 'website'; }
-    function draw() { var f = fmt(), m = read(o), s = f + m.pic + m.title + m.line + m.look; if (s === sig) return; sig = s; el.setAttribute('data-look', m.look); el.setAttribute('data-f', f); page.innerHTML = paper(f, m); bar.textContent = m.title === 'Your business' ? 'your-business' : m.title.toLowerCase().replace(/[^a-z0-9а-я]+/g, '-').replace(/^-|-$/g, '').slice(0, 34); }
+    /* Typing changes the words in place, letter by letter. Only another format rebuilds the sheet, only another subject fades in a new photo. */
+    var kind = '', shown = '', want = '';
+    function put(n, t) { if (n && n.textContent !== t) n.textContent = t; }
+    function photo(p) {
+      if (p === want) return; want = p; if (p === shown) return;
+      var next = new Image(), go = function () {
+        var box = page.querySelector('.sk-i'); if (want !== p || !box) return; shown = p;
+        var old = box.querySelectorAll('img'); next.alt = ''; box.appendChild(next); if (still || !next.animate) { old.forEach(function (x) { x.remove(); }); return; }
+        next.style.position = 'absolute'; next.style.inset = '0'; box.classList.add('sk-swap');
+        next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }).onfinish = function () { old.forEach(function (x) { x.remove(); }); };
+      };
+      next.src = '/media/' + p + '-s.webp'; if (next.decode) next.decode().then(go, function () { }); else next.onload = go;
+    }
+    function draw() {
+      var f = fmt(), m = read(o); el.setAttribute('data-look', m.look); el.setAttribute('data-f', f);
+      if (f !== kind) { kind = f; page.innerHTML = paper(f, m); shown = want = m.pic; }
+      else {
+        var card = page.querySelector('.sk-t'), h0 = card ? card.offsetHeight : 0, p = page.querySelector('strong + p');
+        put(page.querySelector('strong'), m.title); put(page.querySelector('.sk-nav b'), m.title.slice(0, 22));
+        if (m.line) { p.classList.remove('sk-l'); put(p, m.line); } else if (!p.classList.contains('sk-l')) { p.classList.add('sk-l'); p.innerHTML = '<i></i><i></i>'; }
+        page.querySelectorAll('li b').forEach(function (b, i) { put(b, m.items[i] || ''); }); photo(m.pic);
+        if (card && !still && card.animate) { grow && grow.cancel(); var h1 = card.offsetHeight; if (h0 && h1 !== h0) grow = card.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 200, easing: 'ease-out' }); }
+      }
+      put(bar, m.title === 'Your business' ? 'your-business' : m.title.toLowerCase().replace(/[^a-z0-9а-я]+/g, '-').replace(/^-|-$/g, '').slice(0, 34));
+    }
     function at(n) { step = n; el.setAttribute('data-s', n); say.textContent = o.idle && n > 3 ? o.idle : STAGE[fmt()][Math.min(3, Math.max(0, n - 1))]; }
     function stop() { clearInterval(timer); timer = 0; }
     var api = {
@@ -11483,6 +11518,10 @@ body#top#top#top#top#top .sk li b{font-size:.8rem!important}
 @media(prefers-reduced-motion:reduce){
 body#top#top#top#top#top .sk *{animation:none;transition:none}
 }
+body#top#top#top#top#top .sk-swap{position:relative!important}
+body#top#top#top#top#top .sk-deep .sk-swap{position:absolute!important}
+body#top#top#top#top#top .sk-t{overflow:hidden!important}
+body#top#top#top#top#top .sk :is(.sk-t,.sk-hero,.sk-nav,.sk-card,.sk-phone,.sk-sl,strong,p,em,li b){transition:background-color .4s,color .4s,opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}
 </style>
 <script id="gold-app-js">
 /* Workspace: setup steps, dashboard overview, command menu, card light. Everything shown comes from the account's own data. */
@@ -11604,7 +11643,7 @@ body#top#top#top#top#top .sk *{animation:none;transition:none}
     w2.className = 'sk-big'; real.className = 'sk-real'; real.hidden = true; card.insertBefore(real, card.firstChild); card.insertBefore(w2, card.firstChild); if (mark) mark.hidden = true; card.classList.add('sk-on');
     sk1 = GoSketch(w1); sk2 = GoSketch(w2);
     function now() { var on = d.querySelector('#v-aisites .fo-row button.on, #v-aisites .fo button[aria-pressed=true]'), t = on ? on.textContent.toLowerCase() : ''; return { name: name.value, desc: desc.value, fmt: (sel && sel.value) || 'website', look: /dark|night|bold/.test(t) ? 'dark' : /light|minimal/.test(t) ? 'light' : '' }; }
-    function typed() { clearTimeout(due); due = setTimeout(function () { sk1.set(now()); }, 250); }
+    function typed() { var n = now(); n.live = true; sk1.set(n); }
     [name, desc].forEach(function (e) { e.addEventListener('input', typed); }); if (sel) sel.addEventListener('change', typed);
     if (wrap) wrap.addEventListener('click', function () { setTimeout(function () { put(); typed(); }, 60); });
     var ids = function () { try { return S.sitesInfo.sites.map(function (x) { return x.id; }).join(); } catch (e) { return ''; } };
