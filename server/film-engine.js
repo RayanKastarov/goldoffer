@@ -130,5 +130,11 @@
   if ($('again')) $('again').addEventListener('click', function () { stopAuto(); scrollTo(0, 0); });
   var sh = $('share'); if (sh) sh.addEventListener('click', function () { var u = C.url || location.href.split('#')[0]; if (navigator.share) navigator.share({ title: C.name, url: u }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { var was = sh.textContent; sh.textContent = bg ? 'Копирано' : 'Link copied'; setTimeout(function () { sh.textContent = was; }, 1800); }); });
   window.__ptSet = function (s) { scrollTo(0, s * UNIT * innerHeight); pos = s; dirty = true; draw(pos); words(pos); }; window.__ptReady = function () { return tex.every(function (x) { return x.ok; }); };
+  /* which rooms were seen, sent once when the visitor leaves: only room numbers, nothing about the person */
+  var seen = {}, told = false; if (C.seen && navigator.sendBeacon) {
+    setInterval(function () { if (!document.hidden) seen[cl(Math.round(pos - .3), 0, N - 1)] = 1; if (pos > END - .3) seen.end = 1; }, 700);
+    var tell = function () { if (told || !seen[0] && !Object.keys(seen).length) return; told = true; var l = Object.keys(seen).filter(function (k) { return k !== 'end'; }).map(function (k) { return +C.scenes[k].img.split('/').pop(); }); navigator.sendBeacon(C.seen, new Blob([JSON.stringify({ rooms: l, end: !!seen.end })], { type: 'application/json' })); };
+    addEventListener('pagehide', tell);
+  }
   load(0); requestAnimationFrame(frame);
 })();

@@ -37,7 +37,7 @@ function siteCopy(app, { mongoose, User, Offer, TourAsset, GOCalendar, ShopSetti
       const swap = swapper(src.slug, sub.slug, ids);
       for (const f of FIELDS) if (src[f] !== undefined) sub[f] = rewrite(src[f], swap);
       // A copy made nothing with AI: it must not count towards limits, costs or refunds
-      if (sub.aiPage && sub.aiPage.tour) { sub.aiPage.tour = { ...sub.aiPage.tour, spent: null, cost: 0, refunded: true }; sub.markModified('aiPage'); }
+      if (sub.aiPage && sub.aiPage.tour) { sub.aiPage.tour = { ...sub.aiPage.tour, seen: undefined, spent: null, cost: 0, refunded: true }; sub.markModified('aiPage'); }
       await sub.save(); made = sub._id;
       if (offers.length) await Offer.insertMany(offers.map(({ _id, __v, ...o }) => ({ ...o, _id: ids.get(String(_id)), userId: sub._id })));
       const [cal, shop] = await Promise.all([GOCalendar.findOne({ sellerId: src._id }).lean(), ShopSetting.findOne({ sellerId: src._id }).lean()]);

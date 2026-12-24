@@ -5059,7 +5059,7 @@ const { tourEdit, shown: shownScenes } = require('./tour-edit');
 function goPtourPage(req, res, site) {
   const t = site.aiPage.tour || {};
   const base = '/site/' + encodeURIComponent(site.slug) + '/tour/img/';
-  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, ai: !!t.ai, light: ['photo', 'dusk', 'night'].includes(t.light) ? t.light : !t.examples || t.ai ? 'photo' : /night with|нощ|\bnight\b/i.test(t.description || '') ? 'night' : /golden hour|sunset|залез/i.test(t.description || '') ? 'dusk' : 'photo', ask: '/site/' + encodeURIComponent(site.slug) + '/tour/ask', examples: t.examples || 0, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
+  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, ai: !!t.ai, light: ['photo', 'dusk', 'night'].includes(t.light) ? t.light : !t.examples || t.ai ? 'photo' : /night with|нощ|\bnight\b/i.test(t.description || '') ? 'night' : /golden hour|sunset|залез/i.test(t.description || '') ? 'dusk' : 'photo', ask: '/site/' + encodeURIComponent(site.slug) + '/tour/ask', seen: '/site/' + encodeURIComponent(site.slug) + '/tour/seen', examples: t.examples || 0, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
     scenes: shownScenes(t.shots).map(s => ({ title: s.title, text: s.caption, facts: s.facts || [], img: base + s.photo, ...tourPhotos.roomOf(s) })) };
   res.set({ 'Content-Security-Policy': GO_TOUR_CSP, 'Cache-Control': 'no-store, max-age=0', 'Content-Type': 'text/html; charset=utf-8' });
   res.send(goPtourWords(goPtourPageHtml(cfg, PUBLIC_BASE), site.siteLang === 'bg'));
@@ -6084,7 +6084,7 @@ app.put('/api/my-sites/:id/kind', authenticateToken, async (req, res) => {
 
 const reviews = require('./review-ask').reviewAsk(app, { User, Order, Review, sendMail, emailShell, isEmail, esc, pageShell, siteBar, csp: SITE_CSP, limiter: trackLimiter, publicBase: PUBLIC_BASE, pushNote });
 const invites = require('./referral').referral(app, { User, GOCredit, creditState, authenticateToken, familyOf, pushNote, publicBase: PUBLIC_BASE });
-tourEdit(app, { mongoose, User, authenticateToken, familyOf, limiter: tourEditLimiter, cleanStr });
+tourEdit(app, { mongoose, User, authenticateToken, familyOf, limiter: tourEditLimiter, seenLimiter: rateLimit({ windowMs: 15 * 60 * 1000, max: 30 }), json: express.json({ limit: '2kb' }), cleanStr });
 require('./site-copy').siteCopy(app, { mongoose, User, Offer, TourAsset, GOCalendar, ShopSetting, authenticateToken, limiter: copyLimiter, familyOf, hasFeature, siteCap: SITE_CAP, uniqueSlug, okId, publicBase: PUBLIC_BASE, cleanStr });
 
 // Removes a website. Extra sites disappear completely. The main site shares its record with the
