@@ -20,6 +20,7 @@ const G = require('./pro-guards');
 const { checkoutEntitlement } = require('./billing');
 const { cleanTree } = require('./html-clean');
 const pageAssets = require('./page-assets');
+const { chatNumber, waLink, viberLink } = require('./chat-links');
 const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
@@ -184,6 +185,11 @@ const UserSchema = new mongoose.Schema({
   hours: String,
   facebook: String,
   instagram: String,
+  whatsapp: String, // +359888123456
+  viber: String,
+  googleId: { type: String, index: { unique: true, sparse: true } },
+  weeklyOn: { type: Boolean, default: true }, // Monday summary by email
+  weeklySent: String, weeklyDay: String,
   logoUrl: String,
   lang: { type: String, default: 'en' },
   notifyEmail: String,
@@ -485,7 +491,7 @@ function emailShell({ icon, preheader, heading, intro, code, details, buttonText
   }).join('');
   const detailsBlock = rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;background:#0a0e15;border:1px solid #232c3b;border-radius:12px;">${rows}</table>` : '';
   const codeBlock = code ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;"><tr><td align="center" style="padding:20px 10px 20px 22px;background:#0a0e15;border:1px solid #2d3850;border-radius:14px;font-family:'Courier New',Courier,monospace;font-size:38px;line-height:1;font-weight:700;letter-spacing:12px;color:#ffffff;">${esc(code)}</td></tr></table>` : '';
-  const button = l && buttonText ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr><td style="border-radius:11px;background:#7f8cf2;background-image:linear-gradient(135deg,#8b7bff,#4fe3cf);"><a href="${l}" style="display:inline-block;padding:15px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#07090d;text-decoration:none;border-radius:11px;">${buttonText[1]} / ${buttonText[1]}</a></td></tr></table>` : '';
+  const button = l && buttonText ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr><td style="border-radius:11px;background:#7f8cf2;background-image:linear-gradient(135deg,#8b7bff,#4fe3cf);"><a href="${l}" style="display:inline-block;padding:15px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#07090d;text-decoration:none;border-radius:11px;">${buttonText[1]}</a></td></tr></table>` : '';
   const fallback = l && buttonText ? `<p style="margin:0 0 24px;font-size:12px;line-height:1.6;color:#6f7889;">Button not working? Copy this link:<br><a href="${l}" style="color:#4fe3cf;word-break:break-all;text-decoration:none;">${l}</a></p>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light"><title>GoldOffer Studio</title></head>
 <body style="margin:0;padding:0;background:#05070b;font-family:Arial,Helvetica,sans-serif;">
@@ -500,10 +506,8 @@ function emailShell({ icon, preheader, heading, intro, code, details, buttonText
 <tr><td style="height:4px;line-height:4px;font-size:0;background:#7f8cf2;background-image:linear-gradient(90deg,#8b7bff,#4fe3cf);">&nbsp;</td></tr>
 <tr><td style="padding:38px 34px 30px;color:#c4cad5;font-size:15px;line-height:1.65;">
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px;"><tr><td align="center" width="58" height="58" style="width:58px;height:58px;border-radius:50%;background:#171e2a;border:1px solid #2d3850;font-size:26px;line-height:58px;color:#4fe3cf;">${icon || '&#10003;'}</td></tr></table>
-<h1 style="margin:0 0 4px;font-size:25px;line-height:1.25;color:#ffffff;font-weight:700;">${heading[0]}</h1>
-<p style="margin:0 0 16px;font-size:15px;color:#8b94a5;">${heading[1]}</p>
-<p style="margin:0 0 8px;color:#c4cad5;">${intro[0]}</p>
-<p style="margin:0 0 26px;color:#8b94a5;font-size:14px;">${intro[1]}</p>
+<h1 style="margin:0 0 4px;font-size:25px;line-height:1.25;color:#ffffff;font-weight:700;">${heading[1]}</h1>
+<p style="margin:12px 0 26px;color:#c4cad5;">${intro[1]}</p>
 ${codeBlock}${detailsBlock}${button}${fallback}
 <p style="margin:0;padding-top:20px;border-top:1px solid #232c3b;font-size:13px;line-height:1.6;color:#8b94a5;">${footnote[1]}</p>
 </td></tr></table>
@@ -513,20 +517,20 @@ ${codeBlock}${detailsBlock}${button}${fallback}
 }
 
 // Sends an email through Brevo or Resend (plain HTTPS, because free Render blocks SMTP ports)
-async function sendMail({ to, subject, html, text }) {
+async function sendMail({ to, subject, html, text, headers }) {
   const from = process.env.MAIL_FROM || '';
   const m = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
   const sender = m ? { name: m[1].replace(/^"|"$/g, '') || 'GoldOffer Studio', email: m[2] } : { name: 'GoldOffer Studio', email: from.trim() };
   try {
     if (process.env.BREVO_API_KEY && sender.email) {
       await axios.post('https://api.brevo.com/v3/smtp/email',
-        { sender, to: [{ email: to }], subject, htmlContent: html, textContent: text },
+        { sender, to: [{ email: to }], subject, htmlContent: html, textContent: text, ...(headers ? { headers } : {}) },
         { headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json' } });
       return true;
     }
     if (process.env.RESEND_API_KEY && sender.email) {
       await axios.post('https://api.resend.com/emails',
-        { from: `${sender.name} <${sender.email}>`, to: [to], subject, html, text },
+        { from: `${sender.name} <${sender.email}>`, to: [to], subject, html, text, ...(headers ? { headers } : {}) },
         { headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY } });
       return true;
     }
@@ -661,7 +665,7 @@ const publicUser = (u) => ({
   siteUrl: u.slug && u.published ? `${PUBLIC_BASE}/site/${u.slug}` : null,
   offerLimit: offerLimitFor(u),
   categoryLabel: u.categoryLabel, phone: u.phone, address: u.address, hours: u.hours,
-  facebook: u.facebook, instagram: u.instagram, logoUrl: u.logoUrl,
+  facebook: u.facebook, instagram: u.instagram, whatsapp: u.whatsapp || '', viber: u.viber || '', logoUrl: u.logoUrl,
   lang: u.lang || 'en', notifyEmail: u.notifyEmail, notifyOn: u.notifyOn !== false,
   siteLang: u.siteLang || 'en', ownerId: u.ownerId || null, aiGenerated: !!u.aiGenerated, aiCustom: !!(u.aiPage && u.aiPage.html)
 });
@@ -789,6 +793,23 @@ app.post('/api/auth/resend', authLimiter, async (req, res) => {
   res.json({ message: 'If this account is waiting for confirmation, we sent a new code.' });
 });
 
+// Security notice (not awaited, so login never waits for email)
+function loginNotice(user, req) {
+  sendMail({
+    to: user.email,
+    subject: 'New login to your GoldOffer account',
+    text: `Hello,\nYou signed in to your GoldOffer Studio account on ${nowSofia()}.\nIf this was not you, reset your password right away with "Forgot your password?" and write to studiogoldoffer@gmail.com.`,
+    html: emailShell({
+      icon: '&#128274;',
+      preheader: 'New sign-in to your account',
+      heading: ['', 'New sign-in to your account'],
+      intro: ['', 'We noticed a sign-in to your GoldOffer Studio account. If this was you, there is nothing to do.'],
+      details: [['', 'When', nowSofia()], ['', 'Device', deviceOf(req)]],
+      buttonText: ['', 'This was not me'], link: `${PUBLIC_BASE}/?forgot=1`,
+      footnote: ['', 'If you do not recognise this sign-in, reset your password right away.']
+    })
+  });
+}
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body || {};
@@ -803,21 +824,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
       if (canResend(user)) await issueVerifyCode(user);
       return res.status(403).json({ message: 'Please confirm your email first. Enter the code we sent you.', needsVerification: true, email: user.email });
     }
-    // Security notice (not awaited, so login never waits for email)
-    sendMail({
-      to: user.email,
-      subject: 'New login to your GoldOffer account',
-      text: `Hello,\nYou signed in to your GoldOffer Studio account on ${nowSofia()}.\nIf this was not you, reset your password right away with "Forgot your password?" and write to studiogoldoffer@gmail.com.`,
-      html: emailShell({
-        icon: '&#128274;',
-        preheader: 'New sign-in to your account',
-        heading: ['', 'New sign-in to your account'],
-        intro: ['', 'We noticed a sign-in to your GoldOffer Studio account. If this was you, there is nothing to do.'],
-        details: [['', 'When', nowSofia()], ['', 'Device', deviceOf(req)]],
-        buttonText: ['', 'This was not me'], link: `${PUBLIC_BASE}/?forgot=1`,
-        footnote: ['', 'If you do not recognise this sign-in, reset your password right away.']
-      })
-    });
+    loginNotice(user, req);
     res.json({ token: await signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error('Login error', err.message);
@@ -827,6 +834,10 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
     res.status(500).json({ message: 'Login failed. Please try again.' });
   }
 });
+
+// ---------- Sign in with Google ----------
+require('./google-auth').mountGoogleAuth(app, { User, axios, bcrypt, limiter: authLimiter, publicBase: PUBLIC_BASE, signToken, publicUser,
+  onLogin: async (user, req) => { await syncVerifiedOwnerPlan(user); loginNotice(user, req); } });
 
 // ---------- Forgot / reset password ----------
 app.post('/api/auth/forgot', authLimiter, async (req, res) => {
@@ -995,8 +1006,13 @@ app.put('/api/site', authenticateToken, async (req, res) => {
     if (b.hours !== undefined) user.hours = String(b.hours).trim().slice(0, 400);
     if (b.facebook !== undefined) user.facebook = cleanSocial(b.facebook, 'facebook.com');
     if (b.instagram !== undefined) user.instagram = cleanSocial(b.instagram, 'instagram.com');
+    for (const [k, label] of [['whatsapp', 'WhatsApp'], ['viber', 'Viber']]) if (b[k] !== undefined) {
+      const n = chatNumber(b[k]);
+      if (n === null) return res.status(400).json({ message: `Check the ${label} number. Write it like 0888 123 456 or +359 888 123 456.` });
+      user[k] = n;
+    }
     if (b.logoUrl !== undefined) user.logoUrl = /^https:\/\//.test(b.logoUrl || '') ? b.logoUrl : '';
-    if (b.lang === 'bg' || b.lang === 'en') user.lang = b.lang;
+    if (b.lang === 'bg' || b.lang === 'en') { user.lang = b.lang; if (user.ownerId) await User.updateOne({ _id: user.ownerId }, { $set: { lang: b.lang } }); }
     if (typeof b.siteLang === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(b.siteLang)) user.siteLang = b.siteLang;
     if (b.notifyEmail !== undefined) user.notifyEmail = isEmail(b.notifyEmail) ? String(b.notifyEmail).trim() : '';
     if (typeof b.notifyOn === 'boolean') user.notifyOn = b.notifyOn;
@@ -3158,7 +3174,9 @@ function aboutBlock(user) {
     phone ? `<div class="row"><small>Phone</small><a href="tel:${esc(phone.replace(/[^\d+]/g, ''))}">${esc(phone)}</a></div>` : '',
     user.hours ? `<div class="row"><small>Open</small><div>${esc(user.hours)}</div></div>` : '',
     user.facebook ? `<div class="row"><small>Facebook</small><a href="${esc(user.facebook)}" target="_blank" rel="noopener">${esc(user.facebook.replace(/^https?:\/\/(www\.)?/, ''))}</a></div>` : '',
-    user.instagram ? `<div class="row"><small>Instagram</small><a href="${esc(user.instagram)}" target="_blank" rel="noopener">${esc(user.instagram.replace(/^https?:\/\/(www\.)?/, ''))}</a></div>` : ''
+    user.instagram ? `<div class="row"><small>Instagram</small><a href="${esc(user.instagram)}" target="_blank" rel="noopener">${esc(user.instagram.replace(/^https?:\/\/(www\.)?/, ''))}</a></div>` : '',
+    user.whatsapp ? `<div class="row"><small>WhatsApp</small><a href="${esc(waLink(user.whatsapp))}" target="_blank" rel="noopener">${esc(user.whatsapp)}</a></div>` : '',
+    user.viber ? `<div class="row"><small>Viber</small><a href="${esc(viberLink(user.viber))}">${esc(user.viber)}</a></div>` : ''
   ].join('');
   const cat = [user.categoryLabel || user.category, user.city].filter(Boolean).map(esc).join(' &middot; ');
   return `<section class="about">
@@ -3166,6 +3184,10 @@ function aboutBlock(user) {
 ${q ? `<div><div class="map"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed"></iframe></div><a class="mapbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Open in Google Maps &rarr;</a></div>` : ''}
 </section>`;
 }
+
+// Buttons that open a WhatsApp or Viber chat with the business
+const CHAT_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>';
+const chatButtons = (user) => (user.whatsapp ? `<a class="abtn" href="${esc(waLink(user.whatsapp))}" target="_blank" rel="noopener">${CHAT_SVG}WhatsApp</a>` : '') + (user.viber ? `<a class="abtn" href="${esc(viberLink(user.viber))}">${CHAT_SVG}Viber</a>` : '');
 
 const salePrice = (o) => (Number(o.salePrice) > 0 && Number(o.salePrice) < Number(o.price) ? Number(o.salePrice) : 0);
 const priceHtml = (o) => (salePrice(o) ? `<s>${eur(o.price)}</s>${eur(o.salePrice)}` : eur(o.salePrice > 0 ? o.salePrice : o.price));
@@ -3229,7 +3251,7 @@ function renderSite(user, offers, sent) {
   // Four photos for the opening scene: the seller's own first, then calm stock photos of the template
   const pics = list.filter(o => o.src).slice(0, 4);
   stockPhotos(user, kind).forEach(src => { if (pics.length < 4) pics.push({ src }); });
-  const actions = `<div class="actions"><a class="abtn pri" href="${u}/messages">${MSG_SVG}Message us</a>${phoneRaw ? `<a class="abtn sec" href="tel:${esc(phoneRaw)}">${PHONE_SVG}Call</a>` : ''}${q ? `<a class="abtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">${PIN_SVG}Directions</a>` : ''}</div>`;
+  const actions = `<div class="actions"><a class="abtn pri" href="${u}/messages">${MSG_SVG}Message us</a>${phoneRaw ? `<a class="abtn sec" href="tel:${esc(phoneRaw)}">${PHONE_SVG}Call</a>` : ''}${chatButtons(user)}${q ? `<a class="abtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">${PIN_SVG}Directions</a>` : ''}</div>`;
   const book = !user.bookingEnabled ? '' : `<section class="wrap two-up" id="book"><div><h2>Request an appointment</h2><p>Pick a day, choose a free time and send. The business confirms it.</p>${user._booked ? '<div class="ok" role="status" style="margin-top:22px">Your booking request was sent. The business will confirm it.</div>' : ''}</div><form class="glass form" method="POST" action="${u}/appointment"><label for="bkName">Your name</label><input id="bkName" name="customer" placeholder="Your name" autocomplete="name" required maxlength="80"><label for="bkContact">Your contact details</label><input id="bkContact" name="contact" placeholder="Phone or email" required maxlength="140"><label for="bkOffer">Service (optional)</label><select name="offerId" id="bkOffer"><option value="">Any</option>${(user._offerOpts || []).map(o => `<option value="${esc(o.id)}">${esc(o.title)}</option>`).join('')}</select><label for="bkDate">Pick a day</label><input type="date" id="bkDate" required><div id="bkSlots">Choose a day to see free times.</div><input type="hidden" name="startsAt" id="bkStart" required><textarea name="note" rows="2" aria-label="What do you need? (optional)" placeholder="What do you need? (optional)" maxlength="500"></textarea><label class="consent"><input type="checkbox" name="consent" value="1" required><span>I agree to be contacted about this booking. <a href="${PUBLIC_BASE}/privacy">Privacy Policy</a></span></label><button class="btn" type="submit">Send booking request</button></form></section>`;
   const faq = !(user.faqItems && user.faqItems.length) ? '' : `<section class="wrap two-up go-faq" id="faq"><div><h2>Frequently asked questions</h2></div><div class="faq">${user.faqItems.map(x => `<details><summary>${esc(x.question)}</summary><p>${esc(x.answer)}</p></details>`).join('')}</div></section>`;
   const body = siteBar(user, 'home') + SITE.home(user, {
@@ -3237,7 +3259,7 @@ function renderSite(user, offers, sent) {
     cards: offers.slice(0, 6).map((o, i) => offerCard(user, o, i)).join(''),
     sent: sent ? `<div class="ok" role="status">Thank you. Your request was sent and the business will contact you.${sentTrack(user)}</div>` : ''
   }) + `<footer><b>${esc(user.siteName)}</b>${builtWith(user, ' target="_blank" rel="noopener"')}</footer>`;
-  const phoneBar = user._studio ? '' : `<nav class="go-stick" aria-label="Quick contact">${phoneRaw ? `<a class="sec" href="tel:${esc(phoneRaw)}">Call</a>` : ''}${user.bookingEnabled ? '<a href="#book">Book now</a>' : ''}</nav>`;
+  const phoneBar = user._studio ? '' : `<nav class="go-stick" aria-label="Quick contact">${phoneRaw ? `<a class="sec" href="tel:${esc(phoneRaw)}">Call</a>` : ''}${user.whatsapp ? `<a class="sec" href="${esc(waLink(user.whatsapp))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${user.viber ? `<a class="sec" href="${esc(viberLink(user.viber))}">Viber</a>` : ''}${user.bookingEnabled ? '<a href="#book">Book now</a>' : ''}</nav>`;
   return pageShell(user, { title: user.siteName, desc: [user.siteName, line].filter(Boolean).join(' - '), body: body + phoneBar, page: 'home' });
 }
 
@@ -3263,6 +3285,7 @@ function renderOfferPage(user, offer, others, sent) {
     <div class="actions">
       <a class="abtn pri" href="/site/${esc(user.slug)}/messages?offer=${offer._id}">${MSG_SVG}Message</a>
       ${phoneRaw ? `<a class="abtn" href="tel:${esc(phoneRaw)}">${PHONE_SVG}<span class="t2">Call</span></a>` : ''}
+      ${chatButtons(user)}
       <button type="button" class="heart lg" data-id="${offer._id}" aria-pressed="false" aria-label="Save">${HEART_PATH}<span class="t"></span></button>
       <button type="button" class="share abtn" id="shareBtn" aria-label="Share">${SHARE_SVG}<span class="t2">Share</span></button>
     </div>
@@ -5649,6 +5672,8 @@ function renderAiSite(user, offers, sent, pageKey = null) {
   if (user.hours) cl.push(`<span>${esc(String(user.hours).split('\n')[0])}</span>`);
   if (user.instagram) cl.push(`<a href="${esc(user.instagram)}" target="_blank" rel="noopener">Instagram</a>`);
   if (user.facebook) cl.push(`<a href="${esc(user.facebook)}" target="_blank" rel="noopener">Facebook</a>`);
+  if (user.whatsapp) cl.push(`<a href="${esc(waLink(user.whatsapp))}" target="_blank" rel="noopener">WhatsApp</a>`);
+  if (user.viber) cl.push(`<a href="${esc(viberLink(user.viber))}">Viber</a>`);
   const contactHtml = `<div class="ai-contact">${cl.join('') || `<span>${esc(user.siteName)}</span>`}</div>`;
   const extraPage = pageKey && Array.isArray(user.aiPage.pages)
     ? user.aiPage.pages.find(p=>p && p.slug===pageKey) : null;
@@ -5948,7 +5973,7 @@ app.delete('/api/my-sites/:id', authenticateToken, async (req, res) => {
     if (isMain) {
       await User.updateOne({ _id: root._id }, {
         $set: { published: false, bookingEnabled: false, verificationStatus: 'none', theme: 'gold', layout: 'signature', font: 'sans', sellerBio: '', announcementText: '', faqItems: [] },
-        $unset: { siteName: 1, slug: 1, category: 1, categoryLabel: 1, city: 1, phone: 1, address: 1, hours: 1, facebook: 1, instagram: 1, logoUrl: 1, design: 1, designDraft: 1, aiPage: 1, brochure: 1 }
+        $unset: { siteName: 1, slug: 1, category: 1, categoryLabel: 1, city: 1, phone: 1, address: 1, hours: 1, facebook: 1, instagram: 1, whatsapp: 1, viber: 1, logoUrl: 1, design: 1, designDraft: 1, aiPage: 1, brochure: 1 }
       });
     } else await User.deleteOne({ _id: target._id, ownerId: root._id });
     const mine = { sellerId: target._id };
@@ -7846,10 +7871,15 @@ async function notifyTick() {
   notifyBusy = false;
 }
 setInterval(notifyTick, 5 * 60 * 1000).unref();
+const weekly = require('./weekly-mail').weeklyMail(app, { User, Visit, Order, Appointment, Conversation, sendMail, emailShell, esc, publicBase: PUBLIC_BASE, familyOf, authenticateToken,
+  limiter: rateLimit({ windowMs: 60 * 60 * 1000, max: 4, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'You already sent a few. Try again in an hour.' } }) });
+setInterval(() => weekly.tick(), 5 * 60 * 1000).unref();
 
 app.get('/sw.js', (req, res) => {
   res.type('application/javascript').set('Cache-Control', 'no-cache').set('Service-Worker-Allowed', '/').send(`self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+const OFF='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>No connection</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0d;color:#f4f1ea;font:17px/1.6 Arial,sans-serif;text-align:center"><div><h1 style="font-size:26px">No connection</h1><p>Check your internet and try again.<br>Няма интернет. Провери връзката и опитай пак.</p><button onclick="location.reload()" style="padding:14px 24px;border:0;border-radius:10px;font:600 16px Arial">Try again / Опитай пак</button></div>';
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response(OFF,{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}})))});
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){d={title:'GoldOffer',body:e.data?e.data.text():''}}
 e.waitUntil(self.registration.showNotification(d.title||'GoldOffer',{body:d.body||'',icon:'/favicon.svg',badge:'/favicon.svg',tag:d.tag||'goldoffer',data:{url:d.url||'/'}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||'/';
@@ -8065,7 +8095,18 @@ const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dda4"/><stop offset=".5" stop-color="#d2a955"/><stop offset="1" stop-color="#9a7331"/></linearGradient></defs>
 <rect width="64" height="64" rx="14" fill="url(#g)"/>
 <text x="32" y="46" font-size="38" font-weight="800" text-anchor="middle" fill="#1a1a1a" font-family="Arial, Helvetica, sans-serif">G</text></svg>`;
-app.get('/manifest.webmanifest',(req,res)=>res.type('application/manifest+json').json({name:'GoldOffer Studio',short_name:'GoldOffer',start_url:'/',scope:'/',display:'standalone',background_color:'#05070b',theme_color:'#05070b',icons:[{src:'/favicon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}));
+app.get('/manifest.webmanifest', (req, res) => res.type('application/manifest+json').json({
+  id: '/', name: 'GoldOffer Studio', short_name: 'GoldOffer', description: 'Build and run your business website.', start_url: '/dashboard', scope: '/', display: 'standalone', background_color: '#050507', theme_color: '#050507',
+  icons: [192, 512].map(n => ({ src: `/app-icon/${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any' })).concat({ src: '/app-icon/maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
+  shortcuts: [['Orders', '/orders'], ['Calendar', '/calendar'], ['Messages', '/messages']].map(([name, url]) => ({ name, url, icons: [{ src: '/app-icon/192.png', sizes: '192x192' }] }))
+}));
+app.get('/app-icon/:name', (req, res) => {
+  if (!/^(192|512|maskable|apple)\.png$/.test(req.params.name)) return res.status(404).end();
+  res.sendFile('app-' + req.params.name, { root: path.join(__dirname, '..', 'media'), maxAge: '30d' });
+});
+// Bulgarian texts of the GoldOffer pages, loaded only by visitors who choose Bulgarian
+const LANG_BG = JSON.stringify(require('./lang-bg.json'));
+app.get('/lang/bg.json', (req, res) => res.type('json').set('Cache-Control', 'public, max-age=300').send(LANG_BG));
 app.get('/favicon.svg', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(FAVICON_SVG);
 });

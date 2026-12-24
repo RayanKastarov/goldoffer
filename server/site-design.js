@@ -371,7 +371,7 @@ body .go-owner-banner a{color:#FFFFFF!important}
 .sp-mobile-actions .sp-btn{flex:1;min-height:48px;padding:0 8px;font-size:.94rem;white-space:nowrap}
 .stick b{margin-inline-end:auto;font-size:1.2rem}
 :is(.stick,.go-stick) a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:var(--rb);background:var(--a);color:var(--on);font-weight:700;text-decoration:none}
-.go-stick a{flex:1}:is(.stick .alt,.go-stick .sec){background:none;color:inherit;border:1.5px solid currentColor}
+.go-stick a{flex:1 1 auto;padding:0 8px;white-space:nowrap;font-size:.94rem}.go-stick:not(:empty){gap:6px;padding-inline:12px}:is(.stick .alt,.go-stick .sec){background:none;color:inherit;border:1.5px solid currentColor}
 body.offerpage footer,body.sellerprofile footer,body:has(.go-stick:not(:empty)) footer{padding-bottom:120px}
 footer{padding-inline:18px}.mnew .two{grid-template-columns:1fr}}
 `;
@@ -401,7 +401,7 @@ signature: `
 .meet{--mb:var(--ink);--mi:var(--bg)}
 .go-browse{display:flex;justify-content:center}.grid~.none,.sec-head~.none{text-align:center}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.sg-side,.sg-t .abtn:nth-child(3){display:none}.sg-t{inset-block-start:calc(var(--top) + 5vh)}.sg-t h1{font-size:min(16vw,calc(150vw/var(--w)))}.sg-t p{font-size:1.05rem;line-height:1.45}.sg-arch{transform:scale(calc(.52 + min(1,var(--p)*1.6)*.84))}.grid{gap:34px 14px}.in h3{font-size:1.35rem}.go-stock-badge{display:none}.go-stock-badge.is-out{display:block}}`,
+@media(max-width:760px){.sg-side,.sg-t .abtn:nth-child(n+3){display:none}.sg-t{inset-block-start:calc(var(--top) + 5vh)}.sg-t h1{font-size:min(16vw,calc(150vw/var(--w)))}.sg-t p{font-size:1.05rem;line-height:1.45}.sg-arch{transform:scale(calc(.52 + min(1,var(--p)*1.6)*.84))}.grid{gap:34px 14px}.in h3{font-size:1.35rem}.go-stock-badge{display:none}.go-stock-badge.is-out{display:block}}`,
 
 /* Atelier: two photo doors that swing open into the room; the offers read like a menu. */
 atelier: `
@@ -551,7 +551,7 @@ body{background:linear-gradient(180deg,#DCE7FF 0,#F7E9F3 900px,var(--bg) 1700px)
 .au-h{position:relative;min-height:calc(94svh - 90px);display:grid;place-content:center;justify-items:center;text-align:center;padding:60px 24px}
 .au-h h1{font-size:min(clamp(3rem,9.4vw,9rem),calc(86*var(--vw)/var(--w)));max-width:min(11ch,54vw)}
 .au-h p{font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.5;max-width:44ch;margin:24px 0 32px}
-.au-h .actions{justify-content:center}
+.au-h .actions{justify-content:center;max-width:520px;margin-inline:auto}
 .au-o{position:absolute;overflow:hidden;border-radius:50%;animation:auf 9s ease-in-out infinite alternate}
 .au-o img,.au-o video{width:100%;height:100%;object-fit:cover}
 .au-o.o1{left:5vw;top:9%;width:17vw;height:17vw}.au-o.o2{right:4vw;top:4%;width:13vw;height:18vw;border-radius:99px;animation-delay:-3s}.au-o.o3{left:9vw;bottom:7%;width:12vw;height:16vw;border-radius:99px;animation-delay:-5s}.au-o.o4{right:8vw;bottom:8%;width:18vw;height:18vw;animation-delay:-7s}
