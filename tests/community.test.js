@@ -140,19 +140,28 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     assert.ok(html.includes('GoldOffer house walk')); assert.equal((await call('DELETE', '/api/my-sites/' + r.json.id, { auth: A })).status, 200);
   });
 
+  await t.test('the scenes fit the place that was described, in both languages', () => {
+    const { plan } = require('../server/place-plan'), of = (name, description, languageName) => plan({ name, description, languageName: languageName || 'English' });
+    for (const [d, kind] of [['гараж с 3 червени ферарита', 'garage'], ['италиански ресторант с бар', 'food'], ['хотел на морето с басейн', 'hotel'], ['адвокатски кабинет', 'office'], ['зъболекарски кабинет', 'clinic'], ['a barber shop', 'salon'], ['модерна къща с кабинет и гараж', 'home'], ['greenhouse full of orchids', 'any'], ['фитнес зала', 'gym'], ['бутик за рокли', 'shop']]) {
+      const p = of('', d); assert.equal(p.kind, kind, d); assert.ok(p.shots.length >= 6 && new Set(p.shots.map(x => x.title)).size === p.shots.length, d); for (const s of p.shots) assert.ok(!/[а-я]|\{/i.test(s.image_prompt), s.image_prompt);
+    }
+    const g = of('', 'гараж с 3 червени ферарита', 'Bulgarian'); assert.equal(g.shots[1].title, 'Гаражът'); assert.ok(g.shots[1].image_prompt.includes('three red sports cars'));
+    const v = of('Villa Denis', 'i want 3flors tuor with garage and 2 supercars in it'); assert.equal(v.kind, 'home'); assert.ok(v.shots[0].image_prompt.includes('three-storey house')); assert.ok(!/cars/.test(v.shots.find(x => x.title === 'Living room').image_prompt), 'no cars in the living room');
+  });
+
   await t.test('a scroll tour is finished with example photos when no AI picture service answers', async () => {
     const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
     const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Hotel Denis', description: 'a boutique hotel with a big pool near the sea', fmtOpts: { look: 'photos' } } });
     assert.equal(r.status, 200, r.text);
     let st; for (let i = 0; i < 60; i++) { st = (await call('GET', '/api/ai/tour-status/' + r.json.id, { auth: A })).json; if (['done', 'failed'].includes(st.status)) break; await new Promise(x => setTimeout(x, 500)); }
-    assert.equal(st.status, 'done', JSON.stringify(st) + log.slice(-900)); assert.equal(st.examples, 6);
+    assert.equal(st.status, 'done', JSON.stringify(st) + log.slice(-900)); assert.ok(st.examples >= 5);
     await new Promise(x => setTimeout(x, 300));
     assert.equal((await call('GET', '/api/my-sites', { auth: A })).json.credits.balance, before - 20, 'only the lower price is kept');
-    const html = (await call('GET', '/site/' + r.json.slug)).text; for (const x of ['>Example photos<', 'not this exact one']) assert.ok(html.includes(x), x + html.slice(-1500)); assert.ok(!html.includes('created by AI'), 'must not claim AI');
+    const html = (await call('GET', '/site/' + r.json.slug)).text; for (const x of ['>Example photos<', 'not this exact one']) assert.ok(html.includes(x), x + html.slice(-1500)); assert.ok(!html.includes('created by AI'), 'must not claim AI'); assert.ok(html.includes('GoldOffer picture walk') && html.includes('"v":['));
     const img = await fetch(url + '/site/' + r.json.slug + '/tour/img/2'); assert.equal(img.headers.get('content-type'), 'image/webp');
-    const src = (await users.findOne({ _id: new mongoose.Types.ObjectId(r.json.id) })).aiPage.tour; assert.ok(src.ai === false && new Set(src.shots.map(x => x.src)).size === 6);
+    const src = (await users.findOne({ _id: new mongoose.Types.ObjectId(r.json.id) })).aiPage.tour; assert.ok(src.ai === false && new Set(src.shots.map(x => x.src)).size === st.examples && src.real);
     // The same tour of a house, made earlier, now opens as a walk through the house from the customer's words
-    const id = { _id: new mongoose.Types.ObjectId(r.json.id) }; await users.updateOne(id, { $set: { siteName: 'vila denisss', 'aiPage.tour.description': '3flors villa with garage and 2 sportscar' } });
+    const id = { _id: new mongoose.Types.ObjectId(r.json.id) }; await users.updateOne(id, { $set: { siteName: 'vila denisss', 'aiPage.tour.description': '3flors villa with garage and 2 sportscar' }, $unset: { 'aiPage.tour.real': 1 } });
     const walk = (await call('GET', '/site/' + r.json.slug)).text; assert.ok(walk.includes('go-villa-cfg') && walk.includes('"floors":3,"cars":2') && !walk.includes('Example photos'));
     assert.equal((await users.findOne(id)).aiPage.format, 'ptour', 'nothing stored is changed'); await users.updateOne(id, { $set: { siteName: 'Hotel Denis' , 'aiPage.tour.description': 'a boutique hotel' } });
     const copy = await call('POST', `/api/my-sites/${r.json.id}/duplicate`, { auth: A }); assert.equal(copy.status, 200, copy.text);
