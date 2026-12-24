@@ -108,8 +108,12 @@ function plan(o) {
   keys.sort((a, b) => rank(a) - rank(b));
   const src = own.trim() || o.name || '', words = wordsFor(src, ''), what = (kind === 'home' && h.floors > 1 ? NUMS[h.floors] + '-storey house' : NOUN[kind]);
   const style = 'Same ' + what + ' in every picture: ' + (words ? words + ', ' : '') + time + ', warm natural materials.';
+  // what stands around the building in the open-air pictures; the customer's own setting comes first
+  const near = /by the sea|beach|\bsea\b|ocean/i.test(words) ? 'palm trees and the sea around it' : /mountain|snow|forest|lake/i.test(words) ? 'pine trees and mountains around it' : /city|centre|center|downtown/i.test(words) || !['home', 'hotel'].includes(kind) ? 'street trees and neighbouring buildings around it' : 'tall trees, a green garden and a few neighbouring houses in the distance';
+  const sky = /daylight/.test(time) ? 'real blue sky with soft clouds' : /night/.test(time) ? 'deep night sky with stars' : 'dramatic real sunset sky with clouds';
+  const OPEN = ['home0', 'hotel0', 'food0', 'gar0', 'off0', 'shop0', 'gym0', 'pool', 'terrace', 'garden', 'any0', 'any5'];
   const shots = keys.map((k) => { const s = S[k]; return { title: bg ? s[1] : s[0], caption: bg ? s[3] : s[2], outside: !!s[6], photo_query: s[5], motion_prompt: 'The camera glides slowly and smoothly straight forward into the scene, steady, no cuts.',
-    image_prompt: 'Photorealistic photo, ' + s[4].replace('{cars}', cars).replace('{car}', car) + ', in ' + (/^[aeiou]/.test(what) ? 'an ' : 'a ') + what + ', ' + (wordsFor(src, k) ? wordsFor(src, k) + ', ' : '') + time + ', eye level, one-point perspective, symmetrical, wide angle 24mm architectural photography, realistic materials, sharp, no people, no text' }; });
+    image_prompt: 'Photorealistic photo, ' + s[4].replace('{cars}', cars).replace('{car}', car) + (OPEN.includes(k) ? ', ' + near + ', ' + sky : '') + ', in ' + (/^[aeiou]/.test(what) ? 'an ' : 'a ') + what + ', ' + (wordsFor(src, k) ? wordsFor(src, k) + ', ' : '') + time + ', eye level, one-point perspective, symmetrical, wide angle 24mm architectural photography, realistic materials, sharp, no people, no text' }; });
   return { name: o.name || '', tagline: '', style, shots, kind };
 }
 module.exports = { plan, kindOf, english };
