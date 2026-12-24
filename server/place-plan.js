@@ -92,8 +92,9 @@ function wordsFor(text, key) {
   const parts = english(text).replace(/\b(please|i (want|need|would like)|make( me)?|build( me)?|create|show( me)?|an? (scroll |video )?tou?r (of|through|with)?|tuor)\b/gi, ' ').split(/[,.;\n]+|\s(?:and|with|plus)\s/i).map(x => x.replace(/\s+/g, ' ').trim());
   return parts.filter(x => x.length > 2 && !ASK.some(([k, re]) => k !== key && k !== 'terrace' && re.test(x)) && !(/\bcars?\b|\b\d+ ?fl|floors/i.test(x) || MAKES.test(x))).join(', ').slice(0, 260);
 }
+const AROUND = { forest: 'a dense green forest with tall trees all around it', city: 'a city street with trees and neighbouring buildings around it, city skyline behind', sea: 'palm trees and the sea around it', mountain: 'pine trees and high mountains around it' };
 function plan(o) {
-  const own = String(o.description || '').split('\nTime of day')[0], text = own.trim().length > 14 ? own : (o.name || '') + ' ' + own, count = Math.min(8, Math.max(3, o.shots || 7)), h = houseSpec(text), bg = o.languageName === 'Bulgarian';
+  const own = String(o.description || '').split(/\n(?:Time of day|Surroundings)/)[0], text = own.trim().length > 14 ? own : (o.name || '') + ' ' + own, count = Math.min(8, Math.max(3, o.shots || 7)), h = houseSpec(text), bg = o.languageName === 'Bulgarian';
   let kind = kindOf((o.name || '') + '. ' + own); if (kind === 'garage' && h.floors > 1) kind = 'home';
   const time = /bright daylight|през деня|дневна светлина/i.test(o.description) ? 'bright daylight, blue sky' : /night with|нощ|\bnight\b/i.test(o.description) ? 'at night, warm lights on' : /golden hour|sunset|залез/i.test(o.description) ? 'golden hour sunset light' : 'at dusk, warm interior lights on';
   // a colour belongs to the car only when it is written right before or right after it
@@ -109,11 +110,15 @@ function plan(o) {
   const src = own.trim() || o.name || '', words = wordsFor(src, ''), what = (kind === 'home' && h.floors > 1 ? NUMS[h.floors] + '-storey house' : NOUN[kind]);
   const style = 'Same ' + what + ' in every picture: ' + (words ? words + ', ' : '') + time + ', warm natural materials.';
   // what stands around the building in the open-air pictures; the customer's own setting comes first
-  const near = /by the sea|beach|\bsea\b|ocean/i.test(words) ? 'palm trees and the sea around it' : /mountain|snow|forest|lake/i.test(words) ? 'pine trees and mountains around it' : /city|centre|center|downtown/i.test(words) || !['home', 'hotel'].includes(kind) ? 'street trees and neighbouring buildings around it' : 'tall trees, a green garden and a few neighbouring houses in the distance';
+  const wish = (String(o.description).match(/\nSurroundings: (\w+)/) || [])[1];
+  const own2 = /by the sea|beach|\bsea\b|ocean/i.test(words) ? 'sea' : /mountain|snow|\blake\b/i.test(words) ? 'mountain' : /forest|woods/i.test(words) ? 'forest' : /city|centre|center|downtown/i.test(words) ? 'city' : '';
+  // nothing said: a home or a hotel gets one of three settings, always the same one for the same words
+  const pick = [...String(src)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 3;
+  const near = AROUND[wish] || AROUND[own2] || (['home', 'hotel'].includes(kind) ? [AROUND.forest, AROUND.city, 'tall trees, a green garden and a few neighbouring houses in the distance'][pick] : AROUND.city);
   const sky = /daylight/.test(time) ? 'real blue sky with soft clouds' : /night/.test(time) ? 'deep night sky with stars' : 'dramatic real sunset sky with clouds';
   const OPEN = ['home0', 'hotel0', 'food0', 'gar0', 'off0', 'shop0', 'gym0', 'pool', 'terrace', 'garden', 'any0', 'any5'];
   const shots = keys.map((k) => { const s = S[k]; return { title: bg ? s[1] : s[0], caption: bg ? s[3] : s[2], outside: !!s[6], photo_query: s[5], motion_prompt: 'The camera glides slowly and smoothly straight forward into the scene, steady, no cuts.',
     image_prompt: 'Photorealistic photo, ' + s[4].replace('{cars}', cars).replace('{car}', car) + (OPEN.includes(k) ? ', ' + near + ', ' + sky : '') + ', in ' + (/^[aeiou]/.test(what) ? 'an ' : 'a ') + what + ', ' + (wordsFor(src, k) ? wordsFor(src, k) + ', ' : '') + time + ', eye level, one-point perspective, symmetrical, wide angle 24mm architectural photography, realistic materials, sharp, no people, no text' }; });
   return { name: o.name || '', tagline: '', style, shots, kind };
 }
-module.exports = { plan, kindOf, english };
+module.exports = { AROUND, plan, kindOf, english };

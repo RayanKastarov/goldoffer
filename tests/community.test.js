@@ -145,6 +145,9 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     for (const [d, kind] of [['гараж с 3 червени ферарита', 'garage'], ['италиански ресторант с бар', 'food'], ['хотел на морето с басейн', 'hotel'], ['адвокатски кабинет', 'office'], ['зъболекарски кабинет', 'clinic'], ['a barber shop', 'salon'], ['модерна къща с кабинет и гараж', 'home'], ['greenhouse full of orchids', 'any'], ['фитнес зала', 'gym'], ['бутик за рокли', 'shop']]) {
       const p = of('', d); assert.equal(p.kind, kind, d); assert.ok(p.shots.length >= 6 && new Set(p.shots.map(x => x.title)).size === p.shots.length, d); for (const s of p.shots) assert.ok(!/[а-я]|\{/i.test(s.image_prompt), s.image_prompt);
     }
+    const out = (d) => of('', d).shots[0].image_prompt;
+    assert.match(out('модерна вила\nSurroundings: forest. Every outdoor picture shows trees.'), /dense green forest/); assert.match(out('вила на морето\nSurroundings: city. x'), /city street/); assert.match(out('вила на морето'), /palm trees/); assert.match(out('къща в гората'), /dense green forest/);
+    assert.equal(new Set(['вила', 'вила с басейн', 'къща', 'голяма къща', 'villa', 'big villa', 'villa Mira', 'chalet'].map(d => out(d).match(/dense green forest|city street|green garden/)[0])).size, 3, 'the setting varies when nothing is said');
     const g = of('', 'гараж с 3 червени ферарита', 'Bulgarian'); assert.equal(g.shots[1].title, 'Гаражът'); assert.ok(g.shots[1].image_prompt.includes('three red sports cars'));
     const v = of('Villa Denis', 'i want 3flors tuor with garage and 2 supercars in it'); assert.equal(v.kind, 'home'); assert.ok(v.shots[0].image_prompt.includes('three-storey house')); assert.ok(!/cars/.test(v.shots.find(x => x.title === 'Living room').image_prompt), 'no cars in the living room');
   });
