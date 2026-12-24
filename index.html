@@ -9086,6 +9086,32 @@ html body#top#top#top #v-aisites .aib-chips button[data-f="tour"] small,html bod
 html body#top#top#top #v-aisites .aib-chips button[data-f="ptour"]::after{content:"\25BE";width:34px;height:34px;flex:0 0 34px;border-radius:50%;border:1px solid rgba(176,123,4,.5);display:flex;align-items:center;justify-content:center;color:#b07b04;-webkit-text-fill-color:#b07b04;font:400 18px/1 Inter,sans-serif}
 @media (max-width:820px){html body#top#top#top #v-aisites .aib-chips button[data-f="tour"],html body#top#top#top #v-aisites .aib-chips button[data-f="ptour"]{grid-column:1/-1}html body#top#top#top #v-aisites .aib-chips button[data-f="ptour"] small{display:none}}
 
+/* v18: AI generator opens with a chooser; chosen format shows what it does */
+html body#top#top#top #v-aisites .aib-chips.go-off,html body#top#top#top #v-aisites .st-l.go-off{display:none!important}
+html body#top#top#top #v-aisites .aib-pick[hidden],html body#top#top#top #v-aisites #aiFormPanel[hidden],html body#top#top#top #v-aisites .pk-info[hidden]{display:none!important}
+html body#top#top#top #v-aisites .aib-pick{padding:6px 2px 24px}
+html body#top#top#top #v-aisites .pk-head{display:flex;flex-direction:column;gap:4px;margin:0 0 18px}
+html body#top#top#top #v-aisites .pk-head b{font:700 26px/1.15 Inter,sans-serif;color:#F4F2EC;-webkit-text-fill-color:#F4F2EC}
+html body#top#top#top #v-aisites .pk-head span{font:400 14px/1.4 Inter,sans-serif;color:rgba(244,242,236,.6);-webkit-text-fill-color:rgba(244,242,236,.6)}
+html body#top#top#top #v-aisites .pk-grp{display:flex;flex-direction:column;gap:2px;margin:22px 2px 10px}
+html body#top#top#top #v-aisites .pk-grp b{font:600 11px/1.2 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#F4F2EC;-webkit-text-fill-color:#F4F2EC}
+html body#top#top#top #v-aisites .pk-grp span{font:400 12.5px/1.4 Inter,sans-serif;color:rgba(244,242,236,.5);-webkit-text-fill-color:rgba(244,242,236,.5)}
+html body#top#top#top #v-aisites .pk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body#top#top#top #v-aisites .pk-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;padding:16px 18px;background:#0e0e12!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:16px!important;cursor:pointer;transition:border-color .25s,background .25s,transform .25s;color:#F4F2EC!important}
+html body#top#top#top #v-aisites .pk-card:hover{border-color:rgba(255,255,255,.7)!important;background:#14141a!important}
+html body#top#top#top #v-aisites .pk-card:active{transform:scale(.99)}
+html body#top#top#top #v-aisites .pk-card b{font:600 16px/1.25 Inter,sans-serif;color:#F4F2EC;-webkit-text-fill-color:#F4F2EC}
+html body#top#top#top #v-aisites .pk-card span{font:400 13.5px/1.45 Inter,sans-serif;color:rgba(244,242,236,.78);-webkit-text-fill-color:rgba(244,242,236,.78)}
+html body#top#top#top #v-aisites .pk-card em{font:400 12.5px/1.4 Inter,sans-serif;font-style:normal;color:rgba(244,242,236,.5);-webkit-text-fill-color:rgba(244,242,236,.5)}
+html body#top#top#top #v-aisites .pk-info{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:0 0 20px;padding:16px 18px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:#0e0e12}
+html body#top#top#top #v-aisites .pk-info small{display:block;font:600 11px/1.2 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,242,236,.5);-webkit-text-fill-color:rgba(244,242,236,.5);margin-bottom:6px}
+html body#top#top#top #v-aisites .pk-info b{display:block;font:700 19px/1.2 Inter,sans-serif;color:#F4F2EC;-webkit-text-fill-color:#F4F2EC;margin-bottom:6px}
+html body#top#top#top #v-aisites .pk-info p{margin:0 0 6px;font:400 14px/1.5 Inter,sans-serif;color:rgba(244,242,236,.8);-webkit-text-fill-color:rgba(244,242,236,.8)}
+html body#top#top#top #v-aisites .pk-info em{font:400 12.5px/1.4 Inter,sans-serif;font-style:normal;color:rgba(244,242,236,.5);-webkit-text-fill-color:rgba(244,242,236,.5)}
+html body#top#top#top #v-aisites .pk-change{flex:none;background:transparent!important;border:1px solid rgba(255,255,255,.4)!important;color:#F4F2EC!important;-webkit-text-fill-color:#F4F2EC!important;border-radius:999px!important;padding:8px 16px!important;font:500 13px Inter,sans-serif;cursor:pointer;transition:background .3s,color .3s}
+html body#top#top#top #v-aisites .pk-change:hover{background:#F4F2EC!important;color:#0A0A0C!important;-webkit-text-fill-color:#0A0A0C!important}
+@media (max-width:820px){html body#top#top#top #v-aisites .pk-grid{grid-template-columns:1fr}html body#top#top#top #v-aisites .pk-head b{font-size:23px}}
+
 html body#top#top#top #bg1 stop:first-child{stop-color:#8c6703!important}
 html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
 
@@ -9252,8 +9278,24 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     // chat transcript + format chips
     var chat = document.createElement('div'); chat.className = 'aib-chat'; chat.innerHTML = '<div class="b u" id="aibU" hidden></div><div class="b a" id="aibA">Tell me what to build. I can make a website, a presentation, a brochure, a 3D showcase, a digital menu, a business card, a price calculator or a styled QR code.</div>';
     var chips = document.createElement('div'); chips.className = 'aib-chips';
-    var fm = [['tour', 'AI video tour', 'A cinematic film from one photo or a description'], ['ptour', 'Scroll tour', 'Scroll through realistic pictures made from your words'], ['', 'Website', 'Hosted link'], ['presentation', 'Presentation', 'Slides and PowerPoint'], ['brochure', 'Brochure', 'Flip-through pages'], ['showcase', '3D showcase', 'Moving 3D scene'], ['menu', 'Digital menu', 'QR for tables'], ['card', 'Business card', 'Digital card'], ['estimator', 'Price estimator', 'Live calculator'], ['qr', 'QR code', 'Free and styled']];
-    fm.forEach(function (f, i) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + f[1] + '</b><small>' + f[2] + '</small>'; b.setAttribute('data-f', f[0]); if (f[0] === '') b.className = 'on'; chips.appendChild(b); });
+    var fm = [
+      ['G', 'Films', 'Moving pictures you can share'],
+      ['tour', 'AI video tour', 'A short film made from one photo or a description'],
+      ['ptour', 'Scroll tour', 'Realistic pictures you scroll through, made from your words'],
+      ['G', 'Pages', 'Something people open with a link'],
+      ['', 'Website', 'A full website with its own link'],
+      ['showcase', '3D showcase', 'A website with a moving 3D scene behind it'],
+      ['presentation', 'Presentation', 'Slides you can also download as PowerPoint'],
+      ['brochure', 'Brochure', 'A catalog with pages that flip'],
+      ['G', 'Tools', 'Small helpers for your business'],
+      ['menu', 'Digital menu', 'A menu guests open by scanning a QR code'],
+      ['card', 'Business card', 'A digital card with your contact details'],
+      ['estimator', 'Price estimator', 'A calculator that shows customers a price'],
+      ['qr', 'QR code', 'A free QR code in your own style']];
+    fm.forEach(function (f) {
+      if (f[0] === 'G') { var g = document.createElement('div'); g.className = 'aib-grp'; g.innerHTML = '<b>' + f[1] + '</b><span>' + f[2] + '</span>'; chips.appendChild(g); return; }
+      var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + f[1] + '</b><small>' + f[2] + '</small>'; b.setAttribute('data-f', f[0]); b.setAttribute('role', 'radio'); if (f[0] === '') b.className = 'on'; chips.appendChild(b);
+    });
     var sel = $('aiFormat');
     var pur = $('aiPurpose'), scn = $('aiScene');
     function scn3d() { if (scn) scn.hidden = !((pur && pur.value === '3d') || (sel && sel.value === 'showcase')); }
@@ -10667,7 +10709,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     d.rows.forEach(function (r) {
       var v = o[r.k]; h += '<div class="fo-row"><label>' + esc(r.label) + '</label>';
       if (r.t === 'num') {
-        h += '<div class="fo-chips">' + r.presets.map(function (n) { return chipBtn(r.k, n, String(n), Number(v) === n); }).join('') + '<input class="fo-n" type="number" inputmode="numeric" min="' + r.min + '" max="' + r.max + '" data-kn="' + r.k + '" value="' + (v === undefined ? '' : esc(v)) + '" placeholder="' + (r.def || 'auto') + '" aria-label="' + esc(r.label) + '"></div>';
+        h += '<div class="fo-chips">' + r.presets.map(function (n) { return chipBtn(r.k, n, String(n), Number(v) === n); }).join('') + '<input class="fo-n" type="number" inputmode="numeric" min="' + r.min + '" max="' + r.max + '" data-kn="' + r.k + '" value="' + ((v === undefined || r.presets.indexOf(Number(v)) > -1) ? '' : esc(v)) + '" placeholder="Other" aria-label="' + esc(r.label) + '"></div>';
       } else if (r.t === 'one') {
         h += '<div class="fo-chips">' + r.opts.map(function (x) { return chipBtn(r.k, x[0], x[1], v === x[0]); }).join('') + '</div>';
       } else if (r.t === 'many') {
@@ -11088,6 +11130,59 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     }
     if (window.loadSites) await window.loadSites();
   };
+})();
+
+/* v18: AI generator opens with a chooser table; the chosen format shows what it does */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var panel = $('aiFormPanel'), sel = $('aiFormat');
+  if (!panel || !sel) return;
+  var chips = panel.querySelector('.aib-chips'), aib = panel.closest ? panel.closest('.aib') : null;
+  var left = aib ? aib.querySelector('.aib-left') : null;
+  if (!chips || !left) return;
+  var INFO = {
+    tour: ['AI video tour', 'Makes a short film from one photo or a description and gives you a page with a link to share.', 'Good for hotels, villas, restaurants and cars.'],
+    ptour: ['Scroll tour', 'Realistic AI pictures that you move through by scrolling, like a story.', 'Good for places, products and projects.'],
+    '': ['Website', 'A full website with its own link: home page, offers and contact.', 'Good for any business that needs a web page.'],
+    showcase: ['3D showcase', 'A website with a moving 3D scene behind the text. The scene follows your scroll.', 'Good for brands, products and launches.'],
+    presentation: ['Presentation', 'Slides with a title, key points and a closing slide. Opens full screen and downloads as PowerPoint.', 'Good for investors, customers and school.'],
+    brochure: ['Brochure', 'A catalog with pages that flip like a book.', 'Good for product catalogs and price lists.'],
+    menu: ['Digital menu', 'A menu with categories, prices and allergens. Guests open it by scanning a QR code.', 'Good for restaurants, cafes and bakeries.'],
+    card: ['Business card', 'One screen with your name, contacts and links. Visitors can save you as a contact.', 'Good for freelancers and small teams.'],
+    estimator: ['Price estimator', 'Sliders and options that add up a price. Visitors can send you the request.', 'Good for services that are priced by size or time.'],
+    qr: ['QR code', 'A free QR code in your own style that you can download.', 'Good for flyers, tables, shop windows and cards.']
+  };
+  var GROUPS = [['Films', 'Moving pictures you can share', ['tour', 'ptour']], ['Pages', 'Something people open with a link', ['', 'showcase', 'presentation', 'brochure']], ['Tools', 'Small helpers for your business', ['menu', 'card', 'estimator', 'qr']]];
+  var h = '<div class="pk-head"><b>What do you want to make?</b><span>Pick one. You can change it later.</span></div>';
+  GROUPS.forEach(function (g) {
+    h += '<div class="pk-grp"><b>' + g[0] + '</b><span>' + g[1] + '</span></div><div class="pk-grid">';
+    g[2].forEach(function (k) { var i = INFO[k]; h += '<button type="button" class="pk-card" data-pk="' + k + '"><b>' + i[0] + '</b><span>' + i[1] + '</span><em>' + i[2] + '</em></button>'; });
+    h += '</div>';
+  });
+  var pick = document.createElement('div'); pick.className = 'aib-pick'; pick.id = 'aibPick'; pick.innerHTML = h;
+  left.insertBefore(pick, panel);
+  var info = document.createElement('div'); info.className = 'pk-info'; info.id = 'aibInfo'; info.hidden = true;
+  chips.parentNode.insertBefore(info, chips);
+  chips.classList.add('go-off');
+  var lab = panel.querySelector('.st-l'); if (lab) lab.classList.add('go-off');
+  var shown = null;
+  function drawInfo() {
+    var k = sel.value === 'website' ? '' : sel.value; if (k === shown) return; shown = k;
+    var i = INFO[k] || INFO['']; info.innerHTML = '<div><small>You chose</small><b>' + i[0] + '</b><p>' + i[1] + '</p><em>' + i[2] + '</em></div><button type="button" class="pk-change">Change</button>';
+  }
+  function showPick() { pick.hidden = false; panel.hidden = true; info.hidden = true; try { pick.scrollIntoView({ block: 'start' }); } catch (e) { } }
+  function showForm() { pick.hidden = true; panel.hidden = false; info.hidden = false; drawInfo(); }
+  pick.addEventListener('click', function (e) {
+    var c = e.target.closest('.pk-card'); if (!c) return;
+    var k = c.getAttribute('data-pk'), b = chips.querySelector('button[data-f="' + k + '"]'); if (b) b.click();
+    try { sessionStorage.setItem('goPicked', '1'); } catch (x) { }
+    shown = null; showForm(); try { panel.scrollIntoView({ block: 'start' }); } catch (x) { }
+  });
+  info.addEventListener('click', function (e) { if (e.target.closest('.pk-change')) showPick(); });
+  setInterval(function () { if (!info.hidden) drawInfo(); }, 1000);
+  var done = false; try { done = sessionStorage.getItem('goPicked') === '1'; } catch (e) { }
+  if (done || sel.value) showForm(); else showPick();
 })();
 
 </script>
