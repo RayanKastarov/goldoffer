@@ -79,6 +79,15 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     const last = (await call('GET', '/api/referral', { auth: A })).json; assert.deepEqual([last.joined, last.rewarded], [1, 1]);
   });
 
+  await t.test('a full AI day is explained before anything is used', async () => {
+    const day = new Date().toISOString().slice(0, 10), B = C('goaiproviderbudgets'), before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
+    await B.updateOne({ day }, { $set: { calls: 600 } }, { upsert: true });
+    const r = await call('POST', '/api/ai/site-generate', { auth: A, body: { name: 'Villa', description: 'A villa', format: 'showcase' } });
+    assert.equal(r.status, 429); assert.match(r.json.message, /renews in about \d+ h/);
+    assert.equal((await call('GET', '/api/my-sites', { auth: A })).json.credits.balance, before); assert.equal(await C('goaigenerationguards').countDocuments(), 0);
+    await B.deleteOne({ day });
+  });
+
   let site;
   await t.test('duplicating copies the website but not its customers', async () => {
     const make = (await call('POST', '/api/my-sites/create', { auth: A, body: { name: 'Rose Shop', template: 'shop' } })).json; site = make.site;

@@ -944,9 +944,9 @@
 "Preparing": "Подготвяме",
 "Step 1 of 3": "Стъпка 1 от 3",
 "Completed generation stages": "Завършени етапи",
-"Upload provided media": "Качване на снимките",
+"Upload provided media": "Качване на файловете",
 "Generate website with AI": "Създаване на сайта с AI",
-"Save or export result": "Запазване или изтегляне",
+"Save or export result": "Запазване на резултата",
 "The bar shows the stage you are on. AI time varies, so there is no percentage.": "Лентата показва на кой етап си. Времето на AI е различно, затова няма процент.",
 "Go to a page": "Отиди на страница",
 "Where do you want to go?": "Къде искаш да отидеш?",
@@ -1336,5 +1336,6 @@
 "Change": "Смени",
 "The AI is planning the rooms from your words.": "AI планира стаите по твоите думи.",
 "Your scroll tour is being made. You can leave this page: it keeps working and appears below when it is ready.": "Обиколката ти се прави. Можеш да затвориш страницата: тя продължава и се появява долу, когато е готова.",
-"The free AI picture servers do not answer right now and we have no example photos for this idea. Your points were returned. Try the 3D house look, or describe a house, hotel, restaurant, shop or office.": "Безплатните AI сървъри за снимки не отговарят сега, а за тази идея нямаме примерни снимки. Точките ти са върнати. Пробвай вида „3D къща“ или опиши къща, хотел, ресторант, магазин или офис."
+"The free AI picture servers do not answer right now and we have no example photos for this idea. Your points were returned. Try the 3D house look, or describe a house, hotel, restaurant, shop or office.": "Безплатните AI сървъри за снимки не отговарят сега, а за тази идея нямаме примерни снимки. Точките ти са върнати. Пробвай вида „3D къща“ или опиши къща, хотел, ресторант, магазин или офис.",
+"Generation stopped": "Създаването спря"
 }
