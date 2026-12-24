@@ -7470,7 +7470,7 @@ var t=0,iv=setInterval(function(){t++;if(t>50){clearInterval(iv);return}if(!S.us
     banner.className = 'go-analytics-choice';
     banner.setAttribute('role','region');
     banner.setAttribute('aria-label','Optional website analytics');
-    banner.innerHTML = '<p>Allow optional analytics (Microsoft Clarity) to help us improve GoldOffer? <a href="/privacy">Privacy Policy</a></p><div class="go-analytics-choice-actions"><button type="button" id="goClarityReject">Reject analytics</button><button type="button" id="goClarityAccept" class="go-analytics-accept">Accept analytics</button></div>';
+    banner.innerHTML = '<p>Allow optional analytics (Microsoft Clarity)<span class="go-choice-more"> to help us improve GoldOffer</span>? <a href="/privacy">Privacy Policy</a></p><div class="go-analytics-choice-actions"><button type="button" id="goClarityReject">Reject<span class="go-choice-more"> analytics</span></button><button type="button" id="goClarityAccept" class="go-analytics-accept">Accept<span class="go-choice-more"> analytics</span></button></div>';
     document.body.appendChild(banner);
     document.getElementById('goClarityReject').addEventListener('click',function () {
       store('rejected'); banner.remove();
@@ -8593,8 +8593,12 @@ html body#top#top#top .go-analytics-choice a{color:#fff!important}
 html body#top#top#top .go-analytics-choice-actions{flex-wrap:nowrap!important;gap:8px!important}
 html body#top#top#top .go-analytics-choice-actions button{flex:1;padding:9px 10px!important;font-size:13px!important;border-radius:999px!important;border-color:rgba(255,255,255,.4)!important;white-space:nowrap}
 html body#top#top#top .go-analytics-choice-actions button.go-analytics-accept{background:#fff!important;color:#0a0a0c!important;border-color:#fff!important}
-@media(max-width:640px){html body#top#top#top .go-analytics-choice{left:10px!important;right:10px!important;bottom:10px!important;max-width:none!important;padding:12px 14px!important}
-  html body#top#top#top .go-analytics-choice p{font-size:12.5px!important;margin-bottom:9px!important}}
+@media(max-width:640px){html body#top#top#top .go-analytics-choice:not([hidden]){display:flex!important;align-items:center;gap:10px;left:8px!important;right:8px!important;bottom:8px!important;max-width:none!important;padding:8px 10px 8px 14px!important}
+  html body#top#top#top .go-analytics-choice p{flex:1 1 auto;min-width:0;font-size:11.5px!important;line-height:1.35!important;margin:0!important}
+  html body#top#top#top .go-analytics-choice .go-choice-more{display:none}
+  html body#top#top#top .go-analytics-choice-actions{flex:0 0 auto;gap:6px!important}
+  html body#top#top#top .go-analytics-choice-actions button{padding:9px 12px!important;font-size:12.5px!important}
+  body:has(.go-analytics-choice:not([hidden])){padding-bottom:76px}}
 html body#top#top#top .hm-reel{position:absolute;inset:0;z-index:0;overflow:hidden;background:#07070a}
 html body#top#top#top .hm-reel .rs{position:absolute;inset:-4%;background-size:cover;background-position:center 30%;opacity:0;transform:scale(1.02);transition:opacity 1.6s ease;will-change:opacity,transform}
 html body#top#top#top .hm-reel .rs.on{opacity:1;animation:hmKen 9s ease-out forwards}
@@ -9252,7 +9256,12 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   /* ---------- hero: typing placeholder + format chips ---------- */
   (function () {
     var inp = $('goRelaunchPrompt'), ph = $('hmPh'); if (!inp || !ph) return; var form = inp.form;
-    var lines = ['A bakery in Gotse Delchev with online orders', 'A barber shop with booking and prices', 'A pitch deck for my new startup', 'A catalog for our spring collection', 'A 3D showcase of a luxury villa', 'A florist with same-day delivery'];
+    var examples = {
+      website: ['A bakery in Gotse Delchev with online orders', 'A barber shop with booking and prices', 'A florist with same-day delivery'],
+      presentation: ['A pitch deck for my new startup', 'A company profile for new partners', 'A roadshow deck for a solar energy company'],
+      brochure: ['A catalog for our spring collection', 'A product brochure for handmade candles', 'A price list for a beauty salon'],
+      showcase: ['A 3D showcase of a luxury villa', 'A 3D showcase of a new electric motorbike', 'A 3D showcase of a modern mountain house']
+    }, lines = examples.website;
     var li = 0, ci = 0, del = false, hold = 0;
     function upd() { form.classList.toggle('has', inp.value.length > 0); }
     inp.addEventListener('input', upd); upd();
@@ -9266,7 +9275,9 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     }
     tick();
     var fmt = $('hmFmt');
-    function setF(f) { try { sessionStorage.setItem('gxFormat', f); } catch (e) {} q('button[data-f]', fmt).forEach(function (b) { var on = b.getAttribute('data-f') === f; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
+    function setF(f) { try { sessionStorage.setItem('gxFormat', f); } catch (e) {}
+      if (examples[f] && lines !== examples[f]) { lines = examples[f]; li = 0; ci = 0; del = false; hold = 0; ph.textContent = ''; }
+      q('button[data-f]', fmt).forEach(function (b) { var on = b.getAttribute('data-f') === f; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
     if (fmt) { q('button[data-f]', fmt).forEach(function (b) { b.addEventListener('click', function () { setF(b.getAttribute('data-f')); }); }); setF('website'); }
   })();
 

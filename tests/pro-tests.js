@@ -1,7 +1,7 @@
 'use strict';
-// Run:  node pro-tests.js                       -> safety + cost tests (no database needed)
-//       MONGODB_URI_TEST="mongodb+srv://.../test" node pro-tests.js   -> also the concurrency tests
-const G = require('./pro-guards');
+// Run:  node tests/pro-tests.js                       -> safety + cost tests (no database needed)
+//       MONGODB_URI_TEST="mongodb+srv://.../test" node tests/pro-tests.js   -> also the concurrency tests
+const G = require('../server/pro-guards');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ok   ' + m); } else { fail++; console.log('  FAIL ' + m); } };
 const eq = (a, b, m) => ok(a === b, m + ' (got ' + a + ', want ' + b + ')');

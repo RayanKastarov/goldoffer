@@ -15,7 +15,11 @@ const axios = require('axios');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
+const compression = require('compression');
 const G = require('./pro-guards');
+const { checkoutEntitlement } = require('./billing');
+const { cleanTree } = require('./html-clean');
+const pageAssets = require('./page-assets');
 const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
@@ -34,6 +38,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+app.use(compression());
 
 // ---------- Security ----------
 app.use(helmet({
@@ -73,11 +79,12 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     if (event.type === 'checkout.session.completed') {
       const s = event.data.object;
       const userId = s.client_reference_id;
-      if (s.metadata && s.metadata.kind === 'credits') { await grantCreditPack(s); }
-      else if (userId) {
-        const plan = (s.metadata && PLANS[s.metadata.plan]) ? s.metadata.plan : 'pro';
-        await User.findByIdAndUpdate(userId, { subscriptionStatus: 'active', plan, stripeCustomerId: s.customer });
-        await User.updateMany({ ownerId: userId }, { subscriptionStatus: 'active', plan });
+      if (s.metadata && s.metadata.kind === 'credits') { await grantCreditPack(s, true); }
+      else if (mongoose.isValidObjectId(userId)) {
+        // Stripe can deliver this event late or twice, so ask whether the subscription is still running
+        const { live, plan } = await checkoutEntitlement(stripe, s, PLANS);
+        if (live) await User.findByIdAndUpdate(userId, { subscriptionStatus: 'active', plan, stripeCustomerId: s.customer });
+        if (live) await User.updateMany({ ownerId: userId }, { subscriptionStatus: 'active', plan });
       }
     } else if (event.type === 'customer.subscription.updated') {
       const sub = event.data.object;
@@ -94,7 +101,9 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       if (own) await User.updateMany({ ownerId: own._id }, { subscriptionStatus: 'canceled', plan: 'free' });
     }
   } catch (e) {
+    // Not saved: an error answer makes Stripe send the event again later
     console.error('Webhook handling error', e);
+    return res.status(500).json({ received: false });
   }
   res.json({ received: true });
 });
@@ -155,6 +164,7 @@ const UserSchema = new mongoose.Schema({
   lastName: String,
   email: { type: String, unique: true, required: true, lowercase: true, trim: true },
   password: { type: String, required: true },
+  tokenVersion: { type: Number, default: 0 }, // goes up when the password changes, which ends all older sessions
   subscriptionStatus: { type: String, default: 'trial' }, // trial, active, canceled
   plan: { type: String, default: 'free' }, // free, pro, agency
   stripeCustomerId: String,
@@ -672,7 +682,7 @@ async function refundCredits(root, spent) {
       { $inc: { monthly: spent.fromM || 0, bonus: spent.fromB || 0 } });
   } catch (e) { console.error('AI point refund failed', e); }
 }
-async function grantCreditPack(sess) {
+async function grantCreditPack(sess, rethrow) {
   try {
     const m = sess && sess.metadata;
     if (!m || m.kind !== 'credits' || !CREDIT_PACKS[m.pack] || !sess.client_reference_id) return false;
@@ -682,7 +692,7 @@ async function grantCreditPack(sess) {
     await creditState(root);
     const r = await GOCredit.updateOne({ sellerId: root._id, granted: { $ne: sess.id } }, { $inc: { bonus: CREDIT_PACKS[m.pack].points }, $push: { granted: sess.id } });
     return ((r.modifiedCount != null ? r.modifiedCount : r.nModified) || 0) > 0;
-  } catch (e) { console.error('grantCreditPack', e.message); return false; }
+  } catch (e) { console.error('grantCreditPack', e.message); if (rethrow) throw e; return false; }
 }
 
 const builtWith = (u, extra) => (hasFeature(u, 'whiteLabel') ? '' : `<span>Built with <a href="${PUBLIC_BASE}"${extra || ''}>GoldOffer Studio</a></span>`);
@@ -698,16 +708,29 @@ const publicUser = (u) => ({
   siteLang: u.siteLang || 'en', ownerId: u.ownerId || null, aiGenerated: !!u.aiGenerated, aiCustom: !!(u.aiPage && u.aiPage.html)
 });
 if (!process.env.JWT_SECRET) console.error('WARNING: JWT_SECRET is not set. Login and registration will fail.');
-const signToken = (u) => jwt.sign({ id: u._id, email: u.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+// Extra websites belong to a main account, and the session version is kept on that main account.
+async function sessionVersion(u) {
+  const root = u.ownerId ? await User.findById(u.ownerId).select('tokenVersion').lean() : u;
+  return root ? (root.tokenVersion || 0) : null;
+}
+const signToken = async (u) => jwt.sign({ id: u._id, email: u.email, tv: await sessionVersion(u) }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
-const authenticateToken = (req, res, next) => {
+const authenticateToken = async (req, res, next) => {
   const token = (req.headers['authorization'] || '').split(' ')[1];
   if (!token) return res.status(401).json({ message: 'Not authorized' });
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ message: 'Invalid or expired session' });
-    req.user = user;
-    next();
-  });
+  const expired = () => res.status(403).json({ message: 'Invalid or expired session' });
+  let session;
+  try { session = jwt.verify(token, process.env.JWT_SECRET); } catch (e) { return expired(); }
+  if (session.studio) return expired(); // preview tickets travel in links and must never work as a login
+  try {
+    const u = await User.findById(session.id).select('ownerId tokenVersion').lean();
+    if (!u || (session.tv || 0) !== await sessionVersion(u)) return expired();
+  } catch (e) {
+    console.error('Session check', e.message);
+    return res.status(503).json({ message: 'The service is temporarily unavailable. Please try again.' });
+  }
+  req.user = session;
+  next();
 };
 
 // ---------- Auth ----------
@@ -789,7 +812,7 @@ app.post('/api/auth/verify', authLimiter, async (req, res) => {
     user.verifyAttempts = 0;
     await user.save();
     await syncVerifiedOwnerPlan(user);
-    res.json({ token: signToken(user), user: publicUser(user) });
+    res.json({ token: await signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error('Verify error', err.message);
     res.status(500).json({ message: 'Could not confirm the email. Please try again.' });
@@ -837,7 +860,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
         footnote: ['', 'If you do not recognise this sign-in, reset your password right away.']
       })
     });
-    res.json({ token: signToken(user), user: publicUser(user) });
+    res.json({ token: await signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error('Login error', err.message);
     if (!process.env.JWT_SECRET) {
@@ -893,7 +916,9 @@ app.post('/api/auth/reset', authLimiter, async (req, res) => {
     user.resetExpires = undefined;
     user.emailVerified = true; // the reset link arrived in their inbox, so the email is proven
     user.verifyCodeHash = undefined;
+    if (!user.ownerId) user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
+    if (user.ownerId) await User.updateOne({ _id: user.ownerId }, { $inc: { tokenVersion: 1 } });
     sendMail({
       to: user.email,
       subject: 'Your GoldOffer password was changed',
@@ -908,7 +933,7 @@ app.post('/api/auth/reset', authLimiter, async (req, res) => {
         footnote: ['', 'If you changed it yourself, ignore this email. If not, reset it again right now and write to us.']
       })
     });
-    res.json({ token: signToken(user), user: publicUser(user) });
+    res.json({ token: await signToken(user), user: publicUser(user) });
   } catch (err) {
     res.status(500).json({ message: 'Could not reset the password.' });
   }
@@ -6570,7 +6595,7 @@ function aiCleanHtml(h) {
   h = h.replace(/\s(href|src|xlink:href)\s*=\s*(["'])\s*(?!(?:#|\/(?!\/)|https:\/\/|mailto:|tel:))[^"']*\2/gi, ' $1="#"');
   h = h.replace(/\sstyle\s*=\s*("([^"]*)"|'([^']*)')/gi, (m, _a, x, y) => ` style="${aiCleanCss(x || y || '').replace(/"/g, "'")}"`);
   if (/<\s*script|\son[a-z]+\s*=|javascript:/i.test(h)) return '';
-  return h;
+  return cleanTree(h, aiCleanCss);
 }
 function aiBaseCss(user) {
   const p = (user.aiPage && user.aiPage.palette) || {};
@@ -6868,7 +6893,7 @@ app.post('/api/my-sites/:id/token', authenticateToken, async (req, res) => {
     const target = await User.findById(req.params.id);
     if (!root || !target || (String(target._id) !== String(root._id) && String(target.ownerId) !== String(root._id))) return res.status(403).json({ message: 'Not allowed.' });
     const currentTarget = isOwnerAcct(root) ? await User.findById(target._id) : target;
-    res.json({ token: signToken(currentTarget), user: publicUser(currentTarget) });
+    res.json({ token: await signToken(currentTarget), user: publicUser(currentTarget) });
   } catch (e) { res.status(500).json({ message: 'Could not switch site.' }); }
 });
 
@@ -8284,7 +8309,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,nex
         await User.deleteOne({ _id: sub._id, ownerId: root._id, aiGenerated: true });
         return;
       }
-      res.json({ site: { id: String(sub._id), slug: sub.slug, siteName: sub.siteName, siteUrl: `${PUBLIC_BASE}/site/${sub.slug}` }, token: signToken(sub), user: publicUser(sub) });
+      res.json({ site: { id: String(sub._id), slug: sub.slug, siteName: sub.siteName, siteUrl: `${PUBLIC_BASE}/site/${sub.slug}` }, token: await signToken(sub), user: publicUser(sub) });
     } catch (saveError) {
       await Offer.deleteMany({ userId: sub._id }).catch(() => {});
       await User.deleteOne({ _id: sub._id, ownerId: root._id, aiGenerated: true }).catch(() => {});
@@ -8587,7 +8612,7 @@ app.post('/api/my-sites/create', authenticateToken, async (req, res) => {
     sub.slug = await uniqueSlug(req.body.slug || name, sub._id);
     await sub.save();
     for (let i = 0; i < tpl.offers.length; i++) await Offer.create({ userId: sub._id, title: tpl.offers[i][0], price: tpl.offers[i][1], description: '', order: i });
-    res.json({ site: { id: String(sub._id), slug: sub.slug, siteName: sub.siteName, siteUrl: `${PUBLIC_BASE}/site/${sub.slug}` }, token: signToken(sub), user: publicUser(sub) });
+    res.json({ site: { id: String(sub._id), slug: sub.slug, siteName: sub.siteName, siteUrl: `${PUBLIC_BASE}/site/${sub.slug}` }, token: await signToken(sub), user: publicUser(sub) });
   } catch (e) { console.error('template site error', e.message); res.status(500).json({ message: 'Could not create the site.' }); }
 });
 
@@ -8994,9 +9019,8 @@ app.post('/api/stripe/confirm', authenticateToken, async (req, res) => {
     if (!user) return res.status(404).json({ message: 'Account not found.' });
     const sess = await stripe.checkout.sessions.retrieve(id);
     if (String(sess.client_reference_id) !== String(user._id)) return res.status(403).json({ message: 'This payment belongs to another account.' });
-    const paid = sess.status === 'complete' && (sess.payment_status === 'paid' || sess.payment_status === 'no_payment_required');
-    if (!paid) return res.json({ active: false });
-    const plan = (sess.metadata && PLANS[sess.metadata.plan]) ? sess.metadata.plan : 'pro';
+    const { live, plan } = await checkoutEntitlement(stripe, sess, PLANS);
+    if (!live) return res.json({ active: false });
     await User.findByIdAndUpdate(user._id, { subscriptionStatus: 'active', plan, stripeCustomerId: sess.customer || user.stripeCustomerId });
     await User.updateMany({ ownerId: user._id }, { subscriptionStatus: 'active', plan });
     res.json({ active: true, plan });
@@ -9010,9 +9034,22 @@ function findFile(name) {
 }
 
 const PAGE_ROUTES = ['/business', '/analytics', '/settings', '/', '/how-it-works', '/features', '/professions', '/pricing', '/about', '/contact', '/build', '/dashboard', '/messages', '/reviews', '/privacy', '/terms', '/reset', '/studio', '/customers', '/calendar', '/orders', '/system', '/releases', '/ai-sites', '/pro', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/login', '/signup', '/brochure', '/code'];
-app.get(PAGE_ROUTES, (req, res) => {
+let sitePage = null; // { mtime, page, assets }, rebuilt only when index.html changes
+function loadSitePage() {
   const file = findFile('index.html');
-  if (!file) return res.send('GoldOffer API is running.');
+  if (!file) return null;
+  const mtime = fs.statSync(file).mtimeMs;
+  if (!sitePage || sitePage.mtime !== mtime) sitePage = { mtime, ...pageAssets.splitPage(fs.readFileSync(file, 'utf8')) };
+  return sitePage;
+}
+app.get('/assets/:name', (req, res) => {
+  const site = loadSitePage(), asset = site && site.assets.get(req.params.name);
+  if (!asset) return res.status(404).set('Cache-Control', 'no-store').end();
+  pageAssets.send(req, res, asset, 'public, max-age=31536000, immutable');
+});
+app.get(PAGE_ROUTES, (req, res) => {
+  const site = loadSitePage();
+  if (!site) return res.send('GoldOffer API is running.');
   // The page uses inline scripts and a few external resources (fonts, chart library, photos)
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
@@ -9026,7 +9063,7 @@ app.get(PAGE_ROUTES, (req, res) => {
     "connect-src 'self' https://cdn.jsdelivr.net https://en.wikipedia.org https://commons.wikimedia.org https://www.clarity.ms https://*.clarity.ms https://*.bing.com",
     "form-action 'self'"
   ].join('; '));
-  res.sendFile(file);
+  pageAssets.send(req, res, site.page, 'public, max-age=0, must-revalidate');
 });
 
 // Site icon: gold gradient square with a dark "G"
@@ -9076,4 +9113,5 @@ app.get('/sitemap.xml', async (req, res) => {
 
 
 const PORT = process.env.PORT || 5000;
+loadSitePage(); // prepare the page before the first visitor
 app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));

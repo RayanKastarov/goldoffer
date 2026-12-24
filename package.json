@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node tests/pro-tests.js && node tests/plan-quotas.js && node --test tests/unit.test.js tests/server.test.js",
     "start": "node server/server.js"
   },
   "keywords": [],
@@ -15,6 +15,7 @@
     "axios": "^1.7.9",
     "bcryptjs": "^3.0.3",
     "cheerio": "^1.2.0",
+    "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",

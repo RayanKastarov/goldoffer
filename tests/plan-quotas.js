@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const G = require('./server/pro-guards');
+const G = require('../server/pro-guards');
 function fakeModel() {
   const rows = new Map();
   return {
