@@ -3138,7 +3138,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
 <div class="gs" id="gs">
 <section class="gs-film" id="gsFilm">
  <div class="gs-pin">
-  <div class="gs-stage" aria-hidden="true"><div class="gs-sc on"><img src="/media/w-house-s.webp" srcset="/media/w-house-s.webp 1200w, /media/w-house.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt="" fetchpriority="high"></div><div class="gs-sc"><img data-src="/media/w-rest-s.webp" data-set="/media/w-rest-s.webp 1200w, /media/w-rest.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt=""></div><div class="gs-sc"><img data-src="/media/w-flor-s.webp" data-set="/media/w-flor-s.webp 1200w, /media/w-flor.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt=""></div><div class="gs-sc"><img data-src="/media/w-corr-s.webp" data-set="/media/w-corr-s.webp 1200w, /media/w-corr.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt=""></div><div class="gs-sc"><img data-src="/media/w-room-s.webp" data-set="/media/w-room-s.webp 1200w, /media/w-room.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt=""></div><div class="gs-fly"><i data-i="d-food2"></i><i data-i="p-bakery"></i><i data-i="d-beauty2"></i><i data-i="p-jewel"></i><i data-i="d-auto4"></i><i data-i="d-wear3"></i><i data-i="d-beauty3"></i><i data-i="d-food3"></i></div></div>
+  <div class="gs-stage" aria-hidden="true"><div class="gs-sc on" data-n="house"><picture><source media="(max-aspect-ratio:3/4)" srcset="/media/w-house-t.webp"><img class="gs-full" src="/media/w-house-s.webp" srcset="/media/w-house-s.webp 1200w, /media/w-house.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt="" fetchpriority="high"></picture></div><div class="gs-sc" data-n="rest"></div><div class="gs-sc" data-n="flor"></div><div class="gs-sc" data-n="corr"></div><div class="gs-sc" data-n="room"></div><div class="gs-fly"><i data-i="d-food2"></i><i data-i="p-bakery"></i><i data-i="d-beauty2"></i><i data-i="p-jewel"></i><i data-i="d-auto4"></i><i data-i="d-wear3"></i><i data-i="d-beauty3"></i><i data-i="d-food3"></i></div></div>
   <div class="gs-hero" id="gsHero"><div class="gs-hero-in">
     <h1 id="gsH1"><span class="gs-l"><span>Your Business.</span></span> <span class="gs-l"><span>Reimagined.</span></span></h1>
     <p>Everything you need to create, manage, and grow your digital business. One powerful platform. Unlimited possibilities.</p>
@@ -10209,6 +10209,9 @@ body#top#top#top#top#top #v-orders :is(small,span).go-orders-hint,body#top#top#t
 body#top#top#top#top#top .gx3-side .px i{width:min(42%,164px)}
 body#top#top#top#top#top .gx3-top .px i{width:min(40%,140px)}}
 body#top#top#top#top#top #v-professions h1 *{color:#14171c!important;-webkit-text-fill-color:#14171c!important}
+/* a blurred bar over moving photos is the costliest thing on a phone */
+@media(max-width:900px){body#top#top#top#top#top #nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body#top#top#top#top#top #nav:not(.gs-top){background:#15171b!important}}
 </style>
 <!-- gold-system:end -->
 <!-- gold-fx:start -->
@@ -10353,16 +10356,26 @@ body#top#top#top#top#top .gs-stage{position:absolute!important;left:0!important;
 body#top#top#top#top#top .gs-film.fx .gs-stage{height:100%!important}
 body#top#top#top#top#top .gs-sc{position:absolute!important;inset:0!important;overflow:hidden!important;visibility:hidden!important}
 body#top#top#top#top#top .gs-sc.on{visibility:visible!important}
-body#top#top#top#top#top .gs .gs-sc img{position:absolute!important;left:0!important;top:0!important;max-width:none!important;object-fit:cover!important;object-position:62% 55%!important;transform-origin:0 0}
+body#top#top#top#top#top .gs .gs-sc img{position:absolute!important;left:0!important;top:0!important;max-width:none!important;transform-origin:0 0}
+body#top#top#top#top#top .gs-sc picture{display:contents!important}
+body#top#top#top#top#top .gs .gs-full{object-fit:cover!important;object-position:62% 55%!important}
+body#top#top#top#top#top .gs-sc:nth-child(1){z-index:5!important}
+body#top#top#top#top#top .gs-sc:nth-child(2){z-index:4!important}
+body#top#top#top#top#top .gs-sc:nth-child(3){z-index:3!important}
+body#top#top#top#top#top .gs-sc:nth-child(4){z-index:2!important}
+body#top#top#top#top#top .gs-sc:nth-child(5){z-index:1!important}
+body#top#top#top#top#top .gs-full{z-index:1!important}
+body#top#top#top#top#top .gs-full.gone{visibility:hidden!important}
 body#top#top#top#top#top .gs .gs-film:not(.fx) .gs-sc img{width:100%!important;height:100%!important;transform:none}
-body#top#top#top#top#top .gs-film.fx .gs-sc img{will-change:transform}
-body#top#top#top#top#top .gs-stage::after{content:"";position:absolute!important;inset:0!important;background:linear-gradient(90deg,rgba(12,16,24,.78),rgba(12,16,24,.42) 38%,transparent 66%),linear-gradient(rgba(12,16,24,.5),transparent 22%)!important;transition:opacity .6s}
+body#top#top#top#top#top .gs-film.fx .gs-sc.on img{will-change:transform}
+body#top#top#top#top#top .gs-film.fx .gs-sc.on .gs-patch{will-change:transform,opacity}
+body#top#top#top#top#top .gs-stage::after{content:"";position:absolute!important;inset:0!important;z-index:6!important;background:linear-gradient(90deg,rgba(12,16,24,.78),rgba(12,16,24,.42) 38%,transparent 66%),linear-gradient(rgba(12,16,24,.5),transparent 22%)!important;transition:opacity .6s}
 body#top#top#top#top#top .gs-pin::after{content:"";position:absolute!important;inset:0!important;z-index:0!important;background:linear-gradient(90deg,rgba(255,255,255,.94),rgba(255,255,255,.7) 40%,transparent 72%),linear-gradient(transparent 74%,#fff)!important;opacity:0;transition:opacity .6s;pointer-events:none!important}
 body#top#top#top#top#top .gs-film.day .gs-stage::after{opacity:0}
 body#top#top#top#top#top .gs-film.day .gs-pin::after{opacity:1}
-body#top#top#top#top#top .gs-fly{position:absolute!important;inset:0!important;z-index:1!important;perspective:900px!important;overflow:hidden!important;pointer-events:none!important}
-body#top#top#top#top#top .gs-fly i{position:absolute!important;width:clamp(130px,17vw,270px)!important;aspect-ratio:4/5!important;right:12%!important;top:12%!important;visibility:hidden!important;opacity:0;background-color:#fff!important;background-size:cover!important;background-position:center!important;border:7px solid #fff!important;border-radius:6px!important;box-shadow:0 30px 60px rgba(0,0,0,.4)!important;will-change:transform}
-body#top#top#top#top#top .gs-fly i.on{visibility:visible!important}
+body#top#top#top#top#top .gs-fly{position:absolute!important;inset:0!important;z-index:7!important;perspective:900px!important;overflow:hidden!important;pointer-events:none!important}
+body#top#top#top#top#top .gs-fly i{position:absolute!important;width:clamp(130px,17vw,270px)!important;aspect-ratio:4/5!important;right:12%!important;top:12%!important;visibility:hidden!important;opacity:0;background-color:#fff!important;background-size:cover!important;background-position:center!important;border:7px solid #fff!important;border-radius:6px!important;box-shadow:0 30px 60px rgba(0,0,0,.4)!important}
+body#top#top#top#top#top .gs-fly i.on{visibility:visible!important;will-change:transform,opacity}
 body#top#top#top#top#top .gs-fly i:nth-child(2n){right:auto!important;left:54%!important;top:58%!important}
 body#top#top#top#top#top .gs-fly i:nth-child(4n+3){top:46%!important;right:7%!important}
 body#top#top#top#top#top .gs-fly i:nth-child(4n){top:8%!important;left:60%!important}
@@ -10671,6 +10684,9 @@ body#top#top#top#top#top .gs-fly i:nth-child(2n){left:10%!important;top:30%!impo
 body#top#top#top#top#top .gs .sk .sk-p p{color:var(--t)!important}
 body#top#top#top#top#top .gs .sk p.sk-s{color:#3a414b!important;margin:0!important;padding:12px 16px!important}
 body#top#top#top#top#top .gs .sk ul.sk-cards{padding:12px 18px!important}
+@media(max-width:900px){
+body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!important}
+}
 </style>
 <script id="gold-home-js">
 /* GoldOffer home page: walk through photographs, feature tabs, AI prompt, scroll effects */
@@ -10692,17 +10708,17 @@ body#top#top#top#top#top .gs .sk ul.sk-cards{padding:12px 18px!important}
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .12 });
     all('.gs-rv').forEach(function (el) { var i = Array.prototype.indexOf.call(el.parentNode.children, el); el.style.setProperty('--d', Math.min(i, 4) * .08 + 's'); io.observe(el); });
   }
-  var queued = false;
+  var queued = false, navW = 0;
   function onScroll() {
     queued = false;
-    if (nav) gs.style.setProperty('--gs-nav', nav.offsetHeight + 'px');
+    if (nav && navW !== innerWidth) { navW = innerWidth; gs.style.setProperty('--gs-nav', nav.offsetHeight + 'px'); }
     if (nav) nav.classList.toggle('gs-top', home.classList.contains('active') && scrollY < 40);
     if (!home.classList.contains('active') || still) return;
     var vh = innerHeight;
     scrub.forEach(function (el) {
       var r = el.getBoundingClientRect(); if (r.bottom < -80 || r.top > vh + 80) return;
       var full = el.id === 'gsSay', p = full ? (vh - r.top) / (vh + r.height) : (vh - r.top) / (vh * .8);
-      p = Math.max(0, Math.min(1, p)); el.style.setProperty('--p', p.toFixed(3));
+      p = Math.max(0, Math.min(1, p)).toFixed(3); if (el._p === p) return; el._p = p; el.style.setProperty('--p', p);
       if (full) { var n = Math.round((p - .26) / .34 * words.length); words.forEach(function (w, i) { w.classList.toggle('on', i < n); }); }
     });
   }
@@ -10778,44 +10794,75 @@ body#top#top#top#top#top .gs .sk ul.sk-cards{padding:12px 18px!important}
     { o: [[.33, 0], [.596, 0], [.596, .3], [.37, .3]], c: [.5, .45, .52], a: 1.498 },
     { o: [[.452, .3], [.592, .3], [.592, .6], [.452, .6]], c: [.5, .5, .52], a: 1.498 }, { o: null, c: [.5, .5, .5], a: 1.5 }];
   var cl = function (x) { return Math.max(0, Math.min(1, x)); }, sm = function (x) { x = cl(x); return x * x * (3 - 2 * x); }, SEG = .235, LEN = .205;
+  /* Each photo has its opening already cut out, with a small patch over it that fades. So a frame only moves and fades finished pictures: nothing is repainted.
+     Tall screens get their own upright crop, half the width of the photo, starting at t. b: the box of the patch. */
+  var CUT = [{ t: .37, b: [.559, .501, .766, .749] }, { t: .31, b: [.562, .171, .688, .574] }, { t: .27, b: [.326, 0, .6, .304] }, { t: .27, b: [.448, .296, .596, .604] }, { t: .25 }];
+  var tall = null, pics = [], ready = false, tw = 0;
+  CUT.forEach(function (c) { if (c.b) c.b = c.b.map(function (v, i) { var n = i % 2 ? 1334 : 2000; return Math.round(v * n) / n; }); });
+  function img(src, cls) { var m = new Image(); m.alt = ''; m.decoding = 'async'; m.className = cls; m.src = '/media/' + src + '.webp'; return m; }
+  function set(e, k, v) { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } }
+  function build() {
+    pics.forEach(function (p, i) { if (p) [p.m, p.p].forEach(function (e) { if (e) e.remove(); }); });
+    pics = scenes.map(function (s, i) {
+      var n = 'w-' + s.getAttribute('data-n'), o = { ok: false, p: CUT[i].b ? img(n + '-p', 'gs-patch') : null, m: img(CUT[i].b ? n + (tall ? '-ct' : '-c') : n + (tall ? '-t' : ''), 'gs-cut') };
+      s.appendChild(o.m); if (o.p) s.appendChild(o.p);
+      var dec = function (e) { return !e ? null : e.decode ? e.decode() : new Promise(function (y, z) { e.onload = y; e.onerror = z; }); };
+      Promise.all([dec(o.m), dec(o.p)]).then(function () { o.ok = true; var f = s.querySelector('.gs-full'); if (f && pics[i] === o) f.classList.add('gone'); wake(); }, function () {});
+      return o;
+    });
+    size();
+  }
+  function size() { pics.forEach(function (p, i) { var L = LAY[i], b = CUT[i].b; p.m.style.width = L.w * (tall ? .5 : 1) + 'px'; p.m.style.height = L.h + 'px'; if (p.p) { p.p.style.width = (b[2] - b[0]) * L.w + 'px'; p.p.style.height = (b[3] - b[1]) * L.h + 'px'; } }); }
   function measure() {
     SW = stage.clientWidth; SH = stage.clientHeight; LAY = PATH.map(function (p) {
       var w = Math.max(SW, SH * p.a), h = w / p.a, cx = SW / SH < 1 ? p.c[2] : p.c[0], x = Math.min(0, Math.max(SW - w, SW / 2 - cx * w)), y = Math.min(0, Math.max(SH - h, SH / 2 - p.c[1] * h)), L = { w: w, h: h, x: x, y: y };
       if (p.o) { var xs = p.o.map(function (k) { return k[0]; }), ys = p.o.map(function (k) { return k[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys); L.ox = (x0 + x1) / 2; L.oy = (y0 + y1) / 2; L.pw = (x1 - x0) * w; L.ph = (y1 - y0) * h; L.px = x + L.ox * w; L.py = y + L.oy * h; L.s1 = Math.max(SW / L.pw, SH / L.ph) * 1.45; }
       return L;
     });
-    scenes.forEach(function (s, i) { var m = s.firstElementChild; m.style.width = LAY[i].w + 'px'; m.style.height = LAY[i].h + 'px'; });
+    var t = SW / SH <= .75, f = scenes[0].querySelector('.gs-full'), L = LAY[0];
+    f.style.width = L.w * (t ? .5 : 1) + 'px'; f.style.height = L.h + 'px'; f.style.transform = 'translate3d(' + (L.x + (t ? CUT[0].t * L.w : 0)) + 'px,' + L.y + 'px,0)';
+    if (!ready) tall = t; else if (t !== tall) { tall = t; build(); } else size();
   }
-  function walk() {
-    wf = 0; if (!film.classList.contains('fx') || !home.classList.contains('active')) return;
-    var dq = P - q; q = Math.abs(dq) < .0002 ? P : q + dq * .14;
-    var i = Math.min(PATH.length - 1, Math.max(0, Math.floor((q - .015) / SEG))), k = cl((q - .015 - i * SEG) / LEN), L = LAY[i], last = !PATH[i].o;
-    if (last) k = 0; if (!last && k >= 1) { i++; k = 0; L = LAY[i]; last = !PATH[i].o; }
-    scenes.forEach(function (s, n) { var on = n === i || (n === i + 1 && k > 0); if (s.classList.contains('on') !== on) s.classList.toggle('on', on); });
-    var A = scenes[i], m = A.firstElementChild; A.style.clipPath = 'none'; A.style.opacity = 1;
-    if (last) m.style.transform = 'translate3d(' + L.x + 'px,' + L.y + 'px,0)';
-    else {
-      var s = Math.pow(L.s1, Math.pow(k, 1.25)), n0 = Math.max(L.pw / SW, L.ph / SH), n = n0 * s, e = sm(cl((Math.min(1, n) - n0) / (1 - n0))), X = L.px + (SW / 2 - L.px) * e, Y = L.py + (SH / 2 - L.py) * e;
-      m.style.transform = 'translate3d(' + (X - L.ox * L.w * s).toFixed(2) + 'px,' + (Y - L.oy * L.h * s).toFixed(2) + 'px,0) scale(' + s.toFixed(4) + ')';
-      if (k > 0) {
-        var B = scenes[i + 1], N = LAY[i + 1], z = Math.min(1, Math.max(Math.pow(s / L.s1, .55), n * 1.04)), f = Math.min(1, Math.max(z, n));
-        B.style.opacity = sm((k - .06) / .24).toFixed(3); z = f;
-        B.style.clipPath = 'polygon(' + PATH[i].o.map(function (p) { return (X + (p[0] - L.ox) * L.w * s).toFixed(1) + 'px ' + (Y + (p[1] - L.oy) * L.h * s).toFixed(1) + 'px'; }).join(',') + ')';
-        B.firstElementChild.style.transform = 'translate3d(' + (X + (N.x - SW / 2) * z).toFixed(2) + 'px,' + (Y + (N.y - SH / 2) * z).toFixed(2) + 'px,0) scale(' + z.toFixed(4) + ')';
+  /* put photo i so that its corner is at x,y with scale s; a: how much of the patch is left */
+  function put(i, x, y, s, a) {
+    var o = pics[i], L = LAY[i], b = CUT[i].b, t = tall ? CUT[i].t * L.w * s : 0;
+    set(o.m, 'transform', 'translate3d(' + (x + t).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + s.toFixed(4) + ')');
+    if (o.p) { set(o.p, 'transform', 'translate3d(' + (x + b[0] * L.w * s).toFixed(2) + 'px,' + (y + b[1] * L.h * s).toFixed(2) + 'px,0) scale(' + s.toFixed(4) + ')'); set(o.p, 'opacity', a.toFixed(3)); }
+  }
+  function walk(now) {
+    wf = 0; if (!film.classList.contains('fx') || !home.classList.contains('active')) { tw = 0; return; }
+    var r = film.getBoundingClientRect(); P = cl(-r.top / Math.max(1, r.height - SH));
+    var dt = tw ? Math.min(64, now - tw) : 16; tw = now;
+    var dq = P - q; q = Math.abs(dq) < .0002 ? P : q + dq * (1 - Math.exp(-dt / (fine ? 105 : 60)));
+    var i = Math.min(PATH.length - 1, Math.max(0, Math.floor((q - .015) / SEG))), k = cl((q - .015 - i * SEG) / LEN), L, last = !PATH[i].o;
+    if (last) k = 0; if (!last && k >= 1) { i++; k = 0; last = !PATH[i].o; } L = LAY[i];
+    if (pics.length) {
+      /* the next photo already waits behind the closed opening, so nothing has to appear mid-scroll */
+      scenes.forEach(function (s, n) { var on = n === i || n === i + 1; if (s._on !== on) { s._on = on; s.classList.toggle('on', on); } });
+      if (last) put(i, L.x, L.y, 1, 0);
+      else {
+        var s = Math.pow(L.s1, Math.pow(k, 1.25)), n0 = Math.max(L.pw / SW, L.ph / SH), n = n0 * s, e = sm(cl((Math.min(1, n) - n0) / (1 - n0))), X = L.px + (SW / 2 - L.px) * e, Y = L.py + (SH / 2 - L.py) * e;
+        var N = LAY[i + 1], z = Math.min(1, Math.max(Math.pow(s / L.s1, .55), n * 1.04));
+        put(i, X - L.ox * L.w * s, Y - L.oy * L.h * s, s, pics[i + 1].ok ? 1 - sm((k - .06) / .24) : 1);
+        put(i + 1, X + (N.x - SW / 2) * z, Y + (N.y - SH / 2) * z, z, 1);
       }
     }
-    cards.forEach(function (c, j) { var g = Math.floor(j / 2), t = cl((q - .015 - g * SEG - (j % 2) * .045) / (LEN * .85)), on = t > 0 && t < 1; c.classList.toggle('on', on); if (on) { c.style.opacity = Math.min(1, t * 5, (1 - t) * 7).toFixed(2); c.style.transform = 'translate3d(0,0,' + (-1900 + 2650 * t).toFixed(0) + 'px) rotateY(' + ((j % 2 ? -1 : 1) * (34 - 46 * t)).toFixed(1) + 'deg)'; } });
-    var o = 1 - sm((q - .02) / .07); hero.style.opacity = o.toFixed(3); hero.classList.toggle('off', o < .05);
-    caps.forEach(function (c, n) { var a = .015 + n * SEG + LEN * .78, b = .015 + (n + 1) * SEG + LEN * .42; c.classList.toggle('on', q > a && (n === caps.length - 1 || q < b)); });
-    film.classList.toggle('day', q > .015 + 3 * SEG + LEN * .7);
-    if (q !== P) wf = requestAnimationFrame(walk);
+    cards.forEach(function (c, j) { var g = Math.floor(j / 2), t = cl((q - .015 - g * SEG - (j % 2) * .045) / (LEN * .85)), on = t > 0 && t < 1; if (c._on !== on) { c._on = on; c.classList.toggle('on', on); } if (on) { set(c, 'opacity', Math.min(1, t * 5, (1 - t) * 7).toFixed(2)); set(c, 'transform', 'translate3d(0,0,' + (-1900 + 2650 * t).toFixed(1) + 'px) rotateY(' + ((j % 2 ? -1 : 1) * (34 - 46 * t)).toFixed(2) + 'deg)'); } });
+    var o = 1 - sm((q - .02) / .07); set(hero, 'opacity', o.toFixed(3)); flag(hero, 'off', o < .05);
+    caps.forEach(function (c, n) { var a = .015 + n * SEG + LEN * .78, b = .015 + (n + 1) * SEG + LEN * .42; flag(c, 'on', q > a && (n === caps.length - 1 || q < b)); });
+    flag(film, 'day', q > .015 + 3 * SEG + LEN * .7);
+    if (q !== P) wake(); else tw = 0;
   }
-  function filmScroll() { if (!film.classList.contains('fx') || !home.classList.contains('active')) return; if (stage.clientWidth !== SW || stage.clientHeight !== SH) measure(); var r = film.getBoundingClientRect(); P = cl(-r.top / Math.max(1, r.height - innerHeight)); if (!wf) wf = requestAnimationFrame(walk); }
-  function filmMode() { var on = !still && !!(window.GoFx && window.GoFx.can()) && !!(window.CSS && CSS.supports('clip-path', 'polygon(0 0,1px 0,1px 1px)')); film.classList.toggle('fx', on); if (on) { SW = 0; filmScroll(); } }
-  function late() { all('img[data-src]', stage).forEach(function (m) { m.srcset = m.getAttribute('data-set'); m.src = m.getAttribute('data-src'); m.removeAttribute('data-src'); }); cards.forEach(function (c) { c.style.backgroundImage = 'url(/media/' + c.getAttribute('data-i') + '-s.webp)'; }); }
-  addEventListener('scroll', filmScroll, { passive: true }); addEventListener('resize', filmScroll);
-  if (d.readyState === 'complete') late(); else addEventListener('load', late);
-  new MutationObserver(function () { SW = 0; filmScroll(); }).observe(home, { attributes: true, attributeFilter: ['class'] });
+  function flag(e, c, on) { if (e.classList.contains(c) !== on) e.classList.toggle(c, on); }
+  function wake() { if (!wf) wf = requestAnimationFrame(walk); }
+  /* moved to the end of the frame, after the other scroll handlers have read their sizes: otherwise each of them forces a new style pass */
+  function filmScroll() { if (film.classList.contains('fx') && home.classList.contains('active')) { if (wf) cancelAnimationFrame(wf); wf = requestAnimationFrame(walk); } }
+  function filmSize() { if (!film.classList.contains('fx') || !home.classList.contains('active')) return; if (stage.clientWidth !== SW || stage.clientHeight !== SH) measure(); wake(); }
+  function filmMode() { var on = !still && !!(window.GoFx && window.GoFx.can()) && 'Promise' in window; film.classList.toggle('fx', on); if (on) { SW = 0; filmSize(); if (d.readyState === 'complete') late(); } }
+  function late() { if (ready || !film.classList.contains('fx') || !SW) return; ready = true; build(); cards.forEach(function (c) { c.style.backgroundImage = 'url(/media/' + c.getAttribute('data-i') + '-s.webp)'; }); wake(); }
+  addEventListener('scroll', filmScroll, { passive: true }); addEventListener('resize', filmSize);
+  if (d.readyState !== 'complete') addEventListener('load', late);
+  new MutationObserver(function () { if (home.classList.contains('active')) { filmSize(); late(); } }).observe(home, { attributes: true, attributeFilter: ['class'] });
   filmMode();
 
   /* ---------- the window next to the AI sentence: builds what is typed ---------- */
