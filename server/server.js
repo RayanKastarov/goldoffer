@@ -914,7 +914,7 @@ app.put('/api/auth/profile', authenticateToken, async (req, res) => {
     const b = req.body || {};
     const firstName = String(b.firstName || '').trim().slice(0, 40);
     if (!firstName) return res.status(400).json({ message: 'Please enter your name.' });
-    const user = await User.findByIdAndUpdate(req.user.id, { firstName, lastName: String(b.lastName || '').trim().slice(0, 40) }, { new: true });
+    const user = await User.findByIdAndUpdate(req.user.id, { firstName, lastName: String(b.lastName || '').trim().slice(0, 40) }, { returnDocument: 'after' });
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json({ user: publicUser(user) });
   } catch (err) {
@@ -972,7 +972,7 @@ app.get('/api/admin/verification-requests', authenticateToken, requireGoldAdmin,
 app.post('/api/admin/verification-requests/:id',authenticateToken,requireGoldAdmin,async(req,res)=>{
   if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid ID'});
   if(!['approved','rejected'].includes(req.body?.decision))return res.status(400).json({message:'Choose approved or rejected.'});
-  try { const user=await User.findOneAndUpdate({_id:req.params.id,verificationStatus:'pending'},{$set:{verificationStatus:req.body.decision}},{new:true}).select('siteName verificationStatus');
+  try { const user=await User.findOneAndUpdate({_id:req.params.id,verificationStatus:'pending'},{$set:{verificationStatus:req.body.decision}},{ returnDocument: 'after' }).select('siteName verificationStatus');
     if(!user)return res.status(404).json({message:'Pending request not found'});
     res.json({user});
   }catch(e){res.status(500).json({message:'Could not update verification.'});}
@@ -1020,7 +1020,7 @@ app.put('/api/site/slug', authenticateToken, async (req, res) => {
     const slug = slugify(req.body && req.body.slug);
     const taken = await User.findOne({ slug, _id: { $ne: req.user.id } });
     if (taken) return res.status(400).json({ message: 'That address is already taken.' });
-    const user = await User.findByIdAndUpdate(req.user.id, { slug }, { new: true });
+    const user = await User.findByIdAndUpdate(req.user.id, { slug }, { returnDocument: 'after' });
     res.json({ user: publicUser(user) });
   } catch (err) {
     res.status(500).json({ message: 'Could not change the address.' });
@@ -1113,7 +1113,7 @@ app.put('/api/offers/:id', authenticateToken, async (req, res) => {
     if (b.specifications !== undefined) set.specifications = goCleanSpecifications(b.specifications);
     if (b.images !== undefined) { set.images = cleanImages(b.images); set.imageUrl = set.images[0] || null; }
     else if (b.imageUrl !== undefined) set.imageUrl = /^https:\/\//.test(b.imageUrl || '') ? b.imageUrl : null;
-    const offer = await Offer.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: set }, { new: true });
+    const offer = await Offer.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: set }, { returnDocument: 'after' });
     if (!offer) return res.status(404).json({ message: 'Offer not found' });
     res.json({ offer });
   } catch (err) {
@@ -1482,7 +1482,6 @@ app.get('/api/image/:id', async (req, res) => {
 // ---------- Chat between visitors and the business (no account needed for the visitor) ----------
 const ConversationSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, index: true },
-  offerId: mongoose.Schema.Types.ObjectId,
   offerTitle: String,
   offerId: {type:mongoose.Schema.Types.ObjectId,ref:'Offer'},
   customerName: String,
@@ -2104,7 +2103,7 @@ app.put('/api/business/settings',authenticateToken,async(req,res)=>{
    if(domain&&!/^(?=.{4,180}$)(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain))return res.status(400).json({message:'Enter a valid hostname'});
    update.customDomain=domain;update.customDomainStatus=domain?'pending-dns':'not-configured';
  }
- try{const setting=await ShopSetting.findOneAndUpdate({sellerId:req.user.id},{$set:update}, {new:true,upsert:true,setDefaultsOnInsert:true});res.json({setting})}catch(e){res.status(500).json({message:'Could not save settings'})}
+ try{const setting=await ShopSetting.findOneAndUpdate({sellerId:req.user.id},{$set:update}, {returnDocument: 'after', upsert:true,setDefaultsOnInsert:true});res.json({setting})}catch(e){res.status(500).json({message:'Could not save settings'})}
 });
 app.get('/api/business/quick-replies',authenticateToken,async(req,res)=>{
   const cfg=await ShopSetting.findOne({sellerId:req.user.id}).select('quickReplies').lean();
@@ -2114,7 +2113,7 @@ app.put('/api/business/stock/:id',authenticateToken,async(req,res)=>{
  try{if(!mongoose.isValidObjectId(req.params.id))return res.sendStatus(400);
  if(!await Offer.exists({_id:req.params.id,userId:req.user.id}))return res.sendStatus(404);
  const count=Number(req.body?.quantity);if(!Number.isSafeInteger(count)||count<0||count>1000000)return res.status(400).json({message:'Quantity must be between 0 and 1000000'});
- const setting=await ShopSetting.findOneAndUpdate({sellerId:req.user.id},{$set:{[`stock.${String(req.params.id)}`]:count,updatedAt:new Date()}},{new:true,upsert:true});res.json({quantity:count,setting:setting._id});
+ const setting=await ShopSetting.findOneAndUpdate({sellerId:req.user.id},{$set:{[`stock.${String(req.params.id)}`]:count,updatedAt:new Date()}},{returnDocument: 'after', upsert:true});res.json({quantity:count,setting:setting._id});
  }catch(e){res.status(500).json({message:'Could not update stock'})}
 });
 app.post('/api/business/notes',authenticateToken,async(req,res)=>{
@@ -2132,7 +2131,7 @@ app.post('/api/business/reminders',authenticateToken,async(req,res)=>{
 });
 app.patch('/api/business/reminders/:id',authenticateToken,async(req,res)=>{
  if(!mongoose.isValidObjectId(req.params.id))return res.sendStatus(400);
- const row=await Reminder.findOneAndUpdate({_id:req.params.id,sellerId:req.user.id},{$set:{done:!!req.body?.done}},{new:true});return row?res.json({reminder:row}):res.sendStatus(404);
+ const row=await Reminder.findOneAndUpdate({_id:req.params.id,sellerId:req.user.id},{$set:{done:!!req.body?.done}},{ returnDocument: 'after' });return row?res.json({reminder:row}):res.sendStatus(404);
 });
 app.get('/api/business/export',authenticateToken,async(req,res)=>{
  try{const [offers,orders,appointments]=await Promise.all([Offer.find({userId:req.user.id}).select('title price description createdAt').lean(),Order.find({userId:req.user.id}).select('offerTitle customerName amount status createdAt').lean(),Appointment.find({sellerId:req.user.id}).select('customer contact startsAt status').lean()]);
@@ -2809,7 +2808,7 @@ app.put('/api/calendar', authenticateToken, async (req, res) => {
   n('stepMin', 10, 60); n('durationMin', 5, 600); n('bufferMin', 0, 120); n('noticeHours', 0, 168); n('daysAhead', 1, 365);
   if (Array.isArray(b.closedDates)) set.closedDates = b.closedDates.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 200);
   if (b.durations && typeof b.durations === 'object') { const d = {}; Object.keys(b.durations).slice(0, 100).forEach(k => { if (okId(k) && Number(b.durations[k]) >= 5 && Number(b.durations[k]) <= 600) d[k] = Math.round(Number(b.durations[k])); }); set.durations = d; }
-  const cal = await GOCalendar.findOneAndUpdate({ sellerId: req.user.id }, { $set: set }, { new: true, upsert: true, setDefaultsOnInsert: true });
+  const cal = await GOCalendar.findOneAndUpdate({ sellerId: req.user.id }, { $set: set }, { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true });
   if (typeof b.enabled === 'boolean') { await User.updateOne({ _id: req.user.id }, { $set: { bookingEnabled: b.enabled } }); await ShopSetting.findOneAndUpdate({ sellerId: req.user.id }, { $set: { slotsEnabled: b.enabled } }, { upsert: true }); }
   res.json({ config: cal });
 });
@@ -2891,7 +2890,7 @@ app.put('/api/customers/profile', authenticateToken, async (req, res) => {
   const set = {}; if (['lead', 'customer', 'vip', 'inactive'].includes(b.status)) set.status = b.status;
   if (Array.isArray(b.tags)) set.tags = b.tags.map(t => String(t).trim().slice(0, 24)).filter(Boolean).slice(0, 8);
   const upd = { $set: set }; if (typeof b.note === 'string' && b.note.trim()) upd.$push = { notes: { text: b.note.trim().slice(0, 600), at: new Date() } };
-  await GOCustomer.findOneAndUpdate({ sellerId: req.user.id, key }, upd, { upsert: true, new: true }); res.json({ ok: true });
+  await GOCustomer.findOneAndUpdate({ sellerId: req.user.id, key }, upd, { upsert: true, returnDocument: 'after' }); res.json({ ok: true });
 });
 // Right to erasure: removes the profile and chats, and blanks personal data in orders/bookings (the sales totals stay).
 app.post('/api/customers/erase', authenticateToken, async (req, res) => {
@@ -5571,7 +5570,7 @@ const SITE_I18N_JS = `(${goI18nClient.toString()})(${JSON.stringify(SITE_BG)},${
 const SITE_I18N_LOADER = `(function(){
 var L=document.documentElement.lang||'en';var isEn=/^en(-|$)/.test(L);var KEY='gt2_'+L;var cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 var DICT=${JSON.stringify(SITE_BG)};var dict={};if(/^bg(-|$)/.test(L))Object.keys(DICT).forEach(function(k){dict[k.toLowerCase()]=DICT[k]});
-var ATTR=['placeholder','title','aria-label','alt'];var pending={},timer=null,busy=false,inflight=0;
+var ATTR=['placeholder','title','aria-label','alt'];var pending={},asked={},timer=null,busy=false,inflight=0;
 function norm(s){return s.replace(/\\s+/g,' ').trim()}
 function worth(t){if(!t||t.length<2||t.length>600)return false;if(!/\\p{L}/u.test(t))return false;if(/^(https?:\\/\\/|www\\.)\\S+$/i.test(t)||/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t))return false;if(isEn&&!/[^\\x00-\\x7F]/.test(t))return false;return true}
 var outs={};function look(t){var k=norm(t);if(outs[k])return null;var m=dict[k.toLowerCase()]||cache[k]||null;if(m)outs[norm(m)]=1;return m}
@@ -5581,7 +5580,7 @@ function doText(n){var cur=n.nodeValue;if(skip(n))return;var o=store.get(n);if(o
 function doAttr(el){ATTR.forEach(function(a){if(!el.hasAttribute(a))return;var v=el.getAttribute(a),k=norm(v);if(!worth(k))return;var m=look(v);if(m)el.setAttribute(a,v.replace(k,m));else{pending[k]=1;sched()}});if(el.tagName==='INPUT'&&/^(button|submit)$/i.test(el.type)&&el.value){var v=el.value,k=norm(v);if(worth(k)){var m=look(v);if(m)el.value=m;else{pending[k]=1;sched()}}}}
 function walk(n){if(n.nodeType===3){doText(n);return}if(n.nodeType!==1||skip(n))return;doAttr(n);for(var c=n.firstChild;c;c=c.nextSibling)walk(c)}
 function sched(){clearTimeout(timer);timer=setTimeout(flush,350)}
-async function flush(){var list=Object.keys(pending).filter(function(k){return !cache[k]});pending={};if(!list.length)return;var parts=[];for(var i=0;i<list.length;i+=100)parts.push(list.slice(i,i+100));
+async function flush(){var list=Object.keys(pending).filter(function(k){return !cache[k]&&!asked[k]});pending={};list.forEach(function(k){asked[k]=1});if(!list.length)return;var parts=[];for(var i=0;i<list.length;i+=100)parts.push(list.slice(i,i+100));
 await Promise.all(parts.map(function(p){return fetch('/api/i18n/page',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang:L,strings:p})}).then(function(r){return r.json()}).then(function(d){var m=d.map||{};Object.keys(m).forEach(function(k){cache[k]=m[k]})}).catch(function(){})}));
 try{var keys=Object.keys(cache);if(keys.length>1500)keys.slice(0,keys.length-1500).forEach(function(k){delete cache[k]});localStorage.setItem(KEY,JSON.stringify(cache))}catch(e){}
 run()}
@@ -5688,10 +5687,23 @@ const I18nCache = mongoose.models.I18nCache || mongoose.model('I18nCache', new m
 const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/;
 const langName = (l) => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(l) || l; } catch (e) { return l; } };
 const i18nBusy = {};
+// Translations share the daily AI allowance with the site builder, so they get a part of it and never all of it.
+// When that part is used up they pause, and a text that failed is not tried again for some hours.
+let i18nPausedUntil = 0;
+const i18nFailed = new Map();
+const i18nFailedNow = (k) => { const t = i18nFailed.get(k); if (t && t > Date.now()) return true; if (t) i18nFailed.delete(k); return false; };
+const i18nPause = (why) => { if (i18nPausedUntil < Date.now()) console.warn('Translations paused for 15 minutes:', why); i18nPausedUntil = Date.now() + 15 * 60 * 1000; };
+async function i18nReserve() {
+  const day = new Date().toISOString().slice(0, 10), max = goAiSafeLimit('GO_I18N_DAILY_CALLS', 200, 0, 100000);
+  try { await GOAiProviderBudget.updateOne({ day }, { $setOnInsert: { calls: 0, reservedOutputTokens: 0 } }, { upsert: true }); } catch (e) { if (e.code !== 11000) throw e; }
+  return !!(max && await GOAiProviderBudget.findOneAndUpdate({ day, i18nCalls: { $not: { $gte: max } } }, { $inc: { i18nCalls: 1 } }));
+}
 async function aiTranslateChunk(lang, part, key) {
+  if (!(await i18nReserve())) { const e = new Error('daily share for translations is used'); e.code = 'GO_I18N_BUDGET'; throw e; }
   const r = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
     model: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
     messages: [{ role: 'system', content: `You translate website and app UI text. Translate EVERY string in the JSON array into ${langName(lang)}. The strings can be in any language; if a string is already in ${langName(lang)}, return it unchanged. Keep numbers, currency, emoji, arrows, URLs, emails, brand names (GoldOffer) and {placeholders} as they are. Natural, short wording. Return ONLY a JSON array of strings, same length and same order.` }, { role: 'user', content: JSON.stringify(part) }],
+    max_tokens: Math.min(8000, 300 + part.join('').length + part.length * 4), // enough room, or the answer is cut and has to be repeated
     temperature: 0.2
   }, { headers: { Authorization: 'Bearer ' + key }, timeout: 60000 });
   const txt = String(r.data.choices[0].message.content || '');
@@ -5705,23 +5717,30 @@ async function translateStrings(lang, strings, seed) {
   const uniq = [...new Set(strings)].filter(x => x && x.length <= 600);
   const cached = await I18nCache.find({ lang, src: { $in: uniq } }).lean();
   cached.forEach(c => { out[c.src] = c.text; });
-  const missing = uniq.filter(x => !(x in out));
+  const missing = uniq.filter(x => !(x in out) && !i18nFailedNow(lang + '|' + x));
   const key = process.env.OPENROUTER_API_KEY;
-  if (!missing.length || !key) return out;
+  if (!missing.length || !key || i18nPausedUntil > Date.now()) return out;
   const chunks = [];
-  for (let i = 0; i < missing.length; i += 40) chunks.push(missing.slice(i, i + 40));
+  for (const x of missing) { // at most 40 texts or 5000 characters in one request
+    const last = chunks[chunks.length - 1];
+    if (last && last.length < 40 && last.reduce((n, t) => n + t.length, x.length) <= 5000) last.push(x); else chunks.push([x]);
+  }
+  const giveUp = (part) => { if (i18nFailed.size > 5000) i18nFailed.clear(); part.forEach(x => i18nFailed.set(lang + '|' + x, Date.now() + 6 * 3600 * 1000)); };
   const run = async (part, depth) => {
+    if (i18nPausedUntil > Date.now()) return;
     try {
       const arr = await aiTranslateChunk(lang, part, key);
       for (let k = 0; k < part.length; k++) {
         const t = cleanStr(arr[k], 800);
-        if (!t) continue;
+        if (!t) { giveUp([part[k]]); continue; }
         out[part[k]] = t;
         await I18nCache.updateOne({ lang, src: part[k] }, { $set: { text: t } }, { upsert: true });
       }
     } catch (e) {
-      if (part.length > 1 && depth < 4) { const h = Math.ceil(part.length / 2); await run(part.slice(0, h), depth + 1); await run(part.slice(h), depth + 1); }
-      else console.error('i18n error', e.message);
+      const status = e.response && e.response.status;
+      if (e.code === 'GO_I18N_BUDGET' || e.code === 'GO_AI_GLOBAL_BUDGET_REACHED' || [401, 402, 403, 429].includes(status) || status >= 500 || (e.isAxiosError && !e.response)) return i18nPause(e.message);
+      if (part.length > 1 && depth < 2) { const h = Math.ceil(part.length / 2); await run(part.slice(0, h), depth + 1); await run(part.slice(h), depth + 1); }
+      else { giveUp(part); console.error('i18n error', e.message); }
     }
   };
   for (let i = 0; i < chunks.length; i += 3) await Promise.all(chunks.slice(i, i + 3).map(c => run(c, 0)));
@@ -5787,7 +5806,7 @@ function goAiSafeLimit(envName,fallback,min,max){
 }
 // Also cap ALL OpenRouter calls (editing, translations, vision and chat), not only site generation.
 // This global breaker is independent of model, account, endpoint and IP address.
-const GOAiProviderBudgetSchema=new mongoose.Schema({day:{type:String,unique:true,required:true},calls:{type:Number,default:0},reservedOutputTokens:{type:Number,default:0}});
+const GOAiProviderBudgetSchema=new mongoose.Schema({day:{type:String,unique:true,required:true},calls:{type:Number,default:0},i18nCalls:{type:Number,default:0},reservedOutputTokens:{type:Number,default:0}});
 const GOAiProviderBudget=mongoose.models.GOAiProviderBudget||mongoose.model('GOAiProviderBudget',GOAiProviderBudgetSchema);
 async function goAiReserveProviderCall(tokens){
   const day=new Date().toISOString().slice(0,10);
@@ -5796,7 +5815,7 @@ async function goAiReserveProviderCall(tokens){
   try {await GOAiProviderBudget.updateOne({day},{$setOnInsert:{calls:0,reservedOutputTokens:0}},{upsert:true});}
   catch(e){if(e.code!==11000)throw e;}
   const updated=await GOAiProviderBudget.findOneAndUpdate({day,calls:{$lt:maxCalls},
-    reservedOutputTokens:{$lte:maxOutput-tokens}},{$inc:{calls:1,reservedOutputTokens:tokens}},{new:true});
+    reservedOutputTokens:{$lte:maxOutput-tokens}},{$inc:{calls:1,reservedOutputTokens:tokens}},{ returnDocument: 'after' });
   if(!updated){
     const err=new Error('Daily OpenRouter request budget reached. The owner can adjust GO_OPENROUTER_DAILY_CALLS and GO_OPENROUTER_DAILY_OUTPUT_TOKENS.');
     err.code='GO_AI_GLOBAL_BUDGET_REACHED';err.statusCode=429;throw err;
@@ -5826,7 +5845,7 @@ async function goAiReserveGlobalGeneration(day){
   catch(e){if(e.code!==11000)throw e;}
   return !!(await GOAiGlobalBudget.findOneAndUpdate({day,attempts:{$lt:maxRequests},
     tokenBudgetReserved:{$lte:tokenCap-GO_AI_JOB_TOKEN_BUDGET}},
-    {$inc:{attempts:1,tokenBudgetReserved:GO_AI_JOB_TOKEN_BUDGET}},{new:true}));
+    {$inc:{attempts:1,tokenBudgetReserved:GO_AI_JOB_TOKEN_BUDGET}},{ returnDocument: 'after' }));
 }
 async function goAiAcquireGeneration(root) {
   const day=new Date().toISOString().slice(0,10),plan=planOf(root),limits=goAiDailyLimits(plan),now=new Date();
@@ -5838,7 +5857,7 @@ async function goAiAcquireGeneration(root) {
   const lock=await GOAiGenerationGuard.findOneAndUpdate({sellerId:root._id,day,
     attempts:{$lt:limits.requests},tokenBudgetReserved:{$lte:limits.outputTokens-GO_AI_JOB_TOKEN_BUDGET},
     lockedUntil:{$lte:now}},{$inc:{attempts:1,tokenBudgetReserved:GO_AI_JOB_TOKEN_BUDGET},
-    $set:{lockId,lockedUntil:new Date(Date.now()+15*60*1000)}},{new:true});
+    $set:{lockId,lockedUntil:new Date(Date.now()+15*60*1000)}},{ returnDocument: 'after' });
   if(!lock)return null;
   return {day,lockId};
 }
