@@ -8593,12 +8593,7 @@ html body#top#top#top .go-analytics-choice a{color:#fff!important}
 html body#top#top#top .go-analytics-choice-actions{flex-wrap:nowrap!important;gap:8px!important}
 html body#top#top#top .go-analytics-choice-actions button{flex:1;padding:9px 10px!important;font-size:13px!important;border-radius:999px!important;border-color:rgba(255,255,255,.4)!important;white-space:nowrap}
 html body#top#top#top .go-analytics-choice-actions button.go-analytics-accept{background:#fff!important;color:#0a0a0c!important;border-color:#fff!important}
-@media(max-width:640px){html body#top#top#top .go-analytics-choice:not([hidden]){display:flex!important;align-items:center;gap:10px;left:8px!important;right:8px!important;bottom:8px!important;max-width:none!important;padding:8px 10px 8px 14px!important}
-  html body#top#top#top .go-analytics-choice p{flex:1 1 auto;min-width:0;font-size:11.5px!important;line-height:1.35!important;margin:0!important}
-  html body#top#top#top .go-analytics-choice .go-choice-more{display:none}
-  html body#top#top#top .go-analytics-choice-actions{flex:0 0 auto;gap:6px!important}
-  html body#top#top#top .go-analytics-choice-actions button{padding:9px 12px!important;font-size:12.5px!important}
-  body:has(.go-analytics-choice:not([hidden])){padding-bottom:76px}}
+/* phone layout: see #goClarityConsent below */
 html body#top#top#top .hm-reel{position:absolute;inset:0;z-index:0;overflow:hidden;background:#07070a}
 html body#top#top#top .hm-reel .rs{position:absolute;inset:-4%;background-size:cover;background-position:center 30%;opacity:0;transform:scale(1.02);transition:opacity 1.6s ease;will-change:opacity,transform}
 html body#top#top#top .hm-reel .rs.on{opacity:1;animation:hmKen 9s ease-out forwards}
@@ -8821,10 +8816,12 @@ html body#top#top#top #nav #menu .mi>.ml,html body#top#top#top #nav #menu .mi>.m
 html body#top#top#top #nav #menu .mi>.mb::after{margin-left:auto}
 html body#top#top#top #nav #menu .mi>.ml::before,html body#top#top#top #nav #menu .mi>.mb::before{content:counter(mi,decimal-leading-zero);flex:none;min-width:24px;font:600 11px Inter,sans-serif;letter-spacing:.14em;color:#b07b04}
 /* consent: slim */
-html body#top#top#top #goClarityConsent{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;padding:12px 14px!important;border-radius:14px!important;z-index:10002!important}
-html body#top#top#top #goClarityConsent strong{display:none!important}
-html body#top#top#top #goClarityConsent p{margin:0 0 10px!important;font-size:12px!important;line-height:1.4!important}
-html body#top#top#top #goClarityConsent button{padding:8px 14px!important;font-size:13px!important;min-height:0!important}
+html body#top#top#top #goClarityConsent{display:flex!important;flex-flow:row nowrap!important;align-items:center;gap:10px;left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;padding:8px 8px 8px 14px!important;border-radius:14px!important;z-index:10002!important}
+html body#top#top#top #goClarityConsent strong,html body#top#top#top #goClarityConsent .go-choice-more{display:none!important}
+html body#top#top#top #goClarityConsent p{flex:1 1 0!important;min-width:0;margin:0!important;font-size:11.5px!important;line-height:1.35!important}
+html body#top#top#top #goClarityConsent .go-analytics-choice-actions{flex:0 0 auto!important;gap:6px!important}
+html body#top#top#top #goClarityConsent button{padding:9px 12px!important;font-size:12.5px!important;min-height:0!important}
+body:has(#goClarityConsent){padding-bottom:70px}
 /* comparison: no sideways scrolling on a phone */
 html body#top#top#top #v-compare .cp-tbl{display:none!important}
 html body#top#top#top #v-compare .cp-crd{padding-top:20px!important}
@@ -9276,7 +9273,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     tick();
     var fmt = $('hmFmt');
     function setF(f) { try { sessionStorage.setItem('gxFormat', f); } catch (e) {}
-      if (examples[f] && lines !== examples[f]) { lines = examples[f]; li = 0; ci = 0; del = false; hold = 0; ph.textContent = ''; }
+      if (examples[f] && lines !== examples[f]) { lines = examples[f]; li = 0; ci = 0; del = false; hold = 0; ph.textContent = reduce ? lines[0] : ''; }
       q('button[data-f]', fmt).forEach(function (b) { var on = b.getAttribute('data-f') === f; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
     if (fmt) { q('button[data-f]', fmt).forEach(function (b) { b.addEventListener('click', function () { setF(b.getAttribute('data-f')); }); }); setF('website'); }
   })();
