@@ -14,6 +14,10 @@ const { rewrite, swapper } = require('../server/site-copy');
 
 test('example photos fit the scene and never repeat', () => {
   for (const set of Object.values(PICS)) for (const list of Object.values(set)) for (const n of list) assert.ok(fs.existsSync(path.join(DIR, n + '.webp')), n);
+  const { houseSpec, houseWords, places } = require('../server/house-spec');
+  const spec = (s) => { const h = houseSpec(s); return [h.floors, h.cars, h.pool]; };
+  for (const [s, want] of [['i want 3flors tuor with garage and 2 supercars in it, villa', [3, 2, true]], ['триетажна къща с гараж за 2 коли', [3, 2, false]], ['вила на два етажа с три спортни коли', [2, 3, true]], ['two-storey villa without pool', [2, 0, false]], ['4 storey house', [4, 0, false]], ['a flat on the 5th floor', [1, 0, false]], ['3 bedroom house with floor heating', [1, 0, false]], ['house with 12 floors', [6, 0, false]], ['villa', [1, 0, true]]]) assert.deepEqual(spec(s), want, s);
+  for (const lang of ['en', 'bg']) for (let f = 1; f <= 6; f++) { const h = houseSpec(f + ' floors villa with 2 cars and a gym'); assert.equal(h.rooms.length, f - 1); assert.ok(houseWords(h, lang).stops.every(x => x.title && x.text)); assert.equal(new Set(places(h)).size, places(h).length); }
   const used = new Set(), villa = 'i want 3flors villa with big pool and garage with 2 sportscar';
   const got = ['Arrival', 'The pool', 'The garage', 'Living room', 'Kitchen', 'Bedroom'].map(s => pickPhoto(villa, s, used));
   assert.deepEqual(got.map(n => n.replace(/\d+$/, '')), ['ext', 'pool', 'car', 'live', 'kit', 'bed']);
@@ -126,9 +130,19 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     assert.equal((await call('GET', '/review/' + 'cd'.repeat(12))).status, 404);
   });
 
+  await t.test('a house tour has the floors and cars from the words and works when the AI does not answer', async () => {
+    const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
+    const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Villa Denis', description: 'i want 3flors tuor with garage and 2 supercars in it', lang: 'en' } });
+    assert.equal(r.status, 200, r.text); assert.equal(r.json.floors, 3); assert.equal((await call('GET', '/api/my-sites', { auth: A })).json.credits.balance, before - 20);
+    const html = (await call('GET', '/site/' + r.json.slug)).text, cfg = JSON.parse(html.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]);
+    assert.equal(cfg.name, 'Villa Denis'); assert.equal(cfg.house.floors, 3); assert.equal(cfg.house.cars, 2); assert.equal(cfg.house.rooms.length, 2);
+    for (const k of ['garage', 'stairs', 'master', 'balcony', 'down', 'terrace']) assert.ok(cfg.stops.find(x => x.k === k && x.title && x.text), k);
+    assert.ok(html.includes('GoldOffer house walk')); assert.equal((await call('DELETE', '/api/my-sites/' + r.json.id, { auth: A })).status, 200);
+  });
+
   await t.test('a scroll tour is finished with example photos when no AI picture service answers', async () => {
     const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
-    const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'vila denisss', description: 'i want 3flors villa with big pool and garage with 2 sportscar', fmtOpts: { look: 'photos' } } });
+    const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Hotel Denis', description: 'a boutique hotel with a big pool near the sea', fmtOpts: { look: 'photos' } } });
     assert.equal(r.status, 200, r.text);
     let st; for (let i = 0; i < 60; i++) { st = (await call('GET', '/api/ai/tour-status/' + r.json.id, { auth: A })).json; if (['done', 'failed'].includes(st.status)) break; await new Promise(x => setTimeout(x, 500)); }
     assert.equal(st.status, 'done', JSON.stringify(st) + log.slice(-900)); assert.equal(st.examples, 6);
@@ -137,6 +151,10 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     const html = (await call('GET', '/site/' + r.json.slug)).text; for (const x of ['>Example photos<', 'not this exact one']) assert.ok(html.includes(x), x + html.slice(-1500)); assert.ok(!html.includes('created by AI'), 'must not claim AI');
     const img = await fetch(url + '/site/' + r.json.slug + '/tour/img/2'); assert.equal(img.headers.get('content-type'), 'image/webp');
     const src = (await users.findOne({ _id: new mongoose.Types.ObjectId(r.json.id) })).aiPage.tour; assert.ok(src.ai === false && new Set(src.shots.map(x => x.src)).size === 6);
+    // The same tour of a house, made earlier, now opens as a walk through the house from the customer's words
+    const id = { _id: new mongoose.Types.ObjectId(r.json.id) }; await users.updateOne(id, { $set: { siteName: 'vila denisss', 'aiPage.tour.description': '3flors villa with garage and 2 sportscar' } });
+    const walk = (await call('GET', '/site/' + r.json.slug)).text; assert.ok(walk.includes('go-villa-cfg') && walk.includes('"floors":3,"cars":2') && !walk.includes('Example photos'));
+    assert.equal((await users.findOne(id)).aiPage.format, 'ptour', 'nothing stored is changed'); await users.updateOne(id, { $set: { siteName: 'Hotel Denis' , 'aiPage.tour.description': 'a boutique hotel' } });
     const copy = await call('POST', `/api/my-sites/${r.json.id}/duplicate`, { auth: A }); assert.equal(copy.status, 200, copy.text);
     assert.equal((await fetch(url + '/site/' + copy.json.site.slug + '/tour/img/2')).status, 200);
   });
