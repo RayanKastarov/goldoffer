@@ -4150,7 +4150,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
   <div class="light" data-nav="light" style="min-height:100vh">
     <div class="page-head" style="padding-bottom:30px">
       <h1>Privacy Policy</h1>
-      <p>Last updated: 13 December 2026.</p>
+      <p>Last updated: 24 December 2026.</p>
     </div>
     <div class="section legal" style="padding-top:0">
       <div>
@@ -4159,7 +4159,9 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
         <h2>2. What data we collect</h2>
         <ul>
           <li><b>Account:</b> first name, last name, email and password (the password is stored only in hashed form).</li>
-          <li><b>Site content:</b> business name, city, offers, prices, photos, and the contact details you choose to enter (phone, address, opening hours, social links).</li>
+          <li><b>Sign in with Google (optional):</b> if you choose Continue with Google, Google tells us your name, your email address and an account number that lets us recognise you next time. We use them only to create your account and log you in. We never see your Google password and get no access to your Gmail, Drive, contacts or calendar.</li>
+          <li><b>Invites:</b> if you join through a friend's link, we remember who invited you so that both of you get your points. Your friend sees only how many people joined, not who they are.</li>
+          <li><b>Site content:</b> business name, city, offers, prices, photos, and the contact details you choose to enter (phone, WhatsApp, Viber, address, opening hours, social links).</li>
           <li><b>Requests and messages from your customers:</b> the name and contact details the customer types in the form, the chosen offer, any notes, the messages exchanged in the chat, and the offers a visitor saves as favorites (those are kept only in the visitor's own browser).</li>
           <li><b>In your browser:</b> we store your login token, language and feature preferences, and your analytics consent choice. If you opt in to analytics, Microsoft Clarity may set cookies and collect usage data such as clicks, scrolls and page navigation. We do not use advertising cookies.</li>
         </ul>
@@ -4167,6 +4169,8 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
         <ul>
           <li>To provide the service: your account, publishing your site, showing your offers.</li>
           <li>To email you when a new request arrives and to send a password reset link.</li>
+          <li>To send you a weekly summary of your visits, orders and bookings. You can switch it off in Settings or with the link in the email.</li>
+          <li>To send your customer one email after a completed order with a link to leave a review.</li>
           <li>To take payment for the subscription, which is handled by Stripe. We never see or store your card details.</li>
           <li>For security and to prevent abuse.</li>
           <li>With your optional consent, to understand how visitors use the GoldOffer Studio website through Microsoft Clarity session analytics and heatmaps.</li>
@@ -4174,7 +4178,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
         <h2>4. Legal basis</h2>
         <p>Performance of a contract (providing the service), your consent (optional website analytics, the request form and registration) and legitimate interest (security).</p>
         <h2>5. Who else receives data</h2>
-        <p>We use providers that process data on our behalf: hosting (Render), database (MongoDB Atlas), email sending (Brevo or Resend), payments (Stripe) and, only if you consent, website analytics (Microsoft Clarity). Pages load fonts from Google Fonts and the builder shows photos from Wikipedia. If a site shows a map, it loads from Google Maps. We do not sell data.</p>
+        <p>We use providers that process data on our behalf: hosting (Render), database (MongoDB Atlas), email sending (Brevo or Resend), payments (Stripe), AI features (OpenRouter and the AI models behind it, which receive the text and photos you give to an AI tool), sign-in (Google, only if you use it) and, only if you consent, website analytics (Microsoft Clarity). Pages load fonts from Google Fonts and the builder shows photos from Wikipedia. If a site shows a map, it loads from Google Maps. We do not sell data.</p>
         <h2>6. Your customers' data</h2>
         <p>When a customer sends a request through your site, you are the controller of that data and GoldOffer Studio only processes it to pass it to you. You are responsible for using it lawfully.</p>
         <h2>7. How long we keep it</h2>
@@ -4354,6 +4358,8 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     </div>
   </section>
   <div class="go-setting-grid"><a href="/build" data-link><strong>Website appearance</strong><span>Brand, theme, business details and publishing</span></a><a href="/messages" data-link><strong>Messages</strong><span>Talk to visitors in a dedicated inbox</span></a><a href="/reviews" data-link><strong>Customer reviews</strong><span>View visitor feedback on your store</span></a><a href="/business" data-link><strong>Business Hub</strong><span>Appointments, stock, notes, shop tools</span></a><a href="/analytics" data-link><strong>Analytics</strong><span>Completed orders, revenue and offers</span></a><a href="/pro" data-link><strong>Automations &amp; AI receptionist</strong><span>Configure business workflows and customer assistant</span></a><a href="/studio" data-link><strong>Design Studio</strong><span>Drag, recolor and rewrite your whole site</span></a><a href="/ai-sites" data-link><strong>AI Link Builder</strong><span>Generate and manage your public links</span></a><a href="/orders" data-link><strong>Order Center</strong><span>Accept, process, complete, tracking links</span></a><a href="/calendar" data-link><strong>Booking Calendar</strong><span>Working hours, breaks, free slots</span></a><a href="/customers" data-link><strong>Customers</strong><span>Mini CRM, notes, export, erase</span></a><a href="/system" data-link><strong>System Health</strong><span>Database, messenger, uploads, calls</span></a><a href="/releases" data-link><strong>Release Center</strong><span>Version, features and recent changes</span></a></div>
+  <div class="panel go-invite" id="goInvite"><h2>Invite a friend</h2><p id="goInviteText">When your friend publishes a website, you both get AI points.</p>
+    <div class="go-invite-row"><input type="text" id="goInviteLink" readonly aria-label="Your invite link" data-notr><button type="button" class="btn" onclick="goInviteShare()">Share link</button></div><p id="goInviteSay" role="status"></p></div>
   <div class="panel go-mailapp"><div><h2>Weekly email</h2><p>Every Monday morning you get your visits, orders and bookings of the week.</p>
       <label class="go-switch"><input type="checkbox" id="goWeeklyOn" onchange="goWeeklySave(this)"><span>Send me the weekly email</span></label>
       <button type="button" class="btn-ghost" onclick="goWeeklyTest(this)">Send one now</button><p id="goWeeklySay" role="status"></p></div>
@@ -4398,7 +4404,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
 <!-- =================== DASHBOARD =================== -->
 <main class="view" id="v-dashboard">
   <div class="dash" data-nav="dark">
-    <div class="hq-head"><div><h1 id="hqHi">Overview</h1><p id="hqSite"></p><div class="hq-acts" id="hqActs"></div></div></div><div id="hqStart"></div><div class="go-tools"><a href="/analytics" data-link>Analytics</a><a href="/business" data-link>Business Hub</a><a href="/settings" data-link>Settings</a><a href="/reviews" data-link>Customer reviews</a><a href="/messages" data-link>Messages</a><a href="/build" data-link>Edit website</a><a href="/build" onclick="event.preventDefault();goOpenContacts()">Contacts</a><a href="/brochure" data-link>Brochure</a><a href="/code" data-link>Code editor</a></div>
+    <div class="hq-head"><div><h1 id="hqHi">Overview</h1><p id="hqSite"></p><div class="hq-acts" id="hqActs"></div></div></div><div id="hqStart"></div><div class="go-tools"><a href="/analytics" data-link>Analytics</a><a href="/business" data-link>Business Hub</a><a href="/settings" data-link>Settings</a><a href="/reviews" data-link>Customer reviews</a><a href="/messages" data-link>Messages</a><a href="/build" data-link>Edit website</a><a href="/build" onclick="event.preventDefault();goOpenContacts()">Contacts</a><a href="/settings" onclick="event.preventDefault();navigate('/settings');setTimeout(()=>$('goInvite').scrollIntoView({block:'center'}),300)">Invite a friend</a><a href="/brochure" data-link>Brochure</a><a href="/code" data-link>Code editor</a></div>
     <div id="dashGate" class="panel" style="display:none">Please sign up or log in to see your dashboard.</div>
     <div id="dashBody">
       <div class="stats">
@@ -4523,7 +4529,7 @@ const PANEL_DICT = {
  'More options':'Още опции','More text options':'Още опции за текст','More box options':'Още опции за кутията','Text':'Текст','Color':'Цвят','Font':'Шрифт','Box':'Кутия','Fill':'Фон','Corners':'Ъгли','Shadow':'Сянка','Opacity':'Прозрачност','Width':'Ширина','Height':'Височина','Actions':'Действия','Hide':'Скрий','Show':'Покажи','Duplicate':'Дублирай','Colors':'Цветове','Accent':'Акцент','Background':'Фон','Panels':'Панели',
  'Verification administration':'Администрация на верификации','Check pending requests':'Провери чакащите заявки','Website builder':'Конструктор на сайт','Offers':'Оферти','Add offer':'Добави оферта','Title':'Заглавие','Price':'Цена','Description':'Описание'
 };
-const PANEL_PAT = [['^Website language: (.+)$','Език на сайта: $1'],
+const PANEL_PAT = [['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. (\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри не отговориха, затова използвахме истински примерни снимки. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
   ['^Good (morning), (.+)$','Добро утро, $2'],
   ['^Good afternoon, (.+)$','Добър ден, $1'],
   ['^Good evening, (.+)$','Добър вечер, $1'],
@@ -4629,7 +4635,7 @@ function gxGo(){const i=document.getElementById('gxPrompt');const v=i?i.value.tr
 (function(){try{if(matchMedia('(pointer:fine)').matches){const g=document.createElement('div');g.className='gx-glowcur';document.body.appendChild(g);addEventListener('pointermove',e=>{g.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)'},{passive:true});}}catch(e){}})();
 async function loadSites() {
   const box = $('sitesList'); if (!box) return;
-  try { const gp = sessionStorage.getItem('gxPrompt'); if (gp && $('aiDesc') && !$('aiDesc').value) { $('aiDesc').value = gp; sessionStorage.removeItem('gxPrompt'); } } catch (e) {} try { const gf = sessionStorage.getItem('gxFormat'); if (gf && $('aiFormat')) { $('aiFormat').value = gf === 'website' ? '' : gf; } } catch (e) {}
+  try { const gp = sessionStorage.getItem('gxPrompt'); if (gp && $('aiDesc') && !$('aiDesc').value) { $('aiDesc').value = gp; sessionStorage.removeItem('gxPrompt'); } } catch (e) {} try { const gf = sessionStorage.getItem('gxFormat'); if (gf && $('aiFormat')) { $('aiFormat').value = gf === 'website' ? '' : gf; sessionStorage.removeItem('gxFormat'); $('aiFormat').dispatchEvent(new Event('change')); } } catch (e) {}
   { const lock = false; if ($('aiPaywall')) $('aiPaywall').style.display = lock ? 'block' : 'none'; if ($('aiFormPanel')) $('aiFormPanel').style.display = lock ? 'none' : ''; }
   try { const d = await api('/api/my-sites'); S.sitesInfo = d;
     const guide = $('goFreeGuide');
@@ -4780,7 +4786,7 @@ async function loadBuildSites() {
   try { const d = await api('/api/my-sites'); card.style.display = 'block'; S.sitesInfo = d;
     const L = d.planLimits || {};
     $('planLine').innerHTML = 'Plan: <b>' + esc(L.name || d.plan) + '</b> · ' + d.sites.length + ' / ' + d.cap + ' websites' + (d.plan !== 'agency' ? ' · <a href="#" onclick="payNow(\'agency\');return false">Upgrade</a>' : '');
-    $('buildSitesBody').innerHTML = d.sites.map(x => '<tr class="' + (x.id === d.currentId ? 'cur' : '') + '" data-kind="' + esc(x.kind) + '"><td class="ks-n"></td><td data-notr><b data-notr>' + esc(x.siteName) + '</b></td><td><select class="ks-sel" aria-label="Category: ' + esc(x.siteName) + '" onchange="setSiteKind(this,\'' + x.id + '\')">' + SITE_KINDS.map(k => '<option value="' + k[0] + '"' + (k[0] === x.kind ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select></td><td>' + (x.aiGenerated ? 'AI' : 'Template') + '</td><td>' + (x.siteUrl ? '<a target="_blank" rel="noopener" href="' + esc(x.siteUrl) + '">' + esc(x.slug || 'open') + '</a>' : '—') + '</td><td>' + (x.id === d.currentId ? '<small>Selected</small>' : '<button class="btn-ghost" type="button" onclick="switchSite(\'' + x.id + '\')">Open</button>') + (!x.isMain || x.siteUrl ? '<button class="site-del" type="button" onclick="deleteSite(\'' + x.id + '\')" aria-label="Delete site: ' + esc(x.siteName) + '">Delete site</button>' : '') + '</td></tr>').join('');
+    $('buildSitesBody').innerHTML = d.sites.map(x => '<tr class="' + (x.id === d.currentId ? 'cur' : '') + '" data-kind="' + esc(x.kind) + '"><td class="ks-n"></td><td data-notr><b data-notr>' + esc(x.siteName) + '</b></td><td><select class="ks-sel" aria-label="Category: ' + esc(x.siteName) + '" onchange="setSiteKind(this,\'' + x.id + '\')">' + SITE_KINDS.map(k => '<option value="' + k[0] + '"' + (k[0] === x.kind ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select></td><td>' + (x.aiGenerated ? 'AI' : 'Template') + '</td><td>' + (x.siteUrl ? '<a target="_blank" rel="noopener" href="' + esc(x.siteUrl) + '">' + esc(x.slug || 'open') + '</a>' : '—') + '</td><td>' + (x.id === d.currentId ? '<small>Selected</small>' : '<button class="btn-ghost" type="button" onclick="switchSite(\'' + x.id + '\')">Open</button>') + (x.siteUrl ? '<button class="btn-ghost" type="button" onclick="duplicateSite(\'' + x.id + '\',this)" aria-label="Duplicate: ' + esc(x.siteName) + '">Duplicate</button>' : '') + (!x.isMain || x.siteUrl ? '<button class="site-del" type="button" onclick="deleteSite(\'' + x.id + '\')" aria-label="Delete site: ' + esc(x.siteName) + '">Delete site</button>' : '') + '</td></tr>').join('');
     showSiteKind(S.siteKind);
   } catch (e) {}
 }
@@ -5086,6 +5092,12 @@ function gpInput(e) {
 }
 
 // Asks first, in a window that names the site, then deletes it.
+async function duplicateSite(id, b) {
+  b.disabled = true;
+  try { const d = await api('/api/my-sites/' + id + '/duplicate', { method: 'POST' }); notify('The copy is ready: ' + d.site.siteUrl, 'Done'); await Promise.all([loadSites(), loadBuildSites()]); }
+  catch (e) { notify(e.message, 'Error'); if (e.data && e.data.upgrade) navigate('/pricing'); }
+  b.disabled = false;
+}
 async function deleteSite(id) {
   let d = S.sitesInfo;
   try { if (!d || !d.sites) d = S.sitesInfo = await api('/api/my-sites'); } catch (e) { return notify(e.message, 'Error'); }
@@ -5711,7 +5723,10 @@ async function deleteSite(id) {
   }
   // The Google button is shown only when the server has the Google keys
   fetch(API + '/api/auth/providers').then(r => r.json()).then(d => { S.google = !!d.google; if (S.mode !== 'forgot') $('goGoogle').hidden = !S.google; }).catch(() => {});
-  $('goGoogleBtn').addEventListener('click', () => { try { sessionStorage.setItem('goNext', goRequestedPage); } catch (e) {} });
+  // An invite link (/?ref=code) is remembered for 30 days on this device
+  try { const q = new URLSearchParams(location.search), c = q.get('ref'); if (/^[a-z2-9]{8}$/.test(c || '')) { localStorage.setItem('goRef', JSON.stringify([c, Date.now()])); q.delete('ref'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); } } catch (e) {}
+  function goRef() { try { const [c, t] = JSON.parse(localStorage.getItem('goRef') || '[]'); return c && Date.now() - t < 2592e6 ? c : ''; } catch (e) { return ''; } }
+  $('goGoogleBtn').addEventListener('click', () => { if (goRef()) $('goGoogleBtn').href = '/api/auth/google?ref=' + goRef(); try { sessionStorage.setItem('goNext', goRequestedPage); } catch (e) {} });
   async function finishGoogle(state) {
     history.replaceState(null, '', '/login');
     if (state === 'cancel') return;
@@ -5746,7 +5761,7 @@ async function deleteSite(id) {
     }
     const btn = $('authSubmit'); btn.disabled = true;
     try {
-      const body = su ? { firstName: $('aFirst').value.trim(), lastName: $('aLast').value.trim(), email, password, acceptTerms: true } : { email, password };
+      const body = su ? { firstName: $('aFirst').value.trim(), lastName: $('aLast').value.trim(), email, password, acceptTerms: true, ref: goRef() } : { email, password };
       const data = await api(su ? '/api/auth/register' : '/api/auth/login', { method: 'POST', body: JSON.stringify(body) });
       if (data.needsVerification) { closeAuth(); $('authForm').reset(); openVerify(data.email || email); return; }
       S.token = data.token; localStorage.setItem('token', data.token); S.user = data.user;
@@ -7642,6 +7657,13 @@ html body#top#top#top .go-import-row input[type=text]{margin:0}
 html body#top#top#top .go-import-row small{grid-column:2/-1;font-size:14px}
 html body#top#top#top .go-import-row small:empty{display:none}
 html body#top#top#top #goImportAdd{margin:8px 0 16px}
+html body#top#top#top .go-invite{margin-bottom:16px}
+html body#top#top#top #buildSitesBody [onclick^=duplicateSite]{margin-left:8px}
+html body#top#top#top .go-invite p{margin:0 0 14px}
+html body#top#top#top .go-invite p:empty{display:none}
+html body#top#top#top .go-invite-row{display:flex;gap:10px;margin:0 0 14px}
+html body#top#top#top .go-invite-row input{flex:1;min-width:0}
+html body#top#top#top .go-invite-row button{white-space:nowrap}
 html body#top#top#top .go-mailapp{display:grid;grid-template-columns:1fr 1fr;gap:32px}
 html body#top#top#top .go-mailapp p{margin:0 0 14px}
 html body#top#top#top .go-mailapp p:empty{display:none}
@@ -7720,11 +7742,24 @@ html body#top#top#top .go-switch input{width:24px;height:24px;margin:0;accent-co
   /* ---------- weekly email ---------- */
   function weekSay(t) { d.getElementById('goWeeklySay').textContent = t; }
   async function weekLoad() { if (!S.user) return; try { var r = await api('/api/weekly-email'); d.getElementById('goWeeklyOn').checked = r.on; } catch (e) { weekSay(e.message); } }
+  async function inviteLoad() {
+    if (!S.user) return;
+    try {
+      var r = await api('/api/referral'); d.getElementById('goInviteLink').value = r.link;
+      d.getElementById('goInviteText').textContent = 'Your friend gets ' + r.points + ' AI points for joining. You get ' + r.points + ' when they publish a website, for up to ' + r.monthly + ' friends a month.';
+      d.getElementById('goInviteSay').textContent = r.joined ? 'Friends joined: ' + r.joined + '. Rewards received: ' + r.rewarded + '.' : '';
+    } catch (e) { d.getElementById('goInviteSay').textContent = e.message; }
+  }
+  window.goInviteShare = async function () {
+    var i = d.getElementById('goInviteLink'), say = d.getElementById('goInviteSay'); if (!i.value) return;
+    try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'GoldOffer Studio', url: i.value }); return; } await navigator.clipboard.writeText(i.value); say.textContent = 'Link copied.'; }
+    catch (e) { if (e.name !== 'AbortError') { i.select(); say.textContent = 'Copy the link from the field.'; } }
+  };
   window.goWeeklySave = async function (b) { b.disabled = true; try { var r = await api('/api/weekly-email', { method: 'PUT', body: JSON.stringify({ on: b.checked }) }); weekSay(r.on ? 'The weekly email is on.' : 'The weekly email is off.'); } catch (e) { b.checked = !b.checked; weekSay(e.message); } b.disabled = false; };
   window.goWeeklyTest = async function (b) { b.disabled = true; weekSay('Sending…'); try { await api('/api/weekly-email/test', { method: 'POST', body: '{}' }); weekSay('Sent. Check your inbox.'); } catch (e) { weekSay(e.message); } b.disabled = false; };
   var set = d.getElementById('v-settings');
-  new MutationObserver(function () { if (set.classList.contains('active')) weekLoad(); }).observe(set, { attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('go-login', function () { if (set.classList.contains('active')) weekLoad(); });
+  new MutationObserver(function () { if (set.classList.contains('active')) { weekLoad(); inviteLoad(); } }).observe(set, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('go-login', function () { if (set.classList.contains('active')) { weekLoad(); inviteLoad(); } });
   d.addEventListener('DOMContentLoaded', function () { if (get('goLang') === null) setTimeout(function () { if (!d.querySelector('.go-card')) goAskLang(); }, 1200); });
   if (get('goLang') === null) d.body.classList.add('go-asking');
 })();
@@ -9852,7 +9887,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     },
     ptour: {
       title: 'Scroll tour', rows: [
-        { k: 'look', t: 'one', label: 'Look', opts: [['photos', 'Realistic AI pictures from my words (3 to 10 minutes)'], ['house', '3D house (instant, simple look)']], def: 'photos' },
+        { k: 'look', t: 'one', label: 'Look', opts: [['photos', 'Realistic pictures from my words (up to 10 minutes)'], ['house', '3D house (instant, simple look)']], def: 'photos' },
         { k: 'time', t: 'one', label: 'Light', opts: [['auto', 'Let the AI choose from my description'], ['day', 'Daylight'], ['dusk', 'Sunset'], ['night', 'Night']], def: 'auto' }]
     },
     tour: {
@@ -10314,7 +10349,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       var st;
       try { st = await tapi('/api/ai/tour-status/' + d.id); } catch (e) { if (++tries > 6) break; await new Promise(function (r) { setTimeout(r, 5000); }); continue; }
       tries = 0;
-      if (st.status === 'done') { genTour(100, stills ? 'Your scroll tour is ready' : 'Your video tour is ready', stills ? (st.fallback ? 'The free AI picture models were busy, so we built the 3D house instead. Find it in the window below, press Open.' : 'Find it in the window below, press Open tour.') : 'Find it in the window below, press Watch.', 'done'); hideT = setTimeout(function () { closeGen(true); }, 2200); break; }
+      if (st.status === 'done') { genTour(100, stills ? 'Your scroll tour is ready' : 'Your video tour is ready', stills ? (st.examples ? 'The free AI picture servers did not answer, so we used real example photos.' + (st.pointsBack ? ' ' + st.pointsBack + ' points were returned.' : '') + ' Find it in the window below, press Open tour.' : st.fallback ? 'The free AI picture models were busy, so we built the 3D house instead. Find it in the window below, press Open.' : 'Find it in the window below, press Open tour.') : 'Find it in the window below, press Watch.', 'done'); if (st.examples) $('aiMsg').textContent = $('goGenerationNote').textContent; hideT = setTimeout(function () { closeGen(true); }, st.examples ? 9000 : 2200); break; }
       if (st.status === 'failed') { genTour(0, 'The tour could not be finished', st.error || 'Your points were returned.', 'error'); break; }
       var note = st.status === 'images' ? (stills ? 'Picture ' + st.images + ' of ' + st.total + '. Free AI is slow, about 1 to 2 minutes for each picture.' : 'Pictures ' + st.images + ' of ' + st.total) : st.status === 'videos' ? 'Clips ' + st.videos + ' of ' + st.total + '. This is the slow part.' : 'The AI is planning the scenes.';
       genTour(st.percent, st.stage || 'Working', note + ' You can close this and come back later.', 'working');
@@ -10373,6 +10408,9 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   });
   info.addEventListener('click', function (e) { if (e.target.closest('.pk-change')) showPick(); });
   setInterval(function () { if (!info.hidden) drawInfo(); }, 1000);
+  // The chosen format stays chosen: after an error, after the list reloads and after a page refresh
+  try { var kept = sessionStorage.getItem('goFormat'); if (kept && !sel.value && !sessionStorage.getItem('gxFormat')) { sel.value = kept; if (sel.selectedIndex < 0) sel.value = ''; sel.dispatchEvent(new Event('change')); } } catch (e) { }
+  setInterval(function () { try { sessionStorage.setItem('goFormat', sel.value === 'website' ? '' : sel.value); } catch (e) { } }, 1000);
   var done = false; try { done = sessionStorage.getItem('goPicked') === '1'; } catch (e) { }
   if (done || sel.value) showForm(); else showPick();
 })();
@@ -10586,14 +10624,14 @@ body#top#top#top#top#top #nav:not(.gs-top){background:#15171b!important}}
   var d = document, still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var E = function (v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var KIND = [
+    [/house|villa|estate|hotel|architect|къщ|вила|имот|хотел|архитект/i, 'p-house', ['The house', 'Rooms', 'Book a visit'], 'blue'],
     [/bak|bread|pastr|croiss|хляб|пекар|баниц|сладкар/i, 'p-bakery', ['Sourdough', 'Croissant', 'Birthday cake'], 'warm'],
     [/barber|beard|бръснар|барбър/i, 'p-barber', ['Haircut', 'Beard trim', 'Cut and beard'], 'dark'],
-    [/flor|flower|bouquet|цвет/i, 'p-florist', ['Rose bouquet', 'Tulips', 'Same-day delivery'], 'green'],
+    [/florist|floral|flower|bouquet|цвет/i, 'p-florist', ['Rose bouquet', 'Tulips', 'Same-day delivery'], 'green'],
     [/restaur|food|menu|caf|pizza|kitchen|ресторант|храна|меню|кафе|пица|бързо хран/i, 'd-food2', ['Lunch menu', 'Dinner for two', 'Dessert'], 'warm'],
     [/car|auto|garage|motor|bike|кола|коли|авто|сервиз|мотор/i, 'd-auto4', ['Service check', 'Detailing', 'Test drive'], 'blue'],
     [/cloth|fashion|wear|sneaker|shoe|дрех|мода|обувк/i, 'd-wear3', ['New season', 'Linen shirt', 'Gift card'], 'light'],
     [/hair|beaut|salon|nail|spa|make|yoga|коса|красот|салон|маник|козмет/i, 'd-beauty2', ['Cut and colour', 'Facial', 'Manicure'], 'rose'],
-    [/house|villa|estate|hotel|architect|къщ|вила|имот|хотел|архитект/i, 'p-house', ['The house', 'Rooms', 'Book a visit'], 'blue'],
     [/jewel|ring|watch|pearl|бижу|часовн|пръстен/i, 'p-jewel', ['Pearl necklace', 'Silver ring', 'Engraving'], 'light'],
     [/plumb|electric|repair|build|clean|водопров|електр|ремонт|строит|почист/i, 'd-loc3', ['Call-out', 'Repair', 'Yearly check'], 'blue']];
   function read(o) {
@@ -11089,8 +11127,10 @@ body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!im
       if (ci >= s.length) { ci = s.length; back = true; hold = 34; } else if (ci <= 0) { ci = 0; back = false; li++; hold = 5; }
       ph.textContent = s.slice(0, ci);
     }, 52);
+    var made = 'website'; // handed over only when the form is sent, so other pages keep their own choice
+    inp.form.addEventListener('submit', function () { try { sessionStorage.setItem('gxFormat', made); } catch (e) {} }, true);
     function setF(f) {
-      try { sessionStorage.setItem('gxFormat', f); } catch (e) {}
+      made = f;
       if (ex[f]) { lines = ex[f]; li = 0; ci = 0; back = false; hold = 0; ph.textContent = still ? lines[0] : ''; }
       all('button[data-f]', fmt).forEach(function (b) { var on = b.getAttribute('data-f') === f; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     }

@@ -22,6 +22,7 @@ const { cleanTree } = require('./html-clean');
 const pageAssets = require('./page-assets');
 const { chatNumber, waLink, viberLink } = require('./chat-links');
 const { KINDS: SITE_KINDS, siteKind } = require('./site-kind');
+const tourPhotos = require('./tour-photos');
 const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
@@ -190,6 +191,8 @@ const UserSchema = new mongoose.Schema({
   whatsapp: String, // +359888123456
   viber: String,
   googleId: { type: String, index: { unique: true, sparse: true } },
+  refCode: { type: String, index: { unique: true, sparse: true } }, // invite link of this account
+  referredBy: { type: mongoose.Schema.Types.ObjectId, index: true }, refKey: { type: String, index: true }, refPaidAt: Date,
   weeklyOn: { type: Boolean, default: true }, // Monday summary by email
   weeklySent: String, weeklyDay: String,
   logoUrl: String,
@@ -243,7 +246,7 @@ const OrderSchema = new mongoose.Schema({
   note: String,
   amount: Number, variant: String, coupon: String, discount: Number, variantRestored: Boolean, couponRestored: Boolean,
   status: { type: String, default: 'Pending' }, // Pending, Accepted, Processing, Completed, Cancelled
-  trackToken: { type: String, index: true }, history: { type: [{ status: String, at: Date, by: String, _id: false }], default: [] }, stockApplied: { type: Boolean, default: false }, ownerNote: String, anonymized: Boolean,
+  trackToken: { type: String, index: true }, history: { type: [{ status: String, at: Date, by: String, _id: false }], default: [] }, stockApplied: { type: Boolean, default: false }, ownerNote: String, reviewAsked: Boolean, anonymized: Boolean,
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -254,6 +257,7 @@ const ReviewSchema = new mongoose.Schema({
   emailHash: { type: String, required: true, select: false },
   rating: { type: Number, min: 1, max: 5, required: true },
   comment: { type: String, maxlength: 600, default: '' },
+  verified: { type: Boolean, default: false }, // written from the private link of a completed order
   createdAt: { type: Date, default: Date.now }
 });
 ReviewSchema.index({ sellerId: 1, emailHash: 1 }, { unique: true });
@@ -700,7 +704,7 @@ const authenticateToken = async (req, res, next) => {
 // ---------- Auth ----------
 app.post('/api/auth/register', authLimiter, async (req, res) => {
   try {
-    const { firstName, lastName, email, password, acceptTerms } = req.body || {};
+    const { firstName, lastName, email, password, acceptTerms, ref } = req.body || {};
     if (!firstName || !email || !password) return res.status(400).json({ message: 'Please fill in all fields.' });
     if (acceptTerms !== true) return res.status(400).json({ message: 'Please accept the Terms and the Privacy Policy.' });
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ message: 'Invalid email address.' });
@@ -730,6 +734,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
         emailVerified: false
       });
     }
+    await invites.attach(user, ref);
     const sent = await issueVerifyCode(user);
     if (!sent) {
       await User.deleteOne({ _id: user._id });
@@ -775,6 +780,7 @@ app.post('/api/auth/verify', authLimiter, async (req, res) => {
     user.verifyExpires = undefined;
     user.verifyAttempts = 0;
     await user.save();
+    await invites.welcome(user);
     await syncVerifiedOwnerPlan(user);
     res.json({ token: await signToken(user), user: publicUser(user) });
   } catch (err) {
@@ -839,6 +845,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
 // ---------- Sign in with Google ----------
 require('./google-auth').mountGoogleAuth(app, { User, axios, bcrypt, limiter: authLimiter, publicBase: PUBLIC_BASE, signToken, publicUser,
+  onNew: (user, ref) => invites.attach(user, ref), onConfirmed: (user) => invites.welcome(user),
   onLogin: async (user, req) => { await syncVerifiedOwnerPlan(user); loginNotice(user, req); } });
 
 // ---------- Forgot / reset password ----------
@@ -2729,7 +2736,8 @@ app.patch('/api/orders/:id', authenticateToken, async (req, res) => {
       }
       if (!order.trackToken) order.trackToken = crypto.randomBytes(12).toString('hex');
       const mail = (order.contacts || []).find(c => c.type === 'email' && isEmail(c.value));
-      if (mail) void sendMail({ to: mail.value, subject: `Your request "${order.offerTitle}" is now: ${status}`, text: `Status: ${status}\nTrack it any time: ${PUBLIC_BASE}/track/${order.trackToken}` });
+      if (status === 'Completed') await order.save(); // the review link works only for a saved, completed order
+      if (mail && !(status === 'Completed' && await reviews.ask(order).catch(() => false))) void sendMail({ to: mail.value, subject: `Your request "${order.offerTitle}" is now: ${status}`, text: `Status: ${status}\nTrack it any time: ${PUBLIC_BASE}/track/${order.trackToken}` });
     }
     try { await order.save(); }
     catch (saveErr) {
@@ -3218,14 +3226,14 @@ function renderSellerProfile(user, offers) {
     <nav class="sp-tabs" aria-label="Seller profile sections"><a href="#offers">Offers</a><a href="#about-seller">About</a><a href="#reviews">Reviews <span id="spReviewCount"></span></a></nav>
     <section id="offers" class="sp-section"><div class="sp-section-head"><div><h2>Offers from ${name}</h2></div><span class="sp-subtle">${offers.length} listings</span></div>${offers.length?`<div class="grid">${cards}</div>`:'<p>No offers published yet.</p>'}</section>
     <section id="about-seller" class="sp-section"><div class="sp-section-head"><div><h2>About ${name}</h2></div></div><div class="sp-about"><div><h3>${esc(user.siteName||sellerName(user))}</h3><p>${esc(user.sellerBio || [user.categoryLabel||user.category,user.city].filter(Boolean).join(' in ') || 'Explore the offers or send a message to learn more.')}</p><div class="sp-proof">${user.address?`<span>${esc(user.address)}</span>`:''}${user.hours?`<span>${esc(String(user.hours).split('\n')[0])}</span>`:''}</div></div><div class="sp-about-actions">${contact}</div></div></section>
-    <section id="reviews" class="sp-section"><div class="sp-section-head"><div><h2>Reviews of ${name}</h2><p class="sp-subtle">Visitor feedback. Purchase verification is not available yet.</p></div><button type="button" class="sp-btn sp-primary" id="spLeave">Leave a review</button></div><div class="sp-review-box"><div class="sp-review-summary"><strong id="spAvg">—</strong><span id="spStars">☆☆☆☆☆</span><small id="spCount">No reviews yet</small><div id="spBars"></div></div><div id="spReviewList" class="sp-review-list" aria-live="polite">Loading feedback…</div></div></section>
+    <section id="reviews" class="sp-section"><div class="sp-section-head"><div><h2>Reviews of ${name}</h2><p class="sp-subtle">Reviews marked Verified customer were written after a completed order. The others come from visitors.</p></div><button type="button" class="sp-btn sp-primary" id="spLeave">Leave a review</button></div><div class="sp-review-box"><div class="sp-review-summary"><strong id="spAvg">—</strong><span id="spStars">☆☆☆☆☆</span><small id="spCount">No reviews yet</small><div id="spBars"></div></div><div id="spReviewList" class="sp-review-list" aria-live="polite">Loading feedback…</div></div></section>
   </main>
-  <div class="sp-overlay" id="spModal" hidden><div class="sp-dialog" role="dialog" aria-modal="true" aria-labelledby="spModalTitle"><div class="sp-modal-head"><h2 id="spModalTitle">Review ${name}</h2><button id="spClose" type="button" aria-label="Close">✕</button></div><p class="sp-subtle">Your review is about this seller. Reviews are submitted by visitors and are not purchase-verified.</p><form id="spForm"><label>Your name<input name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="Your name"></label><label>Email (not shown publicly)<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label><label>Your rating<select name="rating" required><option value="5">★★★★★ Excellent</option><option value="4">★★★★☆ Good</option><option value="3">★★★☆☆ Average</option><option value="2">★★☆☆☆ Fair</option><option value="1">★☆☆☆☆ Poor</option></select></label><label>Share your experience<textarea name="comment" rows="3" maxlength="600" placeholder="What should other visitors know?"></textarea></label><button type="submit" class="sp-btn sp-primary">Submit review</button><p role="status" id="spStatus"></p></form></div></div>
+  <div class="sp-overlay" id="spModal" hidden><div class="sp-dialog" role="dialog" aria-modal="true" aria-labelledby="spModalTitle"><div class="sp-modal-head"><h2 id="spModalTitle">Review ${name}</h2><button id="spClose" type="button" aria-label="Close">✕</button></div><p class="sp-subtle">Your review is about this seller and is shown as a visitor review.</p><form id="spForm"><label>Your name<input name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="Your name"></label><label>Email (not shown publicly)<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label><label>Your rating<select name="rating" required><option value="5">★★★★★ Excellent</option><option value="4">★★★★☆ Good</option><option value="3">★★★☆☆ Average</option><option value="2">★★☆☆☆ Fair</option><option value="1">★☆☆☆☆ Poor</option></select></label><label>Share your experience<textarea name="comment" rows="3" maxlength="600" placeholder="What should other visitors know?"></textarea></label><button type="submit" class="sp-btn sp-primary">Submit review</button><p role="status" id="spStatus"></p></form></div></div>
   <div class="sp-mobile-actions">${contact}<a class="sp-btn" href="#reviews">Reviews</a></div>
   <footer><b>${esc(user.siteName)}</b>${builtWith(user)}</footer>
   <script>(function(){const slug=${JSON.stringify(user.slug)},api='/api/storefront/'+encodeURIComponent(slug)+'/reviews';const modal=document.getElementById('spModal'),form=document.getElementById('spForm'),stat=document.getElementById('spStatus');const escText=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const close=()=>{modal.hidden=true;document.body.style.overflow=''};document.getElementById('spLeave').onclick=()=>{modal.hidden=false;document.body.style.overflow='hidden'};document.getElementById('spClose').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});const follow=document.getElementById('spFollow'),key='goldoffer-follow-'+slug;function updateFollow(){let ok=localStorage.getItem(key)==='1';follow.textContent=ok?'♥ Saved seller':'♡ Save seller';follow.setAttribute('aria-pressed',String(ok))}follow.onclick=async()=>{const willFollow=localStorage.getItem(key)!=='1';localStorage.setItem(key,willFollow?'1':'0');if(willFollow){try{const r=await fetch('/api/storefront/'+encodeURIComponent(slug)+'/updates');const d=await r.json();const newest=d.offers&&d.offers[0];if(newest)localStorage.setItem(key+'-latest',newest.id);}catch(e){}}updateFollow()};updateFollow();
   if(localStorage.getItem(key)==='1'){fetch('/api/storefront/'+encodeURIComponent(slug)+'/updates').then(r=>r.json()).then(d=>{const newest=d.offers&&d.offers[0];if(!newest)return;const prev=localStorage.getItem(key+'-latest');if(prev&&prev!==newest.id){const notice=document.createElement('div');notice.className='sp-update';notice.textContent='New offer from this seller: '+newest.title;document.querySelector('.sp-wrap').prepend(notice);}localStorage.setItem(key+'-latest',newest.id)}).catch(()=>{})} document.getElementById('spShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);alert('Profile link copied')}}catch(e){}};
-  async function load(){try{const r=await fetch(api);if(!r.ok)throw Error('Failed');const d=await r.json();const avg=d.count?d.average.toFixed(1):'—';document.getElementById('spAvg').textContent=avg;document.getElementById('spRating').textContent=d.count?'★ '+avg+' ('+d.count+')':'★ No ratings yet';document.getElementById('spReviewCount').textContent=d.count?'('+d.count+')':'';document.getElementById('spStars').textContent=d.count?'★'.repeat(Math.round(d.average))+'☆'.repeat(5-Math.round(d.average)):'☆☆☆☆☆';document.getElementById('spCount').textContent=d.count?d.count+' visitor reviews':'No reviews yet';let bins=[0,0,0,0,0];for(const r of d.reviews)bins[r.rating-1]++;document.getElementById('spBars').innerHTML=d.count?[5,4,3,2,1].map(i=>'<div style="font-size:.95rem">'+i+' stars <div class="sp-bar"><i style="width:'+(bins[i-1]/d.count*100)+'%"></i></div></div>').join(''):'';document.getElementById('spReviewList').innerHTML=d.reviews.length?d.reviews.map(x=>'<article class="sp-review-item"><div><strong>'+escText(x.name)+'</strong><span>'+ '★'.repeat(x.rating)+'☆'.repeat(5-x.rating)+'</span></div><p>'+escText(x.comment)+'</p><small>'+new Date(x.createdAt).toLocaleDateString('en-GB')+'</small></article>').join(''):'No visitor reviews yet. Be the first to share your experience.';}catch(e){document.getElementById('spReviewList').textContent='Unable to load reviews right now.'}}form.onsubmit=async e=>{e.preventDefault();stat.textContent='Submitting…';let d=Object.fromEntries(new FormData(form));d.rating=Number(d.rating);try{let r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),out=await r.json();if(!r.ok)throw Error(out.message||'Could not submit');form.reset();close();load()}catch(e){stat.textContent=e.message}};load()})()</script>`;
+  async function load(){try{const r=await fetch(api);if(!r.ok)throw Error('Failed');const d=await r.json();const avg=d.count?d.average.toFixed(1):'—';document.getElementById('spAvg').textContent=avg;document.getElementById('spRating').textContent=d.count?'★ '+avg+' ('+d.count+')':'★ No ratings yet';document.getElementById('spReviewCount').textContent=d.count?'('+d.count+')':'';document.getElementById('spStars').textContent=d.count?'★'.repeat(Math.round(d.average))+'☆'.repeat(5-Math.round(d.average)):'☆☆☆☆☆';document.getElementById('spCount').textContent=d.count?d.count+' visitor reviews':'No reviews yet';let bins=[0,0,0,0,0];for(const r of d.reviews)bins[r.rating-1]++;document.getElementById('spBars').innerHTML=d.count?[5,4,3,2,1].map(i=>'<div style="font-size:.95rem">'+i+' stars <div class="sp-bar"><i style="width:'+(bins[i-1]/d.count*100)+'%"></i></div></div>').join(''):'';document.getElementById('spReviewList').innerHTML=d.reviews.length?d.reviews.map(x=>'<article class="sp-review-item"><div><strong>'+escText(x.name)+(x.verified?' <small style="font-weight:600">✓ Verified customer</small>':'')+'</strong><span>'+ '★'.repeat(x.rating)+'☆'.repeat(5-x.rating)+'</span></div><p>'+escText(x.comment)+'</p><small>'+new Date(x.createdAt).toLocaleDateString('en-GB')+'</small></article>').join(''):'No visitor reviews yet. Be the first to share your experience.';}catch(e){document.getElementById('spReviewList').textContent='Unable to load reviews right now.'}}form.onsubmit=async e=>{e.preventDefault();stat.textContent='Submitting…';let d=Object.fromEntries(new FormData(form));d.rating=Number(d.rating);try{let r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),out=await r.json();if(!r.ok)throw Error(out.message||'Could not submit');form.reset();close();load()}catch(e){stat.textContent=e.message}};load()})()</script>`;
   return pageShell(user,{title:`${sellerName(user)} — Seller profile`,desc:`View offers and visitor feedback for ${sellerName(user)}`,body,cls:'sellerprofile',page:'profile'});
 }
 
@@ -4058,7 +4066,7 @@ app.get('/api/storefront/:slug/reviews', async (req, res) => {
     const seller = await User.findOne({ slug: req.params.slug, published: true }).select('_id');
     if (!seller) return res.status(404).json({ message: 'Website not found' });
     const [reviews, stats] = await Promise.all([
-      Review.find({ sellerId: seller._id }).select('name rating comment createdAt').sort({createdAt:-1}).limit(60).lean(),
+      Review.find({ sellerId: seller._id }).select('name rating comment verified createdAt').sort({createdAt:-1}).limit(60).lean(),
       Review.aggregate([{ $match:{sellerId:seller._id} }, {$group:{_id:null, count:{$sum:1}, avg:{$avg:'$rating'}}}])
     ]);
     res.json({ reviews, count:stats[0]?.count||0, average:Math.round((stats[0]?.avg||0)*10)/10, verified:false });
@@ -4085,7 +4093,7 @@ app.get('/api/my/reviews', authenticateToken, async(req,res)=>{
   try {
     const id=new mongoose.Types.ObjectId(req.user.id);
     const [reviews,stats]=await Promise.all([
-      Review.find({sellerId:id}).select('name rating comment createdAt').sort({createdAt:-1}).limit(100).lean(),
+      Review.find({sellerId:id}).select('name rating comment verified createdAt').sort({createdAt:-1}).limit(100).lean(),
       Review.aggregate([{$match:{sellerId:id}},{$group:{_id:null,count:{$sum:1},avg:{$avg:'$rating'}}}])
     ]);
     res.json({reviews,count:stats[0]?.count||0,average:Math.round((stats[0]?.avg||0)*10)/10});
@@ -4157,13 +4165,15 @@ function goPtourPageHtml(cfg, base) {
   const esc2 = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const tel = cfg.phone ? 'tel:' + esc2(String(cfg.phone).replace(/[^0-9+]/g, '')) : '';
-  const cr = cfg.stock && cfg.credits && cfg.credits.length ? 'Photos from Wikimedia Commons: ' + cfg.credits.map(c => esc2(c.credit) + (c.license ? ' (' + esc2(c.license) + ')' : '')).join(', ') + '. They illustrate the kind of place and may not show it exactly.' : (cfg.ai ? 'The pictures were created by AI from the description.' : '');
+  const wiki = cfg.stock && cfg.credits && cfg.credits.length ? 'Photos from Wikimedia Commons: ' + cfg.credits.map(c => esc2(c.credit) + (c.license ? ' (' + esc2(c.license) + ')' : '')).join(', ') + '.' : '';
+  const cr = cfg.examples || wiki ? [wiki, cfg.examples ? 'Example photos from Unsplash.' : '', 'They show this kind of place, not this exact one.', cfg.examples && cfg.ai ? 'The other pictures were created by AI.' : ''].filter(Boolean).join(' ') : (cfg.ai ? 'The pictures were created by AI from the description.' : '');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>' + esc2(cfg.name) + '</title>' +
     '<meta name="description" content="' + esc2(cfg.tagline || (cfg.name + ' - scroll tour')) + '"><meta property="og:title" content="' + esc2(cfg.name) + '"><meta property="og:description" content="' + esc2(cfg.tagline || 'Scroll tour') + '">' +
     (cfg.scenes[0] ? '<meta property="og:image" content="' + esc2(base + cfg.scenes[0].img) + '">' : '') +
     '<meta name="theme-color" content="#050507"><style>' + GO_PTOUR_CSS + '</style></head><body>' +
+    '<div class="prog" id="prog"></div>' +
     '<div class="spacer" id="spacer"></div><div class="stage" id="stage"></div><div class="shade"></div>' +
-    '<div class="top"><span class="nm">' + esc2(cfg.name) + '</span>' + (cfg.badge ? '<span class="badge">Made with <a href="' + esc2(base) + '" target="_blank" rel="noopener">GoldOffer Studio</a></span>' : '') + '</div>' +
+    '<div class="top"><span class="nm">' + esc2(cfg.name) + '</span>' + (cfg.examples || cfg.stock ? '<span class="badge" style="white-space:nowrap;color:#fff;background:rgba(5,5,7,.62);padding:5px 10px;border-radius:99px">Example photos</span>' : '') + (cfg.badge ? '<span class="badge">Made with <a href="' + esc2(base) + '" target="_blank" rel="noopener">GoldOffer Studio</a></span>' : '') + '</div>' +
     '<div class="rail" id="rail"></div><div id="caps"></div>' +
     '<div class="intro" id="intro"><h1>' + esc2(cfg.name) + '</h1>' + (cfg.tagline ? '<p>' + esc2(cfg.tagline) + '</p>' : '') + '</div>' +
     '<div class="hint" id="hint"><span>Scroll to walk in</span><i></i></div>' +
@@ -4234,7 +4244,7 @@ function goTourStillsPlan(job) {
   const sc = [['Arrival', 'Exterior view of the whole building from the entrance side, showing the architecture, floors, colours and materials described.']];
   const opt = [
     [/pool|басейн/, 'The pool', 'The pool area of this building as described, with the building behind it.'],
-    [/garage|гараж|supercar|sports car|car collection|cars\b/, 'The garage', 'Interior of the private garage of this building with the cars described parked inside, showroom lighting, polished floor.'],
+    [/garage|гараж|supercar|sports ?cars?|car collection|cars\b/, 'The garage', 'Interior of the private garage of this building with the cars described parked inside, showroom lighting, polished floor.'],
     [/gym|fitness/, 'The gym', 'Interior of the home gym of this building.'],
     [/cinema|theat/, 'The cinema', 'Interior of the home cinema room of this building.'],
     [/spa|sauna|jacuzzi|hot tub/, 'The spa', 'Interior of the spa area of this building.'],
@@ -4346,7 +4356,7 @@ async function goTourHorde(prompt, aspect) {
   const body = { prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { width: w, height: h, steps: big ? 28 : 20, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a', karras: false }, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true, models: big ? [] : ['Realistic Vision V6.0 B1', 'Deliberate', 'stable_diffusion'] };
   let sub;
   try { sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 }); }
-  catch (e) { if (!process.env.HORDE_API_KEY && /anonymous/i.test(goTourErr(e))) goHordeState.deadUntil = Date.now() + 10 * 60 * 1000; throw e; }
+  catch (e) { if (!process.env.HORDE_API_KEY && /anonymous|kudos/i.test(goTourErr(e))) goHordeState.deadUntil = Date.now() + 10 * 60 * 1000; throw e; }
   const id = sub.data && sub.data.id; if (!id) throw new Error('Horde gave no job');
   const t0 = Date.now(); let last = '';
   while (Date.now() - t0 < 9 * 60 * 1000) {
@@ -4465,6 +4475,16 @@ async function goTourRefund(siteId, rootId) {
     if (root && sp) await refundCredits(root, { fromM: sp.fromM || 0, fromB: sp.fromB || 0, refunded: false });
   } catch (e) { console.error('[tour] refund failed', e.message); }
 }
+// Example photos cost less than AI pictures, so the difference goes back once
+async function goTourPartRefund(siteId, rootId, points) {
+  try {
+    const site = await User.findById(siteId).select('aiPage.tour.spent').lean(), root = await User.findById(rootId);
+    const sp = site && site.aiPage && site.aiPage.tour && site.aiPage.tour.spent; if (!root || !sp || !(points > 0)) return;
+    const fromB = Math.min(points, sp.fromB || 0), fromM = Math.min(points - fromB, sp.fromM || 0);
+    const r = await User.updateOne({ _id: siteId, 'aiPage.tour.partBack': null, 'aiPage.tour.refunded': { $ne: true } }, { $set: { 'aiPage.tour.partBack': fromB + fromM, 'aiPage.tour.spent': { fromM: (sp.fromM || 0) - fromM, fromB: (sp.fromB || 0) - fromB } } });
+    if (r.modifiedCount) await refundCredits(root, { fromM, fromB, refunded: false });
+  } catch (e) { console.error('[tour] part refund', e.message); }
+}
 async function goTourRun(siteId) {
   const sid = String(siteId);
   if (goTourRunning.has(sid)) return;
@@ -4498,6 +4518,23 @@ async function goTourRun(siteId) {
     const imgOf = async (i) => { const a = await TourAsset.findOne({ site: siteId, kind: 'img', idx: i }).lean(); return a ? { buf: Buffer.from(a.data.buffer || a.data), mime: a.mime } : null; };
     const stock = !refs.length && !t.stills;
     const stockUsed = new Set();
+    // No picture service answered: use the owner's own photo first, then an example photo, and say so on the page
+    const examplesUsed = new Set((t.shots || []).map(x => x.src).filter(Boolean));
+    const exampleImage = async (i, shot) => {
+      try {
+        let pic = null, src = '';
+        if (i === 0 && t.photoId) { const ph = await Image.findById(t.photoId).lean(); if (ph && ph.data) { pic = { buf: Buffer.from(ph.data.buffer || ph.data), mime: ph.contentType || 'image/jpeg' }; src = 'own'; } }
+        if (!pic) { const name = tourPhotos.pickPhoto((site.siteName || '') + ' ' + (t.description || ''), shot.title + ' ' + (shot.query || ''), examplesUsed); if (name) { pic = tourPhotos.readPhoto(name); src = name; } }
+        if (!pic) {
+          const r = await goStockPhoto(shot.query || goTourClean(t.description, 40), goTourKind(t.description), stockUsed); if (!r) return false;
+          pic = r.dl; src = 'commons'; await User.updateOne({ _id: siteId }, { $set: { 'aiPage.tour.stock': true }, $push: { 'aiPage.tour.credits': { credit: goTourClean(r.found.credit, 80), license: goTourClean(r.found.license, 60) } } });
+        }
+        await TourAsset.create({ site: siteId, idx: i, kind: 'img', mime: pic.mime, data: pic.buf });
+        have.add(i);
+        await goTourSet(siteId, { ['shots.' + i + '.img']: true, ['shots.' + i + '.src']: src, imagesDone: have.size, stage: 'Adding real photos' });
+        return true;
+      } catch (e) { console.warn('[tour] example photo', goTourErr(e)); return false; }
+    };
     const doImage = async (i, extraRefs) => {
       if (have.has(i)) return;
       const shot = t.shots[i];
@@ -4526,6 +4563,7 @@ async function goTourRun(siteId) {
         await goTourSet(siteId, { ['shots.' + i + '.img']: true, imagesDone: have.size });
       } catch (e) {
         if (!t.stills && e.response && [401, 402, 403].includes(e.response.status)) throw e;
+        if (t.stills && await exampleImage(i, shot)) return;
         await goTourSet(siteId, { ['shots.' + i + '.img']: false, ['shots.' + i + '.error']: goTourErr(e) });
       }
     };
@@ -4539,9 +4577,12 @@ async function goTourRun(siteId) {
     if (t.stills) {
       site = await User.findById(siteId); t = site.aiPage.tour;
       const ok = t.shots.map((sh, i) => ({ sh, i })).filter(x => have.has(x.i));
-      if (ok.length < 3) return goTourFinishFail(siteId, rootId, 'The free AI picture servers are full right now (' + ok.length + ' of ' + t.shots.length + ' pictures were made). Your points were returned. Try again in a few minutes.');
-      const shots = ok.map(({ sh, i }, k) => ({ title: sh.title, caption: sh.caption, facts: [], fx: 50, fy: k % 2 ? 58 : 46, photo: i, img: true }));
-      await User.updateOne({ _id: siteId }, { $set: { 'aiPage.format': 'ptour', 'aiPage.tour.shots': shots, 'aiPage.tour.status': 'done', 'aiPage.tour.stage': 'Ready', 'aiPage.tour.calm': false, 'aiPage.tour.ai': true, 'aiPage.tour.cost': 0, 'aiPage.tour.updatedAt': new Date() } });
+      if (ok.length < 3) return goTourFinishFail(siteId, rootId, 'The free AI picture servers do not answer right now and we have no example photos for this idea. Your points were returned. Try the 3D house look, or describe a house, hotel, restaurant, shop or office.');
+      const made = await User.findById(siteId).select('aiPage.tour.shots').lean(), from = made.aiPage.tour.shots.map(x => x.src).filter(Boolean);
+      const shots = ok.map(({ sh, i }, k) => ({ title: sh.title, caption: sh.caption, facts: [], fx: 50, fy: k % 2 ? 58 : 46, photo: i, img: true, ...((made.aiPage.tour.shots[i] || {}).src ? { src: made.aiPage.tour.shots[i].src } : {}) }));
+      const placed = from.length, examples = from.filter(x => x !== 'own' && x !== 'commons').length; // photos no AI made
+      await User.updateOne({ _id: siteId }, { $set: { 'aiPage.format': 'ptour', 'aiPage.tour.shots': shots, 'aiPage.tour.status': 'done', 'aiPage.tour.stage': 'Ready', 'aiPage.tour.calm': false, 'aiPage.tour.ai': ok.length > placed, 'aiPage.tour.examples': examples, 'aiPage.tour.cost': 0, 'aiPage.tour.updatedAt': new Date() } });
+      if (placed) await goTourPartRefund(siteId, rootId, Math.round(Math.max(0, GO_PTOUR_POINTS - GO_PTOUR_HOUSE_POINTS) * placed / ok.length));
       return;
     }
     // 3. videos
@@ -4644,7 +4685,7 @@ function goTourPublicState(site) {
   else if (t.status === 'images') pct = t.stills ? 10 + Math.round(imgs / n * 85) : 12 + Math.round(imgs / n * 28);
   else if (t.status === 'videos') pct = 42 + Math.round((vids + failedVids) / n * 54);
   else if (t.status === 'done') pct = 100;
-  return { stills: !!t.stills, fallback: !!t.fellBack, status: t.status || 'queued', stage: t.stage || '', percent: Math.min(100, pct), images: imgs, videos: vids, total: n, error: t.status === 'failed' ? (t.error || '') : '', name: site.siteName, aspect: t.aspect || '16:9', shots };
+  return { stills: !!t.stills, fallback: !!t.fellBack, examples: t.examples || 0, pointsBack: t.partBack || 0, status: t.status || 'queued', stage: t.stage || '', percent: Math.min(100, pct), images: imgs, videos: vids, total: n, error: t.status === 'failed' ? (t.error || '') : '', name: site.siteName, aspect: t.aspect || '16:9', shots };
 }
 
 /* ---- create ---- */
@@ -5000,7 +5041,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
 function goPtourPage(req, res, site) {
   const t = site.aiPage.tour || {};
   const base = '/site/' + encodeURIComponent(site.slug) + '/tour/img/';
-  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, ai: !!t.ai, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
+  const cfg = { name: site.siteName, tagline: (t.plan && t.plan.tagline) || '', phone: site.phone || '', badge: !hasFeature(site, 'whiteLabel'), calm: !!t.calm, stock: !!t.stock, ai: !!t.ai, examples: t.examples || 0, credits: (t.credits || []).slice(0, 8), url: PUBLIC_BASE + '/site/' + encodeURIComponent(site.slug),
     scenes: (t.shots || []).map(s => ({ title: s.title, text: s.caption, facts: s.facts || [], fx: s.fx, fy: s.fy, img: base + s.photo })) };
   res.set({ 'Content-Security-Policy': GO_TOUR_CSP, 'Cache-Control': 'no-store, max-age=0', 'Content-Type': 'text/html; charset=utf-8' });
   res.send(goPtourPageHtml(cfg, PUBLIC_BASE));
@@ -5962,6 +6003,7 @@ app.post('/api/my-sites/:id/token', authenticateToken, async (req, res) => {
   } catch (e) { res.status(500).json({ message: 'Could not switch site.' }); }
 });
 
+const copyLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: { message: 'Too many copies this hour. Please try again later.' } });
 app.put('/api/my-sites/:id/kind', authenticateToken, async (req, res) => {
   try {
     const kind = String((req.body && req.body.kind) || '');
@@ -5972,6 +6014,10 @@ app.put('/api/my-sites/:id/kind', authenticateToken, async (req, res) => {
     res.json({ ok: true, kind });
   } catch (e) { console.error('[my-sites] kind', e.message); res.status(500).json({ message: 'Could not save the category.' }); }
 });
+
+const reviews = require('./review-ask').reviewAsk(app, { User, Order, Review, sendMail, emailShell, isEmail, esc, pageShell, siteBar, csp: SITE_CSP, limiter: trackLimiter, publicBase: PUBLIC_BASE, pushNote });
+const invites = require('./referral').referral(app, { User, GOCredit, creditState, authenticateToken, familyOf, pushNote, publicBase: PUBLIC_BASE });
+require('./site-copy').siteCopy(app, { mongoose, User, Offer, TourAsset, GOCalendar, ShopSetting, authenticateToken, limiter: copyLimiter, familyOf, hasFeature, siteCap: SITE_CAP, uniqueSlug, okId, publicBase: PUBLIC_BASE, cleanStr });
 
 // Removes a website. Extra sites disappear completely. The main site shares its record with the
 // account, so only the website part is cleared: login, plan, points, orders, customers and messages stay.

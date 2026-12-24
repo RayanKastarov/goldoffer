@@ -1,0 +1,134 @@
+'use strict';
+// Review emails, invites, duplicating a website and the scroll tour without AI pictures. Outside services are replaced by a stand-in.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('http');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+const mongoose = require('mongoose');
+const { PICS, DIR, pickPhoto, placeKind } = require('../server/tour-photos');
+const { mailbox, cleanCode } = require('../server/referral');
+const { rewrite, swapper } = require('../server/site-copy');
+
+test('example photos fit the scene and never repeat', () => {
+  for (const set of Object.values(PICS)) for (const list of Object.values(set)) for (const n of list) assert.ok(fs.existsSync(path.join(DIR, n + '.webp')), n);
+  const used = new Set(), villa = 'i want 3flors villa with big pool and garage with 2 sportscar';
+  const got = ['Arrival', 'The pool', 'The garage', 'Living room', 'Kitchen', 'Bedroom'].map(s => pickPhoto(villa, s, used));
+  assert.deepEqual(got.map(n => n.replace(/\d+$/, '')), ['ext', 'pool', 'car', 'live', 'kit', 'bed']);
+  assert.equal(used.size, 6);
+  assert.equal(placeKind('Къща с басейн в Банско'), 'home');
+  assert.equal(pickPhoto('Red running shoes', 'Overview', new Set()), '');
+});
+test('one mailbox is one friend', () => {
+  assert.equal(mailbox('A.na+x@Gmail.com'), mailbox('ana@googlemail.com'));
+  assert.notEqual(mailbox('a.na@abv.bg'), mailbox('ana@abv.bg'));
+  assert.equal(cleanCode({ $ne: 1 }), ''); assert.equal(cleanCode('abcd2345'), 'abcd2345');
+});
+test('a copy points to itself', () => {
+  const swap = swapper('my-shop', 'my-shop-copy', new Map([['a'.repeat(24), 'b'.repeat(24)]]));
+  assert.deepEqual(rewrite({ x: ['/site/my-shop/tour/img/1', '/site/my-shop-2', 5], ['a'.repeat(24)]: null }, swap), { x: ['/site/my-shop-copy/tour/img/1', '/site/my-shop-2', 5], ['b'.repeat(24)]: null });
+});
+
+const base = process.env.TEST_MONGODB_URI;
+test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async (t) => {
+  const u = new URL(base); u.pathname = '/goldoffer_test_' + crypto.randomBytes(5).toString('hex');
+  const conn = await mongoose.createConnection(u.toString()).asPromise(), users = conn.collection('users'), C = (n) => conn.collection(n);
+  const mails = [];
+  const fake = http.createServer((req, res) => { let b = ''; req.on('data', d => { b += d; }).on('end', () => { if (req.url === '/mail') { mails.push(JSON.parse(b)); return res.end('{}'); } res.statusCode = 402; res.end('{"message":"needs kudos"}'); }); });
+  await new Promise(r => fake.listen(0, '127.0.0.1', r));
+  const port = 20000 + Math.floor(Math.random() * 20000), url = 'http://127.0.0.1:' + port, F = `http://127.0.0.1:${fake.address().port}`;
+  const preload = `const a=require('axios');a.interceptors.request.use(c=>{c.url=/api.brevo/.test(c.url)?'${F}/mail':'${F}/down';return c});`;
+  const child = spawn(process.execPath, ['-e', preload + `require(${JSON.stringify(path.join(__dirname, '../server/server.js'))})`], { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'pipe'],
+    env: { PATH: process.env.PATH, PORT: String(port), MONGODB_URI: u.toString(), PUBLIC_BASE_URL: url, JWT_SECRET: 's', STRIPE_SECRET_KEY: 'sk_test_x', OPENROUTER_API_KEY: 'x', OWNER_EMAILS: 'nobody@example.com', BREVO_API_KEY: 'k', MAIL_FROM: 'G <g@example.com>' } });
+  let log = ''; child.stdout.on('data', d => { log += d; }); child.stderr.on('data', d => { log += d; });
+  t.after(async () => { child.kill(); fake.close(); await conn.dropDatabase(); await conn.close(); });
+  for (let i = 0; ; i++) {
+    try { if ((await (await fetch(url + '/api/health')).json()).checks.databaseReady) break; } catch (e) { /* starting */ }
+    if (i > 100) throw new Error('server did not start\n' + log);
+    await new Promise(r => setTimeout(r, 150));
+  }
+  const call = async (method, p, { auth, body, form } = {}) => {
+    const r = await fetch(url + p, { method, redirect: 'manual', headers: { ...(auth ? { Authorization: 'Bearer ' + auth } : {}), 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? new URLSearchParams(form).toString() : body && JSON.stringify(body) });
+    const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) { /* page */ }
+    return { status: r.status, json, text };
+  };
+  const join = async (email, ref) => {
+    mails.length = 0;
+    const r = await call('POST', '/api/auth/register', { body: { firstName: 'Ana', email, password: 'password-1', acceptTerms: true, ref } }); assert.equal(r.status, 200, r.text);
+    const code = (JSON.stringify(mails[0]).match(/\b\d{6}\b/) || [])[0];
+    return (await call('POST', '/api/auth/verify', { body: { email, code } })).json;
+  };
+  const points = async (id) => { const c = await C('gocredits').findOne({ sellerId: new mongoose.Types.ObjectId(id) }); return c ? c.bonus : 0; };
+
+  const ana = await join('ana@example.com'), A = ana.token, anaId = ana.user.id;
+  await users.updateOne({ email: 'ana@example.com' }, { $set: { plan: 'agency', subscriptionStatus: 'active' } });
+
+  await t.test('invites pay each side once and only for real friends', async () => {
+    const mine = (await call('GET', '/api/referral', { auth: A })).json, code = mine.link.split('ref=')[1];
+    assert.match(code, /^[a-z2-9]{8}$/);
+    assert.equal((await call('GET', '/api/referral', { auth: A })).json.link, mine.link);
+    const bob = await join('b.ob@gmail.com', code);
+    assert.equal(await points(bob.user.id), 20); assert.equal(await points(anaId), 0, 'the friend has no website yet');
+    await call('GET', '/api/referral', { auth: A }); assert.equal(await points(anaId), 0);
+    await users.updateOne({ email: 'b.ob@gmail.com' }, { $set: { published: true } });
+    await Promise.all([1, 2, 3].map(() => call('GET', '/api/referral', { auth: A })));
+    assert.equal(await points(anaId), 20, 'paid exactly once');
+    const again = await join('bob+2@gmail.com', code); assert.equal(await points(again.user.id), 0, 'the same mailbox is not a new friend');
+    const last = (await call('GET', '/api/referral', { auth: A })).json; assert.deepEqual([last.joined, last.rewarded], [1, 1]);
+  });
+
+  let site;
+  await t.test('duplicating copies the website but not its customers', async () => {
+    const make = (await call('POST', '/api/my-sites/create', { auth: A, body: { name: 'Rose Shop', template: 'shop' } })).json; site = make.site;
+    const src = new mongoose.Types.ObjectId(site.id), offer = await C('offers').findOne({ userId: src });
+    await users.updateOne({ _id: src }, { $set: { phone: '0888', design: { note: '/site/' + site.slug + '/offer/' + offer._id }, googleId: 'secret-g', refCode: 'zzzz2222' } });
+    await C('goshopsettings').updateOne({ sellerId: src }, { $set: { customDomain: 'rose.bg', ['stock.' + offer._id]: 4 } }, { upsert: true });
+    const r = await call('POST', `/api/my-sites/${site.id}/duplicate`, { auth: A }); assert.equal(r.status, 200, r.text + log.slice(-500));
+    const id = new mongoose.Types.ObjectId(r.json.site.id), copy = await users.findOne({ _id: id }), offers = await C('offers').find({ userId: id }).toArray(), shop = await C('goshopsettings').findOne({ sellerId: id });
+    assert.equal(offers.length, 2); assert.equal(copy.siteName, 'Rose Shop copy'); assert.equal(copy.siteKind, 'shop'); assert.equal(copy.phone, '0888');
+    assert.ok(!copy.googleId && !copy.refCode && !shop.customDomain && copy.slug !== site.slug);
+    const twin = offers.find(o => o.title === offer.title); assert.notEqual(String(twin._id), String(offer._id));
+    assert.equal(copy.design.note, '/site/' + copy.slug + '/offer/' + twin._id); assert.equal(shop.stock[String(twin._id)], 4);
+    assert.equal((await call('GET', '/site/' + copy.slug)).status, 200);
+    assert.equal((await C('offers').countDocuments({ userId: src })), 2, 'the original is untouched');
+    const other = await join('other@example.com');
+    assert.equal((await call('POST', `/api/my-sites/${site.id}/duplicate`, { auth: other.token })).status, 403);
+    assert.equal((await call('POST', `/api/my-sites/${other.user.id}/duplicate`, { auth: other.token })).status, 400);
+  });
+
+  await t.test('a completed order asks for one review', async () => {
+    const tok = (await call('POST', `/api/my-sites/${site.id}/token`, { auth: A })).json.token, sid = new mongoose.Types.ObjectId(site.id), key = 'ab'.repeat(12);
+    const order = (await C('orders').insertOne({ userId: sid, offerTitle: 'Ring <b>', customerName: 'Mila Petrova', contacts: [{ type: 'email', value: 'Mila@example.com' }], status: 'Processing', trackToken: key, createdAt: new Date() })).insertedId;
+    assert.ok((await call('GET', '/review/' + key)).text.includes('once the order is completed'));
+    assert.equal((await call('POST', '/review/' + key, { form: { rating: 5, name: 'Mila' } })).status, 409);
+    mails.length = 0;
+    const set = (status) => call('PATCH', '/api/orders/' + order, { auth: tok, body: { status } });
+    assert.equal((await set('Completed')).status, 200); await new Promise(r => setTimeout(r, 300));
+    assert.equal(mails.length, 1); assert.match(mails[0].subject, /^How was it\?/); assert.ok(mails[0].htmlContent.includes('/review/' + key) && !mails[0].htmlContent.includes('Ring <b>'));
+    await set('Processing'); await set('Completed'); await new Promise(r => setTimeout(r, 300));
+    assert.equal(mails.filter(m => /^How was it/.test(m.subject)).length, 1, 'never asked twice');
+    const page = (await call('GET', '/review/' + key)).text; assert.ok(page.includes('value="Mila"') && page.includes('Ring &lt;b&gt;'));
+    assert.equal((await call('POST', '/review/' + key, { form: { rating: 9, name: 'Mila' } })).status, 400);
+    assert.ok((await call('POST', '/review/' + key, { form: { rating: 5, name: 'Mila', comment: 'Lovely' } })).text.includes('Thank you'));
+    assert.equal((await call('POST', '/review/' + key, { form: { rating: 1, name: 'Mila' } })).status, 409);
+    const list = (await call('GET', `/api/storefront/${site.slug}/reviews`)).json; assert.equal(list.count, 1); assert.equal(list.reviews[0].verified, true);
+    assert.equal((await call('GET', '/review/' + 'cd'.repeat(12))).status, 404);
+  });
+
+  await t.test('a scroll tour is finished with example photos when no AI picture service answers', async () => {
+    const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
+    const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'vila denisss', description: 'i want 3flors villa with big pool and garage with 2 sportscar', fmtOpts: { look: 'photos' } } });
+    assert.equal(r.status, 200, r.text);
+    let st; for (let i = 0; i < 60; i++) { st = (await call('GET', '/api/ai/tour-status/' + r.json.id, { auth: A })).json; if (['done', 'failed'].includes(st.status)) break; await new Promise(x => setTimeout(x, 500)); }
+    assert.equal(st.status, 'done', JSON.stringify(st) + log.slice(-900)); assert.equal(st.examples, 6);
+    await new Promise(x => setTimeout(x, 300));
+    assert.equal((await call('GET', '/api/my-sites', { auth: A })).json.credits.balance, before - 20, 'only the lower price is kept');
+    const html = (await call('GET', '/site/' + r.json.slug)).text; for (const x of ['>Example photos<', 'not this exact one']) assert.ok(html.includes(x), x + html.slice(-1500)); assert.ok(!html.includes('created by AI'), 'must not claim AI');
+    const img = await fetch(url + '/site/' + r.json.slug + '/tour/img/2'); assert.equal(img.headers.get('content-type'), 'image/webp');
+    const src = (await users.findOne({ _id: new mongoose.Types.ObjectId(r.json.id) })).aiPage.tour; assert.ok(src.ai === false && new Set(src.shots.map(x => x.src)).size === 6);
+    const copy = await call('POST', `/api/my-sites/${r.json.id}/duplicate`, { auth: A }); assert.equal(copy.status, 200, copy.text);
+    assert.equal((await fetch(url + '/site/' + copy.json.site.slug + '/tour/img/2')).status, 200);
+  });
+});
