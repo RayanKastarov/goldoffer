@@ -3121,6 +3121,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     <li><h2>A studio that answers at night</h2><p>The AI receptionist replies from your real prices and hours.</p></li>
     <li><h2>What will yours be?</h2><p>Start with one sentence. The first website is free.</p></li>
   </ol>
+  <button type="button" id="gsSound" aria-pressed="false"><i aria-hidden="true"></i><span>Play music</span></button>
  </div>
 </section>
 
@@ -3183,6 +3184,13 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     <p class="gs-small gs-rv">A sketch builds itself here from your words. The AI makes the real one after you sign up. Free accounts start with 30 AI points, a website costs 20.</p></div>
     <div class="gs-rv gs-win"><div id="gsSketch"></div></div>
   </div>
+</section>
+
+<section class="gs-sec gs-walk" id="gsWalk">
+  <div class="gs-walk-t"><h2 class="gs-rv">Describe a place. Walk into it.</h2><div class="gs-rv"><p>Write a house, a hotel or a garage and step inside by scrolling. Change the light, look around, turn on the sound.</p>
+  <form class="gs-form" id="gsWalkF" action="/tours/preview" method="get" autocomplete="off"><label class="gs-sr" for="gsWalkI">Describe the place</label><div class="gs-field"><input id="gsWalkI" name="d" maxlength="300" placeholder="A villa with a pool, at sunset"></div><button type="submit" class="gs-b gs-b1">Walk in<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div></div>
+  <div class="gs-doors gs-rv"><a href="/tours/villa"><img src="/tours/img/ext1.webp" alt="" loading="lazy" decoding="async"><span><b>Villa Mira</b><i>A villa with a pool</i></span></a><a href="/tours/hotel"><img src="/tours/img/hot1.webp" alt="" loading="lazy" decoding="async"><span><b>Hotel Solena</b><i>A hotel by the sea</i></span></a><a href="/tours/garage"><img src="/tours/img/car3.webp" alt="" loading="lazy" decoding="async"><span><b>Garage Nero</b><i>A garage for sports cars</i></span></a><a href="/tours/restaurant"><img src="/tours/img/eat1.webp" alt="" loading="lazy" decoding="async"><span><b>Osteria Lume</b><i>Dinner by candlelight</i></span></a><a href="/tours/apartment"><img src="/tours/img/live3.webp" alt="" loading="lazy" decoding="async"><span><b>Loft Nine</b><i>A flat above the city</i></span></a></div>
+  <div class="gs-walk-e"><p>The places are invented and the photos are examples.</p><a class="gs-link" href="/tours">See all example tours<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
 </section>
 
 <section class="gs-sec gs-lt gs-grow" id="gsGrow">
@@ -4425,7 +4433,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
   </div>
 </main>
 
-<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/build" data-link data-prof="Bakery">Bakery</a><a href="/build" data-link data-prof="Barber">Barber</a><a href="/build" data-link data-prof="Florist">Florist</a><a href="/build" data-link data-prof="Photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>Overview</a><a href="/compare/wix" data-link>vs Wix</a><a href="/compare/squarespace" data-link>vs Squarespace</a><a href="/compare/framer" data-link>vs Framer</a><a href="/compare/shopify" data-link>vs Shopify</a><a href="/compare/webflow" data-link>vs Webflow</a><a href="/compare/wordpress" data-link>vs WordPress</a></div><div><h4>Stack</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe &middot; <button type="button" id="goPerfTg" class="perf-tg">Effects</button> &middot; <button type="button" class="perf-tg" id="goLangTg" onclick="goAskLang(true)">Language</button> &middot; <button type="button" class="perf-tg" onclick="goInstall()">Get the app</button></span></div></footer>
+<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/tours">Scroll tours</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/build" data-link data-prof="Bakery">Bakery</a><a href="/build" data-link data-prof="Barber">Barber</a><a href="/build" data-link data-prof="Florist">Florist</a><a href="/build" data-link data-prof="Photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>Overview</a><a href="/compare/wix" data-link>vs Wix</a><a href="/compare/squarespace" data-link>vs Squarespace</a><a href="/compare/framer" data-link>vs Framer</a><a href="/compare/shopify" data-link>vs Shopify</a><a href="/compare/webflow" data-link>vs Webflow</a><a href="/compare/wordpress" data-link>vs WordPress</a></div><div><h4>Stack</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe &middot; <button type="button" id="goPerfTg" class="perf-tg">Effects</button> &middot; <button type="button" id="goSoundTg" class="perf-tg">Sounds</button> &middot; <button type="button" class="perf-tg" id="goLangTg" onclick="goAskLang(true)">Language</button> &middot; <button type="button" class="perf-tg" onclick="goInstall()">Get the app</button></span></div></footer>
 
 
 <div id="goQrModal" class="go-qr-backdrop" hidden role="presentation" onclick="if(event.target===this)closeSiteQr()">
@@ -10227,7 +10235,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
       a += btn(ts.status === 'done' ? 'Watch' : 'Open', { href: u, target: '_blank', rel: 'noopener' }, true);
       if (ts.status === 'done') a += btn('Download clips', { href: u.replace(/\/$/, '') + '/tour/download.zip', download: '' });
     }
-    else if (f === 'ptour') a += btn('Open tour', { href: u, target: '_blank', rel: 'noopener' }, true);
+    else if (f === 'ptour') a += btn('Open tour', { href: u, target: '_blank', rel: 'noopener' }, true) + ((x.tour || {}).edit ? btn('Edit tour', { 'data-tour-edit': x.id, 'data-url': u }) : '');
     else if (f === 'card') a += btn('Open card', { href: u, target: '_blank', rel: 'noopener' }, true);
     else a += btn('Open', { href: u, target: '_blank', rel: 'noopener' }, true);
     a += btn('Copy link', { 'data-copy': u });
@@ -11074,6 +11082,39 @@ body#top#top#top#top#top .gs .sk ul.sk-cards{padding:12px 18px!important}
 @media(max-width:900px){
 body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!important}
 }
+body#top#top#top#top#top .gs-walk-t{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:24px 60px!important;align-items:end!important;margin-bottom:clamp(32px,4vw,56px)!important}
+body#top#top#top#top#top .gs-walk-t p{font-size:1.1rem!important;max-width:46ch!important;margin-bottom:22px!important}
+body#top#top#top#top#top .gs-doors{display:flex!important;gap:10px!important;height:clamp(420px,46vw,600px)!important}
+body#top#top#top#top#top .gs-doors a{position:relative!important;flex:1 1 0!important;min-width:0!important;border-radius:20px!important;overflow:hidden!important;text-decoration:none!important;background:#23262c!important;transition:flex-grow .8s cubic-bezier(.2,.8,.2,1)}
+body#top#top#top#top#top .gs-doors a:first-child{flex-grow:3.4!important}
+body#top#top#top#top#top .gs-doors:hover a:first-child:not(:hover){flex-grow:1!important}
+body#top#top#top#top#top .gs-doors a:is(:hover,:focus-visible){flex-grow:3.4!important}
+body#top#top#top#top#top .gs-doors img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;transition:transform 1.6s cubic-bezier(.2,.8,.2,1)}
+body#top#top#top#top#top .gs-doors a:hover img{transform:scale(1.1)}
+body#top#top#top#top#top .gs-doors a::after{content:"";position:absolute!important;inset:0!important;background:linear-gradient(transparent 50%,rgba(10,11,14,.86))!important}
+body#top#top#top#top#top .gs-doors span{position:absolute!important;z-index:1!important;left:20px!important;right:20px!important;bottom:18px!important;color:#ddd8cc!important;-webkit-text-fill-color:currentColor!important}
+body#top#top#top#top#top .gs-doors b{display:block!important;font-size:1.25rem!important;font-weight:560!important;letter-spacing:-.02em!important;line-height:1.2!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body#top#top#top#top#top .gs-doors i{font-style:normal!important;font-size:.95rem!important;display:block!important;margin-top:4px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+body#top#top#top#top#top .gs-walk-e{display:flex!important;justify-content:space-between!important;gap:16px 30px!important;flex-wrap:wrap!important;align-items:center!important;margin-top:22px!important}
+body#top#top#top#top#top #gsSound{appearance:none!important;display:inline-flex!important;align-items:center!important;gap:10px!important;min-height:44px!important;padding:0 18px!important;border-radius:999px!important;background:rgba(24,30,40,.5)!important;border:1px solid rgba(244,241,234,.22)!important;color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important;font:500 .95rem/1 Inter,sans-serif!important;cursor:pointer!important;width:auto!important;box-shadow:none!important}
+body#top#top#top#top#top #gsSound i{display:flex!important;gap:2px!important;align-items:center!important;height:14px!important}
+body#top#top#top#top#top #gsSound i::before,body#top#top#top#top#top #gsSound i::after{content:"";width:3px!important;height:6px!important;border-radius:2px!important;background:#e3b553!important}
+body#top#top#top#top#top #gsSound i::after{height:12px!important}
+body#top#top#top#top#top #gsSound[aria-pressed=true] i::before{animation:gsBar .9s ease-in-out infinite alternate}
+body#top#top#top#top#top #gsSound[aria-pressed=true] i::after{animation:gsBar .7s ease-in-out infinite alternate-reverse}
+@keyframes gsBar{from{transform:scaleY(.4)}to{transform:scaleY(1.4)}}
+@media (max-width:800px){
+body#top#top#top#top#top .gs-walk-t{grid-template-columns:1fr!important}
+body#top#top#top#top#top .gs-doors{flex-direction:column!important;height:auto!important}
+body#top#top#top#top#top .gs-doors a,body#top#top#top#top#top .gs-doors a:first-child,body#top#top#top#top#top .gs-doors a:hover,body#top#top#top#top#top .gs-doors:hover a:first-child:not(:hover){flex:none!important;height:190px!important}
+}
+@media (prefers-reduced-motion:reduce){
+body#top#top#top#top#top #gsSound i::before,body#top#top#top#top#top #gsSound i::after{animation:none}
+}
+body#top#top#top#top#top #gsSound{position:absolute!important;z-index:6!important;right:clamp(20px,4vw,56px)!important;bottom:34px!important}
+@media (max-width:800px){
+body#top#top#top#top#top #gsSound{bottom:auto!important;top:calc(var(--gs-nav,68px) + 14px)!important;right:18px!important}
+}
 </style>
 <script id="gold-home-js">
 /* GoldOffer home page: walk through photographs, feature tabs, AI prompt, scroll effects */
@@ -11526,6 +11567,44 @@ body#top#top#top#top#top .sk-swap{position:relative!important}
 body#top#top#top#top#top .sk-deep .sk-swap{position:absolute!important}
 body#top#top#top#top#top .sk-t{overflow:hidden!important}
 body#top#top#top#top#top .sk :is(.sk-t,.sk-hero,.sk-nav,.sk-card,.sk-phone,.sk-sl,strong,p,em,li b){transition:background-color .4s,color .4s,opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}
+body#top#top#top#top#top #teDlg{width:min(820px,calc(100vw - 24px))!important;max-width:none!important;height:min(860px,calc(100dvh - 24px))!important;max-height:none!important;margin:auto!important;padding:0!important;border:1px solid rgba(244,241,234,.14)!important;border-radius:22px!important;background:#1c1f25!important;color:#f4f1ea!important;overflow:hidden!important}
+body#top#top#top#top#top #teDlg::backdrop{background:rgba(8,9,12,.72)!important}
+body#top#top#top#top#top #teDlg .te{display:flex!important;flex-direction:column!important;height:100%!important;margin:0!important;padding:0!important;background:none!important;border:0!important;max-width:none!important}
+body#top#top#top#top#top #teDlg header,body#top#top#top#top#top #teDlg footer{display:flex!important;align-items:center!important;gap:16px!important;padding:16px 22px!important;flex:none!important;background:#1c1f25!important;border-bottom:1px solid rgba(244,241,234,.1)!important;position:static!important;margin:0!important}
+body#top#top#top#top#top #teDlg footer{border-bottom:0!important;border-top:1px solid rgba(244,241,234,.1)!important;justify-content:flex-end!important}
+body#top#top#top#top#top #teDlg h2{font-size:1.35rem!important;margin:0!important;flex:1!important;color:#f4f1ea!important;letter-spacing:-.02em!important;font-weight:560!important}
+body#top#top#top#top#top #teDlg footer p{flex:1!important;margin:0!important;color:#c9c4b8!important;font-size:.95rem!important;min-width:0!important}
+body#top#top#top#top#top #teDlg footer a{color:#e6c980!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;white-space:nowrap!important}
+body#top#top#top#top#top #teDlg .te-in{flex:1!important;overflow:auto!important;padding:22px!important;display:grid!important;gap:20px!important;align-content:start!important}
+body#top#top#top#top#top #teDlg label{display:grid!important;gap:6px!important;font-size:.92rem!important;color:#c9c4b8!important;margin:0!important;text-transform:none!important;letter-spacing:0!important;font-weight:450!important}
+body#top#top#top#top#top #teDlg :is(.te-in input:not([type=radio]),textarea){width:100%!important;box-sizing:border-box!important;background:#14161a!important;border:1px solid rgba(244,241,234,.18)!important;border-radius:12px!important;color:#f4f1ea!important;font:450 1rem/1.4 Inter,sans-serif!important;padding:11px 13px!important;margin:0!important;min-height:44px!important;resize:vertical!important}
+body#top#top#top#top#top #teDlg fieldset{border:0!important;padding:0!important;margin:0!important;min-width:0!important}
+body#top#top#top#top#top #teDlg legend{font-size:.92rem!important;color:#c9c4b8!important;padding:0!important;margin:0 0 8px!important}
+body#top#top#top#top#top #teDlg .te-r{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+body#top#top#top#top#top #teDlg .te-r label{position:relative!important;display:block!important}
+body#top#top#top#top#top #teDlg .te-r input{position:absolute!important;inset:0!important;opacity:0;width:100%!important;height:100%!important;margin:0!important;cursor:pointer!important}
+body#top#top#top#top#top #teDlg .te-r span{display:inline-flex!important;align-items:center!important;min-height:44px!important;padding:0 18px!important;border-radius:99px!important;border:1px solid rgba(244,241,234,.22)!important;color:#f4f1ea!important}
+body#top#top#top#top#top #teDlg .te-r input:checked+span{background:#f4f1ea!important;color:#15171b!important;border-color:#f4f1ea!important}
+body#top#top#top#top#top #teDlg .te-r input:focus-visible+span{outline:2px solid #e3b553!important;outline-offset:2px!important}
+body#top#top#top#top#top #teDlg .te-l{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:12px!important}
+body#top#top#top#top#top #teDlg .te-s{display:grid!important;grid-template-columns:190px minmax(0,1fr) auto!important;gap:16px!important;padding:14px!important;border-radius:16px!important;background:#23272e!important;margin:0!important}
+body#top#top#top#top#top #teDlg .te-s img{width:190px!important;height:100%!important;min-height:120px!important;max-height:190px!important;object-fit:cover!important;border-radius:10px!important;display:block!important}
+body#top#top#top#top#top #teDlg .te-s.off img{opacity:.28;filter:grayscale(1)}
+body#top#top#top#top#top #teDlg .te-s.off .te-f{opacity:.55}
+body#top#top#top#top#top #teDlg .te-f{display:grid!important;gap:10px!important;min-width:0!important}
+body#top#top#top#top#top #teDlg .te-b{display:flex!important;flex-direction:column!important;gap:6px!important}
+body#top#top#top#top#top #teDlg :is(.te-b button,.te-x){display:inline-grid!important;place-items:center!important;min-width:44px!important;height:44px!important;padding:0 10px!important;border-radius:12px!important;border:1px solid rgba(244,241,234,.16)!important;background:none!important;color:#f4f1ea!important;cursor:pointer!important;font:500 .92rem/1 Inter,sans-serif!important;margin:0!important;width:auto!important;box-shadow:none!important}
+body#top#top#top#top#top #teDlg :is(.te-b button,.te-x):hover{background:rgba(244,241,234,.08)!important}
+body#top#top#top#top#top #teDlg button:disabled{opacity:.35;cursor:default!important}
+body#top#top#top#top#top #teDlg svg{width:18px!important;height:18px!important}
+body#top#top#top#top#top #teDlg .te-go{min-height:48px!important;padding:0 28px!important;border-radius:12px!important;border:0!important;background:#e3b553!important;color:#17110a!important;font:600 1rem/1 Inter,sans-serif!important;cursor:pointer!important;width:auto!important;margin:0!important;box-shadow:none!important}
+@media (max-width:640px){
+body#top#top#top#top#top #teDlg .te-s{grid-template-columns:minmax(0,1fr) auto!important}
+body#top#top#top#top#top #teDlg .te-s img{grid-column:1/-1!important;width:100%!important;height:150px!important;min-height:0!important}
+body#top#top#top#top#top #teDlg footer{flex-wrap:wrap!important;gap:8px 16px!important;padding:12px 18px!important}
+body#top#top#top#top#top #teDlg footer p{flex-basis:100%!important}
+body#top#top#top#top#top #teDlg footer p:empty{display:none!important}
+}
 </style>
 <script id="gold-app-js">
 /* Workspace: setup steps, dashboard overview, command menu, card light. Everything shown comes from the account's own data. */
@@ -11669,7 +11748,137 @@ body#top#top#top#top#top .sk :is(.sk-t,.sk-hero,.sk-nav,.sk-card,.sk-phone,.sk-s
   /* pages after the first one fade in; the first paint is never delayed */
   new MutationObserver(function () { html.classList.add('go-moved'); }).observe(document.body, { attributes: true, attributeFilter: ['data-page'] });
 })();
+
+/* Tour editor: titles, texts, order, light. The scenes come from the server, nothing is changed until Save. */
+(function () {
+  'use strict';
+  var d = document, dlg = null, id = '', T = null;
+  function E(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  var IC = { up: '<path d="M10 16V4M5 9l5-5 5 5"/>', down: '<path d="M10 4v12M5 11l5 5 5-5"/>' };
+  function ic(k) { return '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</svg>'; }
+  function read() { T.tagline = dlg.querySelector('#teTag').value; dlg.querySelectorAll('.te-s').forEach(function (li, i) { T.scenes[i].title = li.querySelector('input').value; T.scenes[i].text = li.querySelector('textarea').value; }); }
+  function rows(focus) {
+    dlg.querySelector('.te-l').innerHTML = T.scenes.map(function (s, i) { return '<li class="te-s' + (s.off ? ' off' : '') + '" data-i="' + i + '"><img src="' + E(s.img) + '" alt="" loading="lazy"><div class="te-f"><label>Title<input maxlength="60" value="' + E(s.title) + '"></label><label>Text<textarea rows="2" maxlength="220">' + E(s.text) + '</textarea></label></div><div class="te-b"><button type="button" data-te="up" aria-label="Move up"' + (i ? '' : ' disabled') + '>' + ic('up') + '</button><button type="button" data-te="down" aria-label="Move down"' + (i < T.scenes.length - 1 ? '' : ' disabled') + '>' + ic('down') + '</button><button type="button" class="te-h" data-te="off" aria-pressed="' + !!s.off + '">' + (s.off ? 'Show' : 'Hide') + '</button></div></li>'; }).join('');
+    if (focus) { var b = dlg.querySelector('.te-s[data-i="' + focus[0] + '"] [data-te="' + focus[1] + '"]'); if (b && b.disabled) b = b.parentNode.querySelector('button:not([disabled])'); if (b) b.focus(); }
+  }
+  function make() {
+    dlg = d.createElement('dialog'); dlg.id = 'teDlg'; dlg.setAttribute('aria-labelledby', 'teH');
+    dlg.innerHTML = '<form class="te" method="dialog"><header><h2 id="teH">Edit the tour</h2><button type="button" class="te-x" data-te="close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg></button></header><div class="te-in"><label>Line under the name<input id="teTag" maxlength="80"></label><fieldset><legend>Light when the tour opens</legend><div class="te-r">' + [['photo', 'As in the pictures'], ['dusk', 'Sunset'], ['night', 'Night']].map(function (x) { return '<label><input type="radio" name="teLight" value="' + x[0] + '"><span>' + x[1] + '</span></label>'; }).join('') + '</div></fieldset><ol class="te-l" aria-label="Scenes"></ol></div><footer><p role="status"></p><a target="_blank" rel="noopener">Open tour</a><button type="submit" class="te-go">Save</button></footer></form>';
+    d.body.appendChild(dlg);
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) { dlg.close(); return; } var b = e.target.closest('[data-te]'); if (!b) return; var k = b.dataset.te; if (k === 'close') { dlg.close(); return; }
+      read(); var li = b.closest('.te-s'), i = +li.dataset.i, j = k === 'up' ? i - 1 : k === 'down' ? i + 1 : i;
+      if (k === 'off') { if (!T.scenes[i].off && T.scenes.filter(function (s) { return !s.off; }).length < 2) { say('Please keep at least one scene.'); return; } T.scenes[i].off = !T.scenes[i].off; } else { var x = T.scenes.splice(i, 1)[0]; T.scenes.splice(j, 0, x); }
+      say(''); rows([j, k]);
+    });
+    dlg.querySelector('form').addEventListener('submit', async function (e) {
+      e.preventDefault(); read(); var l = dlg.querySelector('[name=teLight]:checked'), go = dlg.querySelector('.te-go'); go.disabled = true; say('Saving');
+      try { T = await api('/api/tours/' + id, { method: 'PUT', body: JSON.stringify({ tagline: T.tagline, light: l ? l.value : undefined, scenes: T.scenes }) }); rows(); say('Saved. The tour is already changed.'); if (window.GoSound) GoSound.play('save'); }
+      catch (x) { say(x.message); if (window.GoSound) GoSound.play('error'); } go.disabled = false;
+    });
+  }
+  function say(t) { dlg.querySelector('[role=status]').textContent = t; }
+  d.addEventListener('click', async function (e) {
+    var b = e.target.closest && e.target.closest('[data-tour-edit]'); if (!b) return; id = b.getAttribute('data-tour-edit'); b.disabled = true;
+    try { T = await api('/api/tours/' + id); if (!dlg) make(); dlg.querySelector('#teTag').value = T.tagline; dlg.querySelectorAll('[name=teLight]').forEach(function (r) { r.checked = r.value === T.light; }); dlg.querySelector('footer a').href = b.getAttribute('data-url') || '#'; say(''); rows(); dlg.showModal(); }
+    catch (x) { notify(x.message, 'Error'); } b.disabled = false;
+  });
+})();
 </script>
 <!-- gold-app:end -->
+<!-- gold-sound:start -->
+<script id="gold-sound-js">
+/* Sound: every note is made here in the browser, there are no sound files. A quiet set for the interface, a soft room for the home film,
+   and a short burst of gold when something is finished. One switch in the footer turns all of it off. */
+(function () {
+  'use strict';
+  var d = document, $ = function (id) { return d.getElementById(id); }, AC = window.AudioContext || window.webkitAudioContext, ac = null, out = null, last = 0, touched = false;
+  var still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+  function saved() { try { return localStorage.getItem('goSound') !== 'off'; } catch (e) { return true; } }
+  var on = saved();
+  function ctx() {
+    if (!AC || !touched) return null;
+    if (!ac) { try { ac = new AC(); out = ac.createDynamicsCompressor(); var v = ac.createGain(); v.gain.value = .5; out.connect(v); v.connect(ac.destination); } catch (e) { AC = null; return null; } }
+    if (ac.state === 'suspended') ac.resume(); return ac;
+  }
+  /* one note: pitch, start, length, loudness, wave, pitch at the end */
+  function note(f, at, len, vol, wave, to) {
+    var t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = wave || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.012, len / 4)); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
+  }
+  var hiss = null;
+  function air(at, len, vol, from, to) {
+    if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); var a = hiss.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+    var t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; s.loop = true; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * .35); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + len);
+  }
+  var SET = {
+    tap: function () { note(1150, 0, .045, .05, 'sine', 760); },
+    pick: function () { note(620, 0, .07, .06, 'triangle'); note(930, .035, .08, .05, 'triangle'); },
+    page: function () { air(0, .26, .05, 420, 1700); },
+    open: function () { note(392, 0, .16, .05, 'sine', 523); air(0, .2, .025, 500, 1500); },
+    note: function () { note(784, 0, .16, .06); note(1046, .07, .22, .05); },
+    save: function () { note(659, 0, .14, .07); note(988, .08, .26, .06); },
+    error: function () { note(233, 0, .2, .08, 'triangle', 207); note(196, .13, .28, .07, 'triangle', 175); },
+    message: function () { note(880, 0, .18, .08); note(1174, .11, .18, .07); note(1568, .22, .36, .05); },
+    start: function () { [262, 330, 392].forEach(function (f, i) { note(f, i * .09, .5, .05, 'triangle'); }); air(0, .7, .03, 200, 1400); },
+    step: function (i) { note([392, 494, 587, 740][i % 4], 0, .3, .05, 'triangle'); },
+    done: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { note(f, i * .085, 1.1 - i * .1, .075, 'triangle'); note(f * 2, i * .085 + .01, .5, .018); }); air(.1, .9, .02, 2500, 7000); }
+  };
+  function play(k, x) { var t = Date.now(); if (!on || d.hidden || !SET[k] || (t - last < 45 && k !== 'done')) return; if (!ctx()) return; last = t; try { SET[k](x); } catch (e) { } }
+
+  /* ---------- gold burst ---------- */
+  function burst() {
+    if (still || d.documentElement.classList.contains('go-lite')) return; var c = d.createElement('canvas'), g = c.getContext('2d'), w = c.width = innerWidth, h = c.height = innerHeight, P = [], t0 = 0;
+    c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000'; d.body.appendChild(c);
+    for (var i = 0; i < 130; i++) { var a = -Math.PI / 2 + (Math.random() - .5) * 2.3, v = (.55 + Math.random()) * Math.min(h, 900) * 1.15; P.push([w / 2 + (Math.random() - .5) * w * .3, h * .62, Math.cos(a) * v, Math.sin(a) * v, 3 + Math.random() * 6, Math.random() * 6, ['#f6dc94', '#e3b553', '#b8862d', '#fff6dc', '#8fd0b2'][i % 5]]); }
+    requestAnimationFrame(function f(t) { if (!t0) t0 = t; var s = (t - t0) / 1000; g.clearRect(0, 0, w, h); if (s > 2.6) { c.remove(); return; } P.forEach(function (p) { var k = (1 - Math.exp(-1.6 * s)) / 1.6, x = p[0] + p[2] * k, y = p[1] + p[3] * k + 330 * s * s; g.save(); g.globalAlpha = Math.max(0, Math.min(1, 2.6 - s)); g.translate(x, y); g.rotate(p[5] + s * 4); g.fillStyle = p[6]; g.fillRect(-p[4] / 2, -p[4] / 2 * Math.cos(s * 7 + p[5]), p[4], p[4] * Math.cos(s * 7 + p[5])); g.restore(); }); requestAnimationFrame(f); });
+  }
+
+  /* ---------- where the sounds belong ---------- */
+  ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { touched = true; }, { capture: true, passive: true }); });
+  d.addEventListener('click', function (e) {
+    if (!e.isTrusted) return; var b = e.target.closest && e.target.closest('button,a[href],summary,[role=tab],[role=radio],input[type=checkbox],input[type=radio],select'); if (!b || b.disabled || b.closest('#callOv')) return;
+    play(b.matches('[aria-pressed],[role=tab],[role=radio],input,summary') ? 'pick' : b.matches('a[data-link]') ? 'page' : 'tap');
+  }, true);
+  var bad = /could not|cannot|can't|failed|error|went wrong|not (sent|saved|found|enough|valid|right)|try again|too many|please (enter|write|choose|add)/i;
+  function wrap(name, f) { var old = window[name]; if (typeof old === 'function') window[name] = function () { try { f.apply(null, arguments); } catch (e) { } return old.apply(this, arguments); }; }
+  wrap('toast', function (m) { last = 0; play(bad.test(m) ? 'error' : 'save'); });
+  wrap('notify', function (m, t) { var x = (t || '') + ' ' + m; last = 0; if (/^publish/i.test(t || '')) { play('done'); burst(); } else play(bad.test(x) ? 'error' : 'note'); });
+  var gen = $('goGenerationProgress'), was = '', steps = 0;
+  if (gen) new MutationObserver(function () {
+    var s = gen.hidden ? '' : gen.getAttribute('data-state') || '', n = gen.querySelectorAll('li.completed').length;
+    if (s !== was) { last = 0; if (s === 'working' && was !== 'working') { play('start'); steps = n; } else if (s === 'done' && was === 'working') { play('done'); burst(); } else if (s === 'error') play('error'); was = s; }
+    else if (s === 'working' && n > steps) play('step', n); steps = n;
+  }).observe(gen, { attributes: true, subtree: true, attributeFilter: ['data-state', 'hidden', 'class'] });
+  var unread = -1; setInterval(function () { try { if (!S.user) { unread = -1; return; } if (!S.convs) return; var n = S.convs.reduce(function (a, c) { return a + (c.unread || 0); }, 0); if (unread >= 0 && n > unread) { last = 0; play('message'); } unread = n; } catch (e) { } }, 2000);
+
+  /* ---------- the home film: a room that opens as you scroll; it starts only when asked ---------- */
+  var film = $('gsFilm'), amb = null, ambOn = false, hb = $('gsSound');
+  function room() {
+    var g = ac.createGain(), f = ac.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 500; f.connect(g); g.connect(out);
+    [98, 146.8, 196, 246.9, 293.7].forEach(function (hz, i) { [-4, 5].forEach(function (c) { var o = ac.createOscillator(), v = ac.createGain(), l = ac.createOscillator(), lv = ac.createGain(); o.type = i < 2 ? 'triangle' : 'sine'; o.frequency.value = hz; o.detune.value = c; v.gain.value = .05; l.frequency.value = .04 + i * .017; lv.gain.value = .03; l.connect(lv); lv.connect(v.gain); o.connect(v); v.connect(f); o.start(); l.start(); }); });
+    return { g: g, f: f };
+  }
+  function follow() { if (!ambOn || !amb || !film) return; var r = film.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight))), here = r.bottom > innerHeight * .3 && film.offsetParent; amb.f.frequency.setTargetAtTime(420 + p * 2300, ac.currentTime, .4); amb.g.gain.setTargetAtTime(here && !d.hidden ? .55 : 0, ac.currentTime, .5); }
+  function ambient(v) { touched = true; if (v && !ctx()) return; if (v && !amb) amb = room(); ambOn = v; if (v) follow(); else if (amb) amb.g.gain.setTargetAtTime(0, ac.currentTime, .3); if (hb) { hb.setAttribute('aria-pressed', v); hb.querySelector('span').textContent = v ? 'Music on' : 'Play music'; } }
+  if (hb) { if (!AC) hb.hidden = true; else hb.addEventListener('click', function () { ambient(!ambOn); }); }
+  addEventListener('scroll', follow, { passive: true }); d.addEventListener('visibilitychange', follow); setInterval(follow, 1500);
+
+  /* ---------- one switch ---------- */
+  var tg = $('goSoundTg'); function label() { if (tg) { tg.textContent = on ? 'Sounds: on' : 'Sounds: off'; tg.setAttribute('aria-pressed', on); } }
+  function set(v) { on = v; try { localStorage.setItem('goSound', v ? 'on' : 'off'); } catch (e) { } if (!v) ambient(false); label(); if (v) { last = 0; play('save'); } }
+  if (tg) { if (!AC) tg.hidden = true; else tg.addEventListener('click', function () { set(!on); }); } label();
+  window.GoSound = { play: play, burst: burst, set: set, get on() { return on; }, get music() { return ambOn; } };
+
+  /* ---------- scroll tours: keep the visitor's language, and bring a tried place into AI Studio ---------- */
+  function bgOn() { try { return localStorage.getItem('goLang') === 'bg'; } catch (e) { return false; } }
+  d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/tours"]'); if (a && bgOn() && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=bg'; }, true);
+  var wf = $('gsWalkF'); if (wf) wf.addEventListener('submit', function (e) { e.preventDefault(); var v = $('gsWalkI').value.trim(); if (v.length < 3) { $('gsWalkI').focus(); return; } location.href = '/tours/preview?d=' + encodeURIComponent(v) + (bgOn() ? '&lang=bg' : ''); });
+  var q = new URLSearchParams(location.search).get('tour'); try { if (q !== null) sessionStorage.setItem('goTourText', q.slice(0, 300)); q = sessionStorage.getItem('goTourText'); } catch (e) { }
+  if (q !== null && q !== undefined) { var n = 0, iv = setInterval(function () { var v = $('v-aisites'), c = d.querySelector('.pk-card[data-pk="ptour"]'), t = $('aiDesc'); if (++n > 900) { clearInterval(iv); return; } if (!S.user || !v || !v.classList.contains('active') || !c || !t) return; clearInterval(iv); try { sessionStorage.removeItem('goTourText'); } catch (e) { } c.click(); if (q && !t.value) { t.value = q; t.dispatchEvent(new Event('input', { bubbles: true })); } }, 400); }
+})();
+</script>
+<!-- gold-sound:end -->
 </body>
 </html>
