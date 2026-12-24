@@ -10106,6 +10106,62 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
   });
 })();
 
+/* AI generator page: format choice, live preview and photo repaint. The home page does not own this code. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  /* ---------- AI builder: chat on the left, live preview on the right ---------- */
+  (function () {
+    var panel = $('aiFormPanel'); if (!panel || panel.parentNode.querySelector('.aib')) return;
+    var wrap = document.createElement('div'); wrap.className = 'aib';
+    var left = document.createElement('div'); left.className = 'aib-left';
+    var right = document.createElement('aside'); right.className = 'aib-right';
+    panel.parentNode.insertBefore(wrap, panel); left.appendChild(panel); wrap.appendChild(left); wrap.appendChild(right);
+    var h2 = panel.querySelector('h2'); if (h2) h2.textContent = 'New creation';
+    // chat transcript + format chips
+    var chat = document.createElement('div'); chat.className = 'aib-chat'; chat.innerHTML = '<div class="b u" id="aibU" hidden></div><div class="b a" id="aibA">Tell me what to build. I can make a website, a presentation, a brochure, a 3D showcase, a digital menu, a business card, a price calculator or a styled QR code.</div>';
+    var chips = document.createElement('div'); chips.className = 'aib-chips';
+    var fm = [
+      ['G', 'Films', 'Moving pictures you can share'],
+      ['tour', 'AI video tour', 'A short film made from one photo or a description'],
+      ['ptour', 'Scroll tour', 'Realistic pictures you scroll through, made from your words'],
+      ['G', 'Pages', 'Something people open with a link'],
+      ['', 'Website', 'A full website with its own link'],
+      ['showcase', '3D showcase', 'A website with a moving 3D scene behind it'],
+      ['presentation', 'Presentation', 'Slides you can also download as PowerPoint'],
+      ['brochure', 'Brochure', 'A catalog with pages that flip'],
+      ['G', 'Tools', 'Small helpers for your business'],
+      ['menu', 'Digital menu', 'A menu guests open by scanning a QR code'],
+      ['card', 'Business card', 'A digital card with your contact details'],
+      ['estimator', 'Price estimator', 'A calculator that shows customers a price'],
+      ['qr', 'QR code', 'A free QR code in your own style']];
+    fm.forEach(function (f) {
+      if (f[0] === 'G') { var g = document.createElement('div'); g.className = 'aib-grp'; g.innerHTML = '<b>' + f[1] + '</b><span>' + f[2] + '</span>'; chips.appendChild(g); return; }
+      var b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b>' + f[1] + '</b><small>' + f[2] + '</small>'; b.setAttribute('data-f', f[0]); b.setAttribute('role', 'radio'); if (f[0] === '') b.className = 'on'; chips.appendChild(b);
+    });
+    var sel = $('aiFormat');
+    var pur = $('aiPurpose'), scn = $('aiScene');
+    function scn3d() { if (scn) scn.hidden = !((pur && pur.value === '3d') || (sel && sel.value === 'showcase')); }
+    if (pur) pur.addEventListener('change', function () { if (pur.value === '3d' && sel && sel.value === '') { sel.value = 'showcase'; } scn3d(); sync(); });
+    function sync() { scn3d(); var v = sel ? sel.value : ''; if (v === 'website') v = ''; Array.prototype.forEach.call(chips.children, function (b) { b.classList.toggle('on', b.getAttribute('data-f') === v); }); }
+    chips.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !sel) return; sel.value = b.getAttribute('data-f'); if (pur && pur.value === '3d' && sel.value !== 'showcase') pur.value = ''; sync(); });
+    if (sel) { sel.addEventListener('change', sync); setInterval(sync, 1500); }
+    if (h2) { h2.parentNode.insertBefore(chat, h2.nextSibling); chat.parentNode.insertBefore(chips, chat.nextSibling); }
+    var gen = panel.querySelector('button.btn'); 
+    panel.addEventListener('click', function (e) { var t = e.target.closest('button'); if (!t || !/generate|create|build/i.test(t.textContent) || !$('aiDesc')) return; var v = $('aiDesc').value.trim(); if (v) { var u = $('aibU'); u.hidden = false; u.textContent = v.length > 160 ? v.slice(0, 157) + '...' : v; $('aibA').textContent = 'Working on it. I will show the result on the right when it is ready.'; } });
+    // preview
+    right.innerHTML = '<div class="pv-top"><span>Live preview</span><em id="pvUrl">Nothing built yet</em></div><div class="pv-frame"><div class="pv-empty" id="pvEmpty"><b>Your result appears here</b><span>Describe your idea on the left. Every website, deck or menu you build is shown on this screen as soon as it is ready.</span></div><iframe id="pvIf" title="Preview of your latest AI website" loading="lazy" hidden></iframe></div><div class="pv-acts"><a class="pv-btn" id="pvOpen" target="_blank" rel="noopener" hidden>Open</a><button class="pv-btn" id="pvQr" type="button" hidden>QR code</button><button class="pv-btn" id="pvCopy" type="button" hidden>Copy link</button><a class="pv-btn" id="pvPpt" download hidden>PowerPoint</a></div>';
+    function show(url) { if (!url || !right.offsetParent || wrap.classList.contains('go-qr-on')) return; var f = $('pvIf'); if (f.getAttribute('data-u') !== url) { f.setAttribute('data-u', url); f.src = url; } f.hidden = false; $('pvEmpty').hidden = true; $('pvUrl').textContent = url.replace(/^https?:\/\//, ''); var o = $('pvOpen'); o.href = url; o.hidden = false; $('pvQr').hidden = false; $('pvCopy').hidden = false; var pp = $('pvPpt'); if (pp) { pp.hidden = true; try { var pu = url.replace(/[?#].*$/, '').replace(/\/$/, '') + '/presentation.pptx'; fetch(pu, { method: 'HEAD', credentials: 'same-origin' }).then(function (r) { if (r.ok && $('pvIf').getAttribute('data-u') === url) { pp.href = pu; pp.hidden = false; } }).catch(function () {}); } catch (e) {} } }
+    function refresh() { try { var d = window.S && S.sitesInfo; if (!d || !d.sites) return; var ai = d.sites.filter(function (x) { return x.siteUrl && x.aiGenerated; }); var cur = ai.filter(function (x) { return x.id === d.currentId; })[0] || ai[ai.length - 1] || null; if (cur) show(cur.siteUrl); } catch (e) {} }
+    $('pvQr').addEventListener('click', function () { if (window.openSiteQr) openSiteQr(); });
+    $('pvCopy').addEventListener('click', function () { var u = $('pvIf').getAttribute('data-u'); if (u && navigator.clipboard) navigator.clipboard.writeText(u); this.textContent = 'Copied'; var b = this; setTimeout(function () { b.textContent = 'Copy link'; }, 1600); });
+    var ol = window.loadSites; if (typeof ol === 'function') { window.loadSites = async function () { var r = await ol.apply(this, arguments); refresh(); return r; }; }
+    setInterval(function () { var v = $('v-aisites'); if (v && v.classList.contains('active')) refresh(); }, 4000);
+    setTimeout(refresh, 1200);
+  })();
+  [800, 2400, 5000].forEach(function (ms) { setTimeout(function () { try { if (window.paintPhotos) paintPhotos(); } catch (e) {} }, ms); });
+})();
+
 /* v16: questions for every format (slides, pages, currency ...) and a free QR code studio */
 (function () {
   'use strict';
