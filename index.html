@@ -4083,8 +4083,9 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     </div>
     <div class="section" style="padding-top:0"><div class="card" id="buildSitesCard" style="display:none"><h2 style="margin-top:0">Manage websites</h2><p class="sub">Pick which website you want to work on. Everything you open (Studio, offers, orders) belongs to the selected one.</p>
       <p class="sub" id="planLine" style="margin-top:-6px"></p>
-      <div class="row" style="gap:8px;margin:0 0 14px;flex-wrap:wrap"><input type="text" id="tplName" placeholder="New site name" style="flex:1;min-width:150px"><select id="tplKind"><option value="blank">Blank</option><option value="shop">Shop</option><option value="services">Services</option><option value="portfolio">Portfolio</option></select><button class="btn" type="button" onclick="createTemplateSite()" id="tplBtn">Create Agency starter site</button><a class="btn-ghost" href="/ai-sites" data-link>Generate an original AI site</a></div>
-      <div style="overflow-x:auto"><table class="sites-table"><thead><tr><th>Website</th><th>Type</th><th>Link</th><th></th></tr></thead><tbody id="buildSitesBody"></tbody></table></div></div></div>
+      <p class="ks-lab">Create a new website</p><div class="row" style="gap:8px;margin:0 0 14px;flex-wrap:wrap"><input type="text" id="tplName" placeholder="New site name" style="flex:1;min-width:150px"><select id="tplKind" aria-label="Category of the new website"><option value="blank">Blank</option><option value="shop">Shop</option><option value="services">Services</option><option value="portfolio">Portfolio</option></select><button class="btn" type="button" onclick="createTemplateSite()" id="tplBtn">Create Agency starter site</button><a class="btn-ghost" href="/ai-sites" data-link>Generate an original AI site</a></div>
+      <p class="ks-lab">Your websites</p><div class="ks-bar" id="siteKinds" role="group" aria-label="Show websites by category"></div><p class="sub" id="siteKindNone" hidden>There are no websites in this category. Choose a category next to a website to move it here.</p>
+      <div style="overflow-x:auto"><table class="sites-table"><thead><tr><th>No.</th><th>Website</th><th>Category</th><th>Type</th><th>Link</th><th></th></tr></thead><tbody id="buildSitesBody"></tbody></table></div></div></div>
   </div>
 </main>
 
@@ -4781,8 +4782,26 @@ async function loadBuildSites() {
     const L = d.planLimits || {};
     $('planLine').innerHTML = 'Plan: <b>' + esc(L.name || d.plan) + '</b> · ' + d.sites.length + ' / ' + d.cap + ' websites' + (d.plan !== 'agency' ? ' · <a href="#" onclick="payNow(\'agency\');return false">Upgrade</a>' : '');
     const tb = $('tplBtn'); if (tb) { tb.textContent = d.canTemplate ? 'Create new site from template' : 'Create from template (Pro)'; tb.style.opacity = d.canTemplate ? '' : '.75'; }
-    $('buildSitesBody').innerHTML = d.sites.map(x => '<tr class="' + (x.id === d.currentId ? 'cur' : '') + '"><td><b>' + esc(x.siteName) + '</b></td><td>' + (x.aiGenerated ? 'AI' : 'Template') + '</td><td>' + (x.siteUrl ? '<a target="_blank" rel="noopener" href="' + esc(x.siteUrl) + '">' + esc(x.slug || 'open') + '</a>' : '—') + '</td><td>' + (x.id === d.currentId ? '<small>Selected</small>' : '<button class="btn-ghost" type="button" onclick="switchSite(\'' + x.id + '\')">Open</button>') + (!x.isMain || x.siteUrl ? '<button class="site-del" type="button" onclick="deleteSite(\'' + x.id + '\')" aria-label="Delete site: ' + esc(x.siteName) + '">Delete site</button>' : '') + '</td></tr>').join('');
+    $('buildSitesBody').innerHTML = d.sites.map(x => '<tr class="' + (x.id === d.currentId ? 'cur' : '') + '" data-kind="' + esc(x.kind) + '"><td class="ks-n"></td><td data-notr><b data-notr>' + esc(x.siteName) + '</b></td><td><select class="ks-sel" aria-label="Category: ' + esc(x.siteName) + '" onchange="setSiteKind(this,\'' + x.id + '\')">' + SITE_KINDS.map(k => '<option value="' + k[0] + '"' + (k[0] === x.kind ? ' selected' : '') + '>' + k[1] + '</option>').join('') + '</select></td><td>' + (x.aiGenerated ? 'AI' : 'Template') + '</td><td>' + (x.siteUrl ? '<a target="_blank" rel="noopener" href="' + esc(x.siteUrl) + '">' + esc(x.slug || 'open') + '</a>' : '—') + '</td><td>' + (x.id === d.currentId ? '<small>Selected</small>' : '<button class="btn-ghost" type="button" onclick="switchSite(\'' + x.id + '\')">Open</button>') + (!x.isMain || x.siteUrl ? '<button class="site-del" type="button" onclick="deleteSite(\'' + x.id + '\')" aria-label="Delete site: ' + esc(x.siteName) + '">Delete site</button>' : '') + '</td></tr>').join('');
+    showSiteKind(S.siteKind);
   } catch (e) {}
+}
+const SITE_KINDS = [['shop', 'Shop'], ['services', 'Services'], ['portfolio', 'Portfolio'], ['other', 'Other']];
+// Category buttons with counts, and row numbers that restart for each category
+function showSiteKind(kind) {
+  S.siteKind = kind = kind || 'all';
+  const rows = [...document.querySelectorAll('#buildSitesBody tr')], count = k => rows.filter(r => k === 'all' || r.dataset.kind === k).length;
+  $('siteKinds').innerHTML = [['all', 'All'], ...SITE_KINDS].map(k => '<button type="button" aria-pressed="' + (k[0] === kind) + '" onclick="showSiteKind(\'' + k[0] + '\')"><span>' + k[1] + '</span> <b>' + count(k[0]) + '</b></button>').join('');
+  let n = 0;
+  rows.forEach(r => { r.hidden = kind !== 'all' && r.dataset.kind !== kind; r.querySelector('.ks-n').textContent = r.hidden ? '' : ++n; });
+  $('siteKindNone').hidden = n > 0;
+  document.querySelector('#buildSitesCard .sites-table').hidden = !n;
+}
+async function setSiteKind(sel, id) {
+  const row = sel.closest('tr'), old = row.dataset.kind; sel.disabled = true;
+  try { await api('/api/my-sites/' + id + '/kind', { method: 'PUT', body: JSON.stringify({ kind: sel.value }) }); row.dataset.kind = sel.value; showSiteKind(S.siteKind); }
+  catch (e) { sel.value = old; notify(e.message, 'Error'); }
+  sel.disabled = false;
 }
 async function createTemplateSite() {
   const d0 = S.sitesInfo || {};
@@ -9218,7 +9237,16 @@ html body#top#top#top #v-aisites .wn-more{display:flex;flex-wrap:wrap;gap:6px 16
 html body#top#top#top #v-aisites .wn-link,html body#top#top#top #v-aisites .wn-cur{padding:0;border:0;background:none;font:400 12.5px/1.3 Inter,sans-serif;color:rgba(244,242,236,.5)!important;-webkit-text-fill-color:rgba(244,242,236,.5)!important;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 html body#top#top#top #v-aisites .wn-more{align-items:center}
 html body#top#top#top .sites-table td:last-child{text-align:right;white-space:nowrap}
-@media(max-width:700px){html body#top#top#top .sites-table thead{display:none}html body#top#top#top .sites-table,html body#top#top#top .sites-table tbody{display:block;min-width:0}html body#top#top#top .sites-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:12px 0;border-bottom:1px solid #2c2c31}html body#top#top#top .sites-table td{border:0;padding:3px 0}html body#top#top#top .sites-table td:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 0 100%;text-align:left}html body#top#top#top .sites-table .site-del{margin-left:0}}
+@media(max-width:700px){html body#top#top#top .sites-table thead{display:none}html body#top#top#top .sites-table .ks-n{width:auto}html body#top#top#top .sites-table .ks-sel{font-size:16px}html body#top#top#top .sites-table,html body#top#top#top .sites-table tbody{display:block;min-width:0}html body#top#top#top .sites-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:12px 0;border-bottom:1px solid #2c2c31}html body#top#top#top .sites-table td{border:0;padding:3px 0}html body#top#top#top .sites-table td:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 0 100%;text-align:left}html body#top#top#top .sites-table .site-del{margin-left:0}}
+html body#top#top#top .ks-lab{margin:20px 0 10px;font-weight:600;color:#f4f2ec}
+html body#top#top#top .ks-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+html body#top#top#top .ks-bar button{min-height:42px;padding:0 16px;border:1px solid #3a3d44;border-radius:999px;background:transparent;font:500 14px/1 Inter,sans-serif;color:#d9d7d0!important;-webkit-text-fill-color:currentColor!important;cursor:pointer}
+html body#top#top#top .ks-bar button b{margin-left:5px;font-weight:600;opacity:.7}
+html body#top#top#top .ks-bar button[aria-pressed=true]{background:#1a7a5a;border-color:#1a7a5a;color:#fff!important}
+html body#top#top#top .ks-n{width:34px;color:#a9a7a0;font-variant-numeric:tabular-nums}
+html body#top#top#top #tplKind{width:auto;min-width:118px;min-height:48px;padding:0 12px;border-radius:12px}
+html body#top#top#top .ks-sel{width:auto;min-width:118px;min-height:40px;padding:0 10px;border-radius:10px;font-size:14px}
+html body#top#top#top .sites-table tr[hidden],html body#top#top#top .sites-table[hidden]{display:none}
 html body#top#top#top .site-del{min-height:40px;margin-left:8px;padding:0 17px;border:1px solid rgba(255,138,128,.6);border-radius:999px;background:transparent;font:500 14px/1 Inter,sans-serif;color:#ff9c93!important;-webkit-text-fill-color:#ff9c93!important;cursor:pointer}
 html body#top#top#top .site-del:hover{background:#c62f25;border-color:#c62f25;color:#fff!important;-webkit-text-fill-color:#fff!important}
 html body#top#top#top #deleteModal p{color:#cfcbc3;margin:0 0 14px;line-height:1.55}

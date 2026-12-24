@@ -10,6 +10,7 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const { chatNumber, waLink, viberLink } = require('../server/chat-links');
 const { checkIdentity } = require('../server/google-auth');
+const { siteKind } = require('../server/site-kind');
 const { weeklyMail, weekKey } = require('../server/weekly-mail');
 
 test('phone numbers for WhatsApp and Viber', () => {
@@ -29,6 +30,14 @@ test('the weekly email goes out only Monday to Wednesday, in the daytime', () =>
 });
 
 const token = (c) => 'x.' + Buffer.from(JSON.stringify(c)).toString('base64url') + '.y';
+test('website categories', () => {
+  assert.equal(siteKind({ siteKind: 'shop', category: 'Hair salon' }), 'shop', "the owner's choice wins");
+  assert.equal(siteKind({ category: 'Hair salon' }), 'services');
+  assert.equal(siteKind({ siteName: 'TopShoping' }), 'shop');
+  assert.equal(siteKind({ category: 'Фотограф' }), 'portfolio');
+  assert.equal(siteKind({ siteKind: 'x' }), 'other');
+});
+
 test('a Google identity is accepted only when it is meant for this site', () => {
   const ok = { iss: 'https://accounts.google.com', aud: 'me', nonce: 'n', exp: Date.now() / 1000 + 60, email_verified: true, sub: '1', email: 'A@Example.com', given_name: 'A' };
   const opt = { clientId: 'me', nonce: 'n' };
@@ -111,6 +120,14 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     assert.ok(page.includes('https://wa.me/359888123456') && page.includes('viber://chat?number=%2B359888123457'));
     await call('PUT', '/api/site', { auth, body: { whatsapp: '' } });
     assert.ok(!(await call('GET', '/site/' + r.json.user.slug)).text.includes('wa.me/'));
+  });
+  await t.test('a website category is saved only by its owner', async () => {
+    const mine = (await call('GET', '/api/my-sites', { auth })).json.sites[0];
+    assert.equal((await call('PUT', '/api/my-sites/' + mine.id + '/kind', { auth, body: { kind: 'portfolio' } })).status, 200);
+    assert.equal((await call('GET', '/api/my-sites', { auth })).json.sites[0].kind, 'portfolio');
+    assert.equal((await call('PUT', '/api/my-sites/' + mine.id + '/kind', { auth, body: { kind: 'hacked' } })).status, 400);
+    assert.equal((await call('PUT', '/api/my-sites/' + new mongoose.Types.ObjectId() + '/kind', { auth, body: { kind: 'shop' } })).status, 403);
+    assert.equal((await call('PUT', '/api/my-sites/' + mine.id + '/kind', { body: { kind: 'shop' } })).status, 401);
   });
   await t.test('test email and switching the weekly email off', async () => {
     mails.length = 0;

@@ -1282,5 +1282,14 @@
 "Contacts": "Контакти",
 "Save contacts": "Запази контактите",
 "Your contacts are saved and already on your website.": "Контактите са запазени и вече са на сайта ти.",
-"Your contacts are saved.": "Контактите са запазени."
+"Your contacts are saved.": "Контактите са запазени.",
+"Create a new website": "Създай нов сайт",
+"Your websites": "Твоите сайтове",
+"No.": "№",
+"Category": "Категория",
+"Category of the new website": "Категория на новия сайт",
+"Show websites by category": "Покажи сайтовете по категория",
+"There are no websites in this category. Choose a category next to a website to move it here.": "В тази категория няма сайтове. Избери категория до някой сайт, за да го преместиш тук.",
+"Could not save the category.": "Категорията не се запази.",
+"Choose a category from the list.": "Избери категория от списъка."
 }

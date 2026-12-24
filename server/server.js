@@ -21,6 +21,7 @@ const { checkoutEntitlement } = require('./billing');
 const { cleanTree } = require('./html-clean');
 const pageAssets = require('./page-assets');
 const { chatNumber, waLink, viberLink } = require('./chat-links');
+const { KINDS: SITE_KINDS, siteKind } = require('./site-kind');
 const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
@@ -174,6 +175,7 @@ const UserSchema = new mongoose.Schema({
   verificationStatus: { type: String, enum: ['none', 'pending', 'approved', 'rejected'], default: 'none' },
   slug: { type: String, unique: true, sparse: true },
   category: String,
+  siteKind: String, // shop, services, portfolio or other: the owner's own grouping of websites
   city: String,
   theme: { type: String, default: 'gold' },
   layout: { type: String, enum: ['signature','editorial','market','neon','mono','atelier','arcade','aurora'], default: 'signature' },
@@ -5945,7 +5947,7 @@ app.get('/api/my-sites', authenticateToken, async (req, res) => {
       },
       freeActiveSite: subs.find(x => x.aiGenerated) ? { id: String(subs.find(x => x.aiGenerated)._id), siteName: subs.find(x => x.aiGenerated).siteName || 'AI website', slug: subs.find(x => x.aiGenerated).slug, siteUrl: subs.find(x => x.aiGenerated).slug ? `${PUBLIC_BASE}/site/${subs.find(x => x.aiGenerated).slug}` : null } : null,
       currentId: String(req.user.id), rootId: String(root._id), cap: SITE_CAP(root), plan: planOf(root), planLimits: limitsOf(root), canTemplate: hasFeature(root, 'templateSites'), aiReady: !!process.env.OPENROUTER_API_KEY,
-      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, format: (u.aiPage && u.aiPage.format) || 'website', tour: (u.aiPage && u.aiPage.format === 'tour') ? goTourPublicState(u) : (u.aiPage && u.aiPage.format === 'ptour') ? { status: 'done' } : undefined, isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
+      sites: all.map(u => ({ id: String(u._id), siteName: u.siteName || 'Untitled', slug: u.slug, published: !!u.published, aiGenerated: !!u.aiGenerated, kind: siteKind(u), format: (u.aiPage && u.aiPage.format) || 'website', tour: (u.aiPage && u.aiPage.format === 'tour') ? goTourPublicState(u) : (u.aiPage && u.aiPage.format === 'ptour') ? { status: 'done' } : undefined, isMain: String(u._id) === String(root._id), siteUrl: u.slug ? `${PUBLIC_BASE}/site/${u.slug}` : null }))
     });
   } catch (e) { console.error('[my-sites] Cannot load account sites:', e); res.status(500).json({ message: 'Could not load your sites. Check server logs and MongoDB connection.' }); }
 });
@@ -5958,6 +5960,17 @@ app.post('/api/my-sites/:id/token', authenticateToken, async (req, res) => {
     const currentTarget = isOwnerAcct(root) ? await User.findById(target._id) : target;
     res.json({ token: await signToken(currentTarget), user: publicUser(currentTarget) });
   } catch (e) { res.status(500).json({ message: 'Could not switch site.' }); }
+});
+
+app.put('/api/my-sites/:id/kind', authenticateToken, async (req, res) => {
+  try {
+    const kind = String((req.body && req.body.kind) || '');
+    if (!okId(req.params.id) || !SITE_KINDS.includes(kind)) return res.status(400).json({ message: 'Choose a category from the list.' });
+    const root = await familyOf(req.user.id);
+    const done = root && await User.updateOne({ _id: req.params.id, $or: [{ _id: root._id }, { ownerId: root._id }] }, { $set: { siteKind: kind } });
+    if (!done || !done.matchedCount) return res.status(403).json({ message: 'Not allowed.' });
+    res.json({ ok: true, kind });
+  } catch (e) { console.error('[my-sites] kind', e.message); res.status(500).json({ message: 'Could not save the category.' }); }
 });
 
 // Removes a website. Extra sites disappear completely. The main site shares its record with the
@@ -5973,7 +5986,7 @@ app.delete('/api/my-sites/:id', authenticateToken, async (req, res) => {
     if (isMain) {
       await User.updateOne({ _id: root._id }, {
         $set: { published: false, bookingEnabled: false, verificationStatus: 'none', theme: 'gold', layout: 'signature', font: 'sans', sellerBio: '', announcementText: '', faqItems: [] },
-        $unset: { siteName: 1, slug: 1, category: 1, categoryLabel: 1, city: 1, phone: 1, address: 1, hours: 1, facebook: 1, instagram: 1, whatsapp: 1, viber: 1, logoUrl: 1, design: 1, designDraft: 1, aiPage: 1, brochure: 1 }
+        $unset: { siteName: 1, slug: 1, siteKind: 1, category: 1, categoryLabel: 1, city: 1, phone: 1, address: 1, hours: 1, facebook: 1, instagram: 1, whatsapp: 1, viber: 1, logoUrl: 1, design: 1, designDraft: 1, aiPage: 1, brochure: 1 }
       });
     } else await User.deleteOne({ _id: target._id, ownerId: root._id });
     const mine = { sellerId: target._id };
@@ -7625,7 +7638,7 @@ app.post('/api/my-sites/create', authenticateToken, async (req, res) => {
     const sub = new User({
       firstName: root.firstName, lastName: root.lastName, email: `site-${root._id}-${Date.now().toString(36)}@sites.goldoffer.local`, password: root.password,
       subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, emailVerified: true,
-      siteName: name, category: cleanStr(req.body.category, 80), theme: tpl.theme, layout: tpl.layout, font: 'sans',
+      siteName: name, siteKind: SITE_KINDS.includes(req.body.template) ? req.body.template : undefined, category: cleanStr(req.body.category, 80), theme: tpl.theme, layout: tpl.layout, font: 'sans',
       lang: root.lang || 'en', siteLang: root.siteLang || 'en', published: true, notifyEmail: root.notifyEmail || root.email
     });
     sub.slug = await uniqueSlug(req.body.slug || name, sub._id);
