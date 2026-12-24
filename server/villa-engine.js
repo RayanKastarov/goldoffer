@@ -9,7 +9,7 @@
   var small = Math.min(innerWidth, innerHeight) < 560;
   /* the house the customer described; older pages have no description and stay a one-floor villa with a pool */
   var hs = cfg.house || { floors: 1, cars: 0, pool: true, rooms: [] }, N = Math.min(6, Math.max(1, hs.floors | 0)), CARS = Math.min(4, Math.max(0, hs.cars | 0)), POOL = hs.pool !== false;
-  var T = Object.assign({ floor: 'Floor %a of %b', play: 'Play tour', pause: 'Pause', hint: 'Scroll to walk through the villa', again: 'Walk again', call: 'Call to book a viewing' }, cfg.words || {});
+  var T = Object.assign({ floor: 'Floor %a of %b', play: 'Play tour', sound: 'Sound', mute: 'Sound off', pause: 'Pause', hint: 'Scroll to walk through the villa', again: 'Walk again', call: 'Call to book a viewing' }, cfg.words || {});
 
   Promise.all([import('three'), import('three/addons/environments/RoomEnvironment.js').catch(function () { return null; }), import('three/addons/utils/BufferGeometryUtils.js').catch(function () { return null; })]).then(function (m) {
     start(m[0], m[1], m[2]);
@@ -418,7 +418,7 @@
       + '@media(max-width:700px){.gv-rail{display:none}.gv-card{left:12px;width:calc(100vw - 24px);bottom:76px;padding:18px 18px 16px;border-radius:20px}.gv-card p{font-size:14px;line-height:1.5}.gv-card h2{font-size:22px;margin:8px 0 8px}.gv-f{margin-top:12px;gap:6px}.gv-f li{padding:6px 10px;font-size:12px}.gv-cta{margin-top:14px}.gv-btn{padding:10px 16px}.gv-top{left:14px;right:14px;top:14px}.gv-hint{bottom:auto;top:64px}body.go-site-owner .gv-card{bottom:120px}}';
     document.head.appendChild(st);
     var ui = document.createElement('div'); ui.id = 'gv-ui';
-    ui.innerHTML = '<div class="gv-bar" id="gv-bar"></div><div class="gv-top"><div class="gv-brand"><b>' + esc(cfg.name || 'Villa') + '</b><span>' + esc(cfg.tagline || 'Walk through') + '</span><em id="gv-floor"></em></div><button type="button" class="gv-btn" id="gv-play">' + esc(T.play) + '</button></div>'
+    ui.innerHTML = '<div class="gv-bar" id="gv-bar"></div><div class="gv-top"><div class="gv-brand"><b>' + esc(cfg.name || 'Villa') + '</b><span>' + esc(cfg.tagline || 'Walk through') + '</span><em id="gv-floor"></em></div><button type="button" class="gv-btn" id="gv-play">' + esc(T.play) + '</button><button type="button" class="gv-btn" id="gv-sound" aria-pressed="false">' + esc(T.sound) + '</button></div>'
       + '<div class="gv-rail" id="gv-rail"></div><div class="gv-card" id="gv-card"></div><div class="gv-hint" id="gv-hint">' + esc(T.hint) + '</div>';
     var spacer = document.createElement('div'); spacer.id = 'gv-spacer';
     document.body.appendChild(cv); document.body.appendChild(ui); document.body.appendChild(spacer);
@@ -454,8 +454,27 @@
     play.addEventListener('click', function () { if (playing) { stopPlay(); return; } if (prog() > .985) window.scrollTo(0, 0); playing = true; play.textContent = T.pause; });
     ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { if (playing) stopPlay(); }, { passive: true }); });
     addEventListener('scroll', function () { if (!userMoved && scrollY > 8) { userMoved = true; hint.classList.add('off'); } }, { passive: true });
+    /* sound, made here: steps in the rhythm of the walk, wind outside and a quiet room inside; off until it is asked for */
+    var sbtn = ui.querySelector('#gv-sound'), AC = window.AudioContext || window.webkitAudioContext, ac = null, vol = null, wind = null, windF = null, noise = null, sOn = false, lastStep = 0, foot = 0;
+    var OUT = /arriv|garden|pool|terrace|roof|finale|drive|gate|front/;
+    if (!AC) sbtn.hidden = true;
+    sbtn.addEventListener('click', function () {
+      sOn = !sOn; sbtn.setAttribute('aria-pressed', sOn); sbtn.textContent = sOn ? T.mute : T.sound;
+      if (sOn && !ac) {
+        ac = new AC(); vol = ac.createGain(); vol.gain.value = 0; vol.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); var a = noise.getChannelData(0), b = 0, n = a.length, i; for (i = 0; i < n; i++) { b = (b + .02 * (Math.random() * 2 - 1)) / 1.02; a[i] = b * 3.2; } for (i = 0; i < 3000; i++) a[i] = a[i] * i / 3000 + a[n - 3000 + i] * (1 - i / 3000);
+        var s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.loopEnd = (n - 3000) / ac.sampleRate; windF = ac.createBiquadFilter(); windF.type = 'lowpass'; windF.frequency.value = 500; wind = ac.createGain(); wind.gain.value = .15; s.connect(windF); windF.connect(wind); wind.connect(vol); s.start();
+      }
+      if (ac) { if (sOn) ac.resume(); vol.gain.setTargetAtTime(sOn ? .8 : 0, ac.currentTime, .3); lastStep = cur * TOTAL; }
+    });
+    function hear() {
+      if (!sOn || !ac) return; var si = 0; for (var q = 0; q < STOPS.length; q++) if (cur >= STOPS[q].a) si = q; var out = OUT.test(STOPS[si].k), t = ac.currentTime;
+      windF.frequency.setTargetAtTime(out ? 900 : 240, t, .5); wind.gain.setTargetAtTime(out ? .3 : .1, t, .5);
+      var at = cur * TOTAL; if (Math.abs(at - lastStep) < .62 || now0 - foot < 250) return; lastStep = at; foot = now0;
+      var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = out ? 'bandpass' : 'lowpass'; f.frequency.value = (out ? 1500 : 420) * (.9 + Math.random() * .25); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(out ? .7 : 1, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (out ? .16 : .12)); s.connect(f); f.connect(g); g.connect(vol); s.start(t, Math.random() * 2, .2);
+    }
+    var now0 = 0;
     function frame(now) {
-      if (!run) return; requestAnimationFrame(frame);
+      if (!run) return; now0 = now; hear(); requestAnimationFrame(frame);
       var raw = now - last, dt = Math.min(.1, raw / 1000); last = now;
       if (playing) { var nx = scrollY + maxScroll() * 2.4 / TOTAL * dt * (small ? 1.05 : 1); if (nx >= maxScroll()) { window.scrollTo(0, maxScroll()); stopPlay(); } else window.scrollTo(0, nx); }
       tgt = prog();

@@ -11605,6 +11605,8 @@ body#top#top#top#top#top #teDlg footer{flex-wrap:wrap!important;gap:8px 16px!imp
 body#top#top#top#top#top #teDlg footer p{flex-basis:100%!important}
 body#top#top#top#top#top #teDlg footer p:empty{display:none!important}
 }
+body#top#top#top#top#top #tpTry{display:inline-flex!important;width:fit-content!important;margin:14px 0 4px!important;min-height:44px!important;align-items:center!important}
+body#top#top#top#top#top #tpTry[hidden]{display:none!important}
 </style>
 <script id="gold-app-js">
 /* Workspace: setup steps, dashboard overview, command menu, card light. Everything shown comes from the account's own data. */
@@ -11783,6 +11785,15 @@ body#top#top#top#top#top #teDlg footer p:empty{display:none!important}
     try { T = await api('/api/tours/' + id); if (!dlg) make(); dlg.querySelector('#teTag').value = T.tagline; dlg.querySelectorAll('[name=teLight]').forEach(function (r) { r.checked = r.value === T.light; }); dlg.querySelector('footer a').href = b.getAttribute('data-url') || '#'; say(''); rows(); dlg.showModal(); }
     catch (x) { notify(x.message, 'Error'); } b.disabled = false;
   });
+})();
+
+/* The tour format has a free try: the same words, example photos, no points */
+(function () {
+  'use strict';
+  var d = document, info = d.getElementById('foInfo'), sel = d.getElementById('aiFormat'), desc = d.getElementById('aiDesc'); if (!info || !sel || !desc) return;
+  var a = d.createElement('a'); a.id = 'tpTry'; a.className = 'wn-btn'; a.target = '_blank'; a.rel = 'noopener'; a.href = '/tours'; a.textContent = 'Try it free with example photos'; info.parentNode.insertBefore(a, info.nextSibling);
+  function put() { a.hidden = sel.value !== 'ptour'; var v = desc.value.trim().slice(0, 300); a.href = v.length > 2 ? '/tours/preview?d=' + encodeURIComponent(v) : '/tours'; }
+  desc.addEventListener('input', put); sel.addEventListener('change', put); a.addEventListener('pointerdown', put); a.addEventListener('focus', put); new MutationObserver(put).observe(info, { childList: true, characterData: true, subtree: true }); d.addEventListener('click', function () { setTimeout(put, 30); }); put();
 })();
 </script>
 <!-- gold-app:end -->

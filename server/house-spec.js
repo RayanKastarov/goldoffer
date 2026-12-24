@@ -50,7 +50,7 @@ const TEXT = {
 };
 const WORDING = {
   en: { floor: 'Floor %a of %b', play: 'Play tour', pause: 'Pause', hint: 'Scroll to walk through the house', again: 'Walk again', call: 'Call to book a viewing', floors: 'floors', cars: 'cars', garage: 'garage for % cars', garage1: 'garage', pool: 'pool' },
-  bg: { floor: 'Етаж %a от %b', play: 'Пусни обиколката', pause: 'Пауза', hint: 'Скролвай, за да вървиш из къщата', again: 'Обиколи пак', call: 'Обади се за оглед', floors: 'етажа', cars: 'коли', garage: 'гараж за % коли', garage1: 'гараж', pool: 'басейн' }
+  bg: { floor: 'Етаж %a от %b', play: 'Пусни обиколката', pause: 'Пауза', sound: 'Звук', mute: 'Спри звука', hint: 'Скролвай, за да вървиш из къщата', again: 'Обиколи пак', call: 'Обади се за оглед', floors: 'етажа', cars: 'коли', garage: 'гараж за % коли', garage1: 'гараж', pool: 'басейн' }
 };
 // Words for each place; the AI may replace them later
 function houseWords(h, lang) {
