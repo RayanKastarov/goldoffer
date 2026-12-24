@@ -3718,6 +3718,17 @@ body .card .in p,body .card .in small{color:#435b79!important;-webkit-text-fill-
 body .card .in .more,body .card .in a:not(.btn){color:#2057b0!important;-webkit-text-fill-color:#2057b0!important}
 body .card .in a:hover{text-decoration:underline!important}
 
+/* Dark layouts keep light text wherever the page background itself stays dark. */
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cine-copy h1,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cine-copy h1 *,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .bar>a,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .bar>a b,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .bar>b,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .sec-head h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cine-copy .cine-sub,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cine-eyebrow,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-panel .cine-eyebrow,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-panel p,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .sec-head span,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .sec-head a{color:rgba(255,255,255,.76)!important;-webkit-text-fill-color:rgba(255,255,255,.76)!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cine-copy .abtn:not(.pri),body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-panel h2,body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-panel h2 *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats div{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats b{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats span{color:rgba(255,255,255,.76)!important;-webkit-text-fill-color:rgba(255,255,255,.76)!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-canvas{background:#12141c!important;border-color:rgba(255,255,255,.12)!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .bar{background-color:rgba(8,10,16,.9)!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .hero-fade{background:none!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .reveal-band .copyline.on{color:#fff!important}
 @media(max-width:680px){body .bar{left:8px!important;right:8px!important;top:8px!important}body .bar nav a{padding:7px 10px!important}}
 </style>`;
 
@@ -9068,7 +9079,7 @@ app.get(PAGE_ROUTES, (req, res) => {
 
 // Site icon: gold gradient square with a dark "G"
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd700"/><stop offset="1" stop-color="#ff8c00"/></linearGradient></defs>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dda4"/><stop offset=".5" stop-color="#d2a955"/><stop offset="1" stop-color="#9a7331"/></linearGradient></defs>
 <rect width="64" height="64" rx="14" fill="url(#g)"/>
 <text x="32" y="46" font-size="38" font-weight="800" text-anchor="middle" fill="#1a1a1a" font-family="Arial, Helvetica, sans-serif">G</text></svg>`;
 app.get('/manifest.webmanifest',(req,res)=>res.type('application/manifest+json').json({name:'GoldOffer Studio',short_name:'GoldOffer',start_url:'/',scope:'/',display:'standalone',background_color:'#05070b',theme_color:'#05070b',icons:[{src:'/favicon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}));
@@ -9076,6 +9087,14 @@ app.get('/favicon.svg', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(FAVICON_SVG);
 });
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/favicon.svg'));
+
+// Pictures of the home page: only .webp files inside /media are ever served.
+const MEDIA_DIR = path.join(__dirname, '..', 'media');
+app.get('/media/:name', (req, res) => {
+  if (!/^[a-z0-9-]+\.webp$/.test(req.params.name)) return res.status(404).end();
+  res.sendFile(req.params.name, { root: MEDIA_DIR, maxAge: '30d' }, err => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
+});
+app.get('/goldoffer-hero.webp', (req, res) => res.redirect(301, '/media/og.webp'));
 
 app.get('/goldoffer-demo.mp4',(req,res)=>{const file=findFile('goldoffer-demo.mp4');if(!file)return res.sendStatus(404);res.type('video/mp4').set('Cache-Control','public, max-age=86400');res.sendFile(file)});
 
