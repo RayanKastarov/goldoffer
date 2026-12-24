@@ -2987,7 +2987,7 @@ app.get('/api/system/release', authenticateToken, async (req, res) => { const h 
 // ---------- Public customer site: dark luxury design, neon cards, 3D parallax ----------
 const okImg = (u) => /^https:\/\//.test(u || '');
 const galleryOf = (o) => {
-  const list = (o.images && o.images.length ? o.images : (o.imageUrl ? [o.imageUrl] : [])).filter(okImg);
+  const list = (o.images && o.images.length ? o.images : (o.imageUrl ? [o.imageUrl] : [])).filter(u => okImg(u) || (o.demo && /^\/media\/d-[a-z0-9]+\.webp$/.test(u)));
   return list.slice(0, MAX_GALLERY);
 };
 const HEART_PATH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 5 6 5c2 0 3.4 1.1 4 2.2.6-1.1 2-2.2 4-2.2 3.3 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21z"/></svg>';
@@ -3725,6 +3725,10 @@ body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .cine-hero .cin
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats div{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important}
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats b{color:#fff!important;-webkit-text-fill-color:#fff!important}
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-stats span{color:rgba(255,255,255,.76)!important;-webkit-text-fill-color:rgba(255,255,255,.76)!important}
+body[class][class][class] .cine-hero .cine-copy .abtn.pri{-webkit-text-fill-color:currentColor!important}
+body[class][class][class] .cine-hero .tile .tg{background:rgba(10,10,12,.84)!important}
+body[class][class][class] .cine-hero .tile .tg :is(span,b){color:#fff!important;-webkit-text-fill-color:#fff!important}
+body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .detail :is(h1,h2,h3,label){color:#fff!important;-webkit-text-fill-color:#fff!important}
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .story-canvas{background:#12141c!important;border-color:rgba(255,255,255,.12)!important}
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .bar{background-color:rgba(8,10,16,.9)!important}
 body:is(.layout-neon,.layout-mono,.layout-arcade,.layout-aurora) .hero-fade{background:none!important}
@@ -9087,6 +9091,17 @@ app.get('/favicon.svg', (req, res) => {
   res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(FAVICON_SVG);
 });
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/favicon.svg'));
+
+// Example sites for the home page. Rendered by the same code as customer sites, without touching the database.
+const { DEMO_SITES, demoHtml } = require('./demo-sites');
+app.get(['/demo/:key', '/demo/:key/offer/:id'], (req, res) => {
+  const demo = Object.prototype.hasOwnProperty.call(DEMO_SITES, req.params.key) ? DEMO_SITES[req.params.key] : null;
+  const offer = demo && req.params.id ? demo.offers.find(o => o._id === req.params.id) : null;
+  if (!demo || (req.params.id && !offer)) return res.status(404).send('Example not found.');
+  const user = { ...demo.user, _offerOpts: demo.offers.map(o => ({ id: o._id, title: o.title })) };
+  const html = offer ? renderOfferPage(user, offer, demo.offers.filter(o => o !== offer), false) : renderSite(user, demo.offers, false);
+  res.set({ 'Content-Security-Policy': SITE_CSP, 'X-Robots-Tag': 'noindex', 'Cache-Control': 'public, max-age=3600' }).send(demoHtml(req.params.key, html));
+});
 
 // Pictures of the home page: only .webp files inside /media are ever served.
 const MEDIA_DIR = path.join(__dirname, '..', 'media');
