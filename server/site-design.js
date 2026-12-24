@@ -549,7 +549,7 @@ aurora: `
 body{background:linear-gradient(180deg,#DCE7FF 0,#F7E9F3 900px,var(--bg) 1700px) no-repeat,var(--bg)}
 .bar{margin:14px auto 0;width:min(100% - 32px,1240px);padding:8px 12px 8px 24px;top:calc(var(--top) + 12px);background:#FFFFFF;border-radius:999px;box-shadow:0 10px 34px rgba(60,80,170,.14)}
 .au-h{position:relative;min-height:calc(94svh - 90px);display:grid;place-content:center;justify-items:center;text-align:center;padding:60px 24px}
-.au-h h1{font-size:min(clamp(3rem,9.4vw,9rem),calc(86*var(--vw)/var(--w)));max-width:11ch}
+.au-h h1{font-size:min(clamp(3rem,9.4vw,9rem),calc(86*var(--vw)/var(--w)));max-width:min(11ch,54vw)}
 .au-h p{font-size:clamp(1.15rem,1.7vw,1.45rem);line-height:1.5;max-width:44ch;margin:24px 0 32px}
 .au-h .actions{justify-content:center}
 .au-o{position:absolute;overflow:hidden;border-radius:50%;animation:auf 9s ease-in-out infinite alternate}
@@ -568,7 +568,7 @@ body{background:linear-gradient(180deg,#DCE7FF 0,#F7E9F3 900px,var(--bg) 1700px)
 .pic{aspect-ratio:5/4}.in{padding:20px 14px 14px}.in h3{font-size:1.7rem}
 .sp-section .card{translate:none}.meet{background:none;color:inherit}.meet .wrap{background:var(--s);color:var(--si);border-radius:56px;padding:clamp(28px,5vw,76px)}
 footer{background:#FFFFFF;color:var(--ink)}
-@media(max-width:760px){.bar{padding:6px 8px 6px 18px}.au-h{min-height:calc(92svh - 70px);padding:30px 18px}.au-h h1{font-size:min(15.5vw,calc(128vw/var(--w)))}.au-o.o1{width:28vw;height:28vw;top:3%}.au-o.o2{width:22vw;height:30vw;top:1%}.au-o.o3{width:24vw;height:32vw;bottom:1%}.au-o.o4{width:30vw;height:30vw;bottom:2%}.au-h{align-content:center}
+@media(max-width:760px){.bar{padding:6px 8px 6px 18px}.au-h{min-height:calc(92svh - 70px);padding:30px 18px}.au-h h1{font-size:min(15.5vw,calc(128vw/var(--w)));max-width:11ch}.au-o.o1{width:28vw;height:28vw;top:3%}.au-o.o2{width:22vw;height:30vw;top:1%}.au-o.o3{width:24vw;height:32vw;bottom:1%}.au-o.o4{width:30vw;height:30vw;bottom:2%}.au-h{align-content:center}
 .au-z>*{width:80vw;height:56svh;margin:-28svh 0 0 -40vw;transform:translate3d(calc(var(--x)*16vw),calc(var(--y)*7vh),var(--z))}.au-z .cap{left:12px;right:12px;bottom:12px;padding:12px 18px;border-radius:22px}
 .grid{gap:14px}.card{border-radius:26px;padding:8px}.card:nth-child(even){translate:0 24px}.pic{border-radius:20px;aspect-ratio:1}.in{padding:12px 8px 8px}.in h3{font-size:1.04rem}.meet .wrap{width:calc(100% - 24px);border-radius:36px}}`,
 

@@ -3212,6 +3212,8 @@ const STOCK = [
   [/cloth|fashion|boutique|tailor|shoe/i, ['wear1', 'wear3', 'wear4', 'wear2']],
   [/\bcar\b|\bcars\b|auto|vehicle|garage/i, ['auto1', 'auto2', 'auto3', 'auto4']],
   [/beaut|hair|salon|nail|\bspa\b|barber|make-?up/i, ['beauty1', 'beauty2', 'beauty3', 'beauty4']],
+  [/party|parties|birthday|\bkids?\b|child|kindergarten/i, ['party1', 'party2', 'party3', 'party4']],
+  [/\bgam(e|es|ing)\b|arcade/i, ['game4', 'game1', 'game3', 'game2']],
   [/plumb|electric|repair|handyman|construct|build/i, ['loc2', 'loc3', 'loc4', 'loc5']]
 ];
 function stockPhotos(user, kind) {
@@ -5914,16 +5916,26 @@ app.post('/api/my-sites/:id/token', authenticateToken, async (req, res) => {
   } catch (e) { res.status(500).json({ message: 'Could not switch site.' }); }
 });
 
+// Removes a website. Extra sites disappear completely. The main site shares its record with the
+// account, so only the website part is cleared: login, plan, points, orders, customers and messages stay.
 app.delete('/api/my-sites/:id', authenticateToken, async (req, res) => {
   try {
+    if (!okId(req.params.id)) return res.status(400).json({ message: 'Site not found.' });
     const root = await familyOf(req.user.id);
     const target = await User.findById(req.params.id);
-    if (!root || !target || !target.ownerId || String(target.ownerId) !== String(root._id)) return res.status(403).json({ message: 'Only extra sites can be deleted.' });
-    await Offer.deleteMany({ userId: target._id });
-    await TourAsset.deleteMany({ site: target._id }).catch(() => {});
-    await User.deleteOne({ _id: target._id });
+    const isMain = !!(root && target && String(target._id) === String(root._id));
+    if (!root || !target || (!isMain && String(target.ownerId || '') !== String(root._id))) return res.status(403).json({ message: 'Not allowed.' });
+    if (isMain && req.query.main !== '1') return res.status(400).json({ message: 'Please confirm that you want to delete your main site.' });
+    if (isMain) {
+      await User.updateOne({ _id: root._id }, {
+        $set: { published: false, bookingEnabled: false, verificationStatus: 'none', theme: 'gold', layout: 'signature', font: 'sans', sellerBio: '', announcementText: '', faqItems: [] },
+        $unset: { siteName: 1, slug: 1, category: 1, categoryLabel: 1, city: 1, phone: 1, address: 1, hours: 1, facebook: 1, instagram: 1, logoUrl: 1, design: 1, designDraft: 1, aiPage: 1, brochure: 1 }
+      });
+    } else await User.deleteOne({ _id: target._id, ownerId: root._id });
+    const mine = { sellerId: target._id };
+    await Promise.all([Offer.deleteMany({ userId: target._id }), TourAsset.deleteMany({ site: target._id }), Review.deleteMany(mine), GOVersion.deleteMany(mine), ShopSetting.deleteMany(mine)]);
     res.json({ ok: true, rootId: String(root._id) });
-  } catch (e) { res.status(500).json({ message: 'Could not delete the site.' }); }
+  } catch (e) { console.error('[my-sites] delete', e.message); res.status(500).json({ message: 'Could not delete the site.' }); }
 });
 
 // ---------- Full-stack code export (frontend + Express backend) ----------

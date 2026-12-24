@@ -18,7 +18,11 @@ const DEMO_SITES = {
   agency: site('agency', 'Studio Halden', 'Marketing agency', 'Sofia', { layout: 'mono', theme: 'gold', font: 'sans' }, 'A small team for brands, websites and launches.', 'Mon-Fri 09:00-18:00', [
     ['Brand sprint', 2400, 'ag2', 'Name, logo and voice in ten days.'], ['Website launch', 3800, 'ag3', 'From first sketch to a live site.'], ['Workshop day', 900, 'ag1', 'Your team and ours in one room.']]),
   services: site('services', 'Volta Repairs', 'Electrician', 'Ruse', { layout: 'market', theme: 'gold', font: 'sans' }, 'Electricity, plumbing and metalwork. One number to call.', 'Every day 08:00-20:00', [
-    ['Electrical check', 40, 'loc3', 'Fuse box, sockets and a written report.'], ['Bathroom repair', 55, 'loc4', 'Taps, leaks and seals.'], ['Pipe replacement', 120, 'loc5', 'Old pipes out, new pipes in.'], ['Metalwork', 90, 'loc2', 'Gates, railings and frames.']])
+    ['Electrical check', 40, 'loc3', 'Fuse box, sockets and a written report.'], ['Bathroom repair', 55, 'loc4', 'Taps, leaks and seals.'], ['Pipe replacement', 120, 'loc5', 'Old pipes out, new pipes in.'], ['Metalwork', 90, 'loc2', 'Gates, railings and frames.']]),
+  parties: site('parties', 'Little Comets', 'Kids party studio', 'Stara Zagora', { layout: 'aurora', theme: 'gold', font: 'sans' }, 'Birthday parties with cake, crafts and a lot of balloons.', 'Wed-Sun 10:00-19:00', [
+    ['Balloon party', 180, 'party1', 'Two hours for up to twelve children.'], ['Rainbow cake', 45, 'party2', 'Five layers, baked the same morning.'], ['Craft table', 60, 'party3', 'Paint, paper and stones to take home.'], ['Confetti finale', 25, 'party4', 'One big countdown and a colourful ending.']]),
+  games: site('games', 'Pixel Club', 'Game club', 'Pleven', { layout: 'arcade', theme: 'gold', font: 'sans' }, 'Consoles, board games and old machines that still work.', 'Every day 12:00-23:00', [
+    ['Arcade night', 15, 'game4', 'All machines, three hours, no coins.'], ['Console hour', 6, 'game1', 'Two controllers and a big screen.'], ['Board game table', 10, 'game3', 'Choose from the shelf and stay all evening.'], ['Retro corner', 8, 'game2', 'Computers and handhelds from the eighties.']])
 };
 
 // The bar on top and a short explanation wherever a real site would take an order or a message.
