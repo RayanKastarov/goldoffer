@@ -9426,7 +9426,7 @@ html body#top#top#top #bg1 stop:last-child{stop-color:#FF8C00!important}
     raf = 0;
     var y = window.scrollY || 0, H = d.documentElement.scrollHeight - innerHeight;
     prog.style.transform = 'scaleX(' + (H > 0 ? Math.min(1, y / H) : 0).toFixed(4) + ')';
-    var home = location.pathname === '/', minY = home ? innerHeight * 0.7 : 240;
+    var home = location.pathname === '/', minY = home ? innerHeight * 1.45 : 240; /* not while the first photo opens */
     var show = !HIDE.test(location.pathname) && y > minY && (H - y) > 420 && !kb && !d.querySelector('#goClarityConsent') && !d.querySelector('#nav.menu-open, #nav.open');
     if (show) label();
     bar.classList.toggle('on', !!show);
@@ -10340,7 +10340,7 @@ body#top#top#top#top#top .gs-ar{width:18px!important;height:18px!important;flex:
 body#top#top#top#top#top .gs-b{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;min-height:54px!important;padding:0 28px!important;border-radius:999px!important;font:560 1rem/1 Inter,sans-serif!important;letter-spacing:-.01em!important;text-decoration:none!important;cursor:pointer!important;white-space:nowrap!important;position:relative!important;transition:transform .45s cubic-bezier(.2,.8,.2,1),background-position .6s,border-color .3s;text-transform:none!important;width:auto!important}
 body#top#top#top#top#top .gs-b1{background:var(--gm-metal)!important;background-size:220% 100%!important;background-position:0 0!important;color:#17110a!important;-webkit-text-fill-color:#17110a!important;border:0!important;box-shadow:inset 0 1px 0 rgba(255,250,230,.7),inset 0 -1px 0 rgba(90,60,15,.45),0 14px 30px -16px #000!important}
 body#top#top#top#top#top .gs-b1:hover{background-position:100% 0!important}
-body#top#top#top#top#top .gs-b2{background:rgba(255,255,255,.05)!important;color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important;border:1px solid rgba(244,241,234,.22)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+body#top#top#top#top#top .gs-b2{background:rgba(24,30,40,.5)!important;color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important;border:1px solid rgba(244,241,234,.22)!important;box-shadow:none!important}
 body#top#top#top#top#top .gs-b2:hover{border-color:#dcb96c!important;background:rgba(220,185,108,.08)!important}
 body#top#top#top#top#top .gs-b:hover .gs-ar,body#top#top#top#top#top .gs-link:hover .gs-ar,body#top#top#top#top#top .gs-tr:hover .gs-ar{transform:translateX(5px)}
 body#top#top#top#top#top .gs-link{display:inline-flex!important;align-items:center!important;gap:9px!important;color:#e6c980!important;-webkit-text-fill-color:#e6c980!important;font-weight:530!important;text-decoration:none!important;min-height:44px!important}
@@ -10376,6 +10376,7 @@ body#top#top#top#top#top .gs-film.day .gs-pin::after{opacity:1}
 body#top#top#top#top#top .gs-fly{position:absolute!important;inset:0!important;z-index:7!important;perspective:900px!important;overflow:hidden!important;pointer-events:none!important}
 body#top#top#top#top#top .gs-fly i{position:absolute!important;width:clamp(130px,17vw,270px)!important;aspect-ratio:4/5!important;right:12%!important;top:12%!important;visibility:hidden!important;opacity:0;background-color:#fff!important;background-size:cover!important;background-position:center!important;border:7px solid #fff!important;border-radius:6px!important;box-shadow:0 30px 60px rgba(0,0,0,.4)!important}
 body#top#top#top#top#top .gs-fly i.on{visibility:visible!important;will-change:transform,opacity}
+body#top#top#top#top#top .gs-film.fx .gs-hero{will-change:opacity}
 body#top#top#top#top#top .gs-fly i:nth-child(2n){right:auto!important;left:54%!important;top:58%!important}
 body#top#top#top#top#top .gs-fly i:nth-child(4n+3){top:46%!important;right:7%!important}
 body#top#top#top#top#top .gs-fly i:nth-child(4n){top:8%!important;left:60%!important}
@@ -10821,7 +10822,22 @@ body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!im
     });
     var t = SW / SH <= .75, f = scenes[0].querySelector('.gs-full'), L = LAY[0];
     f.style.width = L.w * (t ? .5 : 1) + 'px'; f.style.height = L.h + 'px'; f.style.transform = 'translate3d(' + (L.x + (t ? CUT[0].t * L.w : 0)) + 'px,' + L.y + 'px,0)';
-    if (!ready) tall = t; else if (t !== tall) { tall = t; build(); } else size();
+    var turned = t !== tall; tall = t; pace(); if (ready) { if (turned) build(); else size(); }
+  }
+  /* where the opening of photo L is at step k: scale, centre */
+  function step(L, k) { var s = Math.pow(L.s1, Math.pow(k, 1.25)), n0 = Math.max(L.pw / SW, L.ph / SH), e = sm(cl((Math.min(1, n0 * s) - n0) / (1 - n0))); return { s: s, x: L.px + (SW / 2 - L.px) * e, y: L.py + (SH / 2 - L.py) * e }; }
+  /* the smallest scale at which the next photo still fills the opening */
+  function need(i, k) {
+    var L = LAY[i], N = LAY[i + 1], g = step(L, k), w = L.pw * g.s / 2, h = L.ph * g.s / 2, l = N.x + (tall ? CUT[i + 1].t * N.w : 0) - SW / 2, t = N.y - SH / 2;
+    return Math.max((Math.max(0, g.x - w) - g.x) / l, (Math.min(SW, g.x + w) - g.x) / (l + N.w * (tall ? .5 : 1)), (Math.max(0, g.y - h) - g.y) / t, (Math.min(SH, g.y + h) - g.y) / (t + N.h));
+  }
+  /* The next photo grows from z0 and comes to rest softly at k1, never with a sudden stop, and always fills the opening */
+  function pace() {
+    for (var i = 0; i < 4; i++) {
+      var a = [], n, k1 = .96, z0 = .4, ok; for (n = 0; n <= 48; n++) { a.push(need(i, n / 50)); if (a[n] > .985) { k1 = Math.max(.3, n / 50); break; } }
+      do { z0 += .02; ok = true; for (n = 0; n < a.length && n / 50 < k1; n++) if (1 - (1 - z0) * Math.pow(1 - n / 50 / k1, 2) < Math.min(.998, a[n] + .008)) ok = false; } while (!ok && z0 < .97);
+      LAY[i].z0 = z0; LAY[i].k1 = k1;
+    }
   }
   /* put photo i so that its corner is at x,y with scale s; a: how much of the patch is left */
   function put(i, x, y, s, a) {
@@ -10833,7 +10849,7 @@ body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!im
     wf = 0; if (!film.classList.contains('fx') || !home.classList.contains('active')) { tw = 0; return; }
     var r = film.getBoundingClientRect(); P = cl(-r.top / Math.max(1, r.height - SH));
     var dt = tw ? Math.min(64, now - tw) : 16; tw = now;
-    var dq = P - q; q = Math.abs(dq) < .0002 ? P : q + dq * (1 - Math.exp(-dt / (fine ? 105 : 60)));
+    var dq = P - q; q = Math.abs(dq) < .0002 ? P : q + dq * (1 - Math.exp(-dt / (fine ? 105 : 80)));
     var i = Math.min(PATH.length - 1, Math.max(0, Math.floor((q - .015) / SEG))), k = cl((q - .015 - i * SEG) / LEN), L, last = !PATH[i].o;
     if (last) k = 0; if (!last && k >= 1) { i++; k = 0; last = !PATH[i].o; } L = LAY[i];
     if (pics.length) {
@@ -10841,13 +10857,12 @@ body#top#top#top#top#top .gs-fly i{border-width:4px!important;box-shadow:none!im
       scenes.forEach(function (s, n) { var on = n === i || n === i + 1; if (s._on !== on) { s._on = on; s.classList.toggle('on', on); } });
       if (last) put(i, L.x, L.y, 1, 0);
       else {
-        var s = Math.pow(L.s1, Math.pow(k, 1.25)), n0 = Math.max(L.pw / SW, L.ph / SH), n = n0 * s, e = sm(cl((Math.min(1, n) - n0) / (1 - n0))), X = L.px + (SW / 2 - L.px) * e, Y = L.py + (SH / 2 - L.py) * e;
-        var N = LAY[i + 1], z = Math.min(1, Math.max(Math.pow(s / L.s1, .55), n * 1.04));
+        var g = step(L, k), s = g.s, X = g.x, Y = g.y, N = LAY[i + 1], z = k >= L.k1 ? 1 : 1 - (1 - L.z0) * Math.pow(1 - k / L.k1, 2);
         put(i, X - L.ox * L.w * s, Y - L.oy * L.h * s, s, pics[i + 1].ok ? 1 - sm((k - .06) / .24) : 1);
         put(i + 1, X + (N.x - SW / 2) * z, Y + (N.y - SH / 2) * z, z, 1);
       }
     }
-    cards.forEach(function (c, j) { var g = Math.floor(j / 2), t = cl((q - .015 - g * SEG - (j % 2) * .045) / (LEN * .85)), on = t > 0 && t < 1; if (c._on !== on) { c._on = on; c.classList.toggle('on', on); } if (on) { set(c, 'opacity', Math.min(1, t * 5, (1 - t) * 7).toFixed(2)); set(c, 'transform', 'translate3d(0,0,' + (-1900 + 2650 * t).toFixed(1) + 'px) rotateY(' + ((j % 2 ? -1 : 1) * (34 - 46 * t)).toFixed(2) + 'deg)'); } });
+    cards.forEach(function (c, j) { /* drawn but unseen a little early, so the picture is unpacked before it is needed */ var g = Math.floor(j / 2), v = (q - .015 - g * SEG - (j % 2) * .045) / (LEN * .85), t = cl(v), on = v > -.55 && v < 1; if (c._on !== on) { c._on = on; c.classList.toggle('on', on); } if (on) { set(c, 'opacity', Math.min(1, t * 5, (1 - t) * 7).toFixed(2)); set(c, 'transform', 'translate3d(0,0,' + (-1900 + 2650 * t).toFixed(1) + 'px) rotateY(' + ((j % 2 ? -1 : 1) * (34 - 46 * t)).toFixed(2) + 'deg)'); } });
     var o = 1 - sm((q - .02) / .07); set(hero, 'opacity', o.toFixed(3)); flag(hero, 'off', o < .05);
     caps.forEach(function (c, n) { var a = .015 + n * SEG + LEN * .78, b = .015 + (n + 1) * SEG + LEN * .42; flag(c, 'on', q > a && (n === caps.length - 1 || q < b)); });
     flag(film, 'day', q > .015 + 3 * SEG + LEN * .7);
