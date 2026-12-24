@@ -4339,7 +4339,7 @@ async function goTourPollinations(prompt, aspect) {
 /* AI Horde: free, volunteer-run, no account needed (anonymous key). Slower, but it works without money. */
 const goHordeState = { deadUntil: 0, last: 0 };
 const GO_HORDE = (process.env.HORDE_BASE || 'https://aihorde.net/api/v2').replace(/\/$/, '');
-async function goTourHorde(prompt, aspect, waitMs) {
+async function goTourHorde(prompt, aspect, waitMs, attempt) {
   const key = process.env.HORDE_API_KEY || '0000000000';
   if (!process.env.HORDE_API_KEY && Date.now() < goHordeState.deadUntil) throw new Error('Horde anonymous pool is full');
   const wait = goHordeState.last + 1500 - Date.now(); goHordeState.last = Math.max(Date.now(), goHordeState.last) + 1500; if (wait > 0) await goTourSleep(wait);
@@ -4348,11 +4348,12 @@ async function goTourHorde(prompt, aspect, waitMs) {
   const tall = aspect === '9:16', size = (w, h) => (tall ? { width: h, height: w } : { width: w, height: h });
   const common = { nsfw: false, censor_nsfw: true, r2: true, slow_workers: true };
   const tries = [
-    { ...common, prompt: String(prompt).slice(0, 900), params: { ...size(1024, 576), steps: 8, n: 1, cfg_scale: 1, sampler_name: 'k_euler' }, models: ['Z-Image-Turbo', 'Krea2-Turbo_fp8'] },
-    { ...common, prompt: String(prompt).slice(0, 900), params: { ...size(768, 448), steps: 4, n: 1, cfg_scale: 1, sampler_name: 'k_euler' }, models: ['Flux.1-Schnell fp8 (Compact)'] },
+    { ...common, prompt: String(prompt).slice(0, 900), params: { ...size(1024, 576), steps: 8, n: 1, cfg_scale: 1, sampler_name: 'k_euler' }, models: ['Z-Image-Turbo', 'Krea2-Turbo_fp8', 'Flux.1-Schnell fp8 (Compact)'] },
+    { ...common, prompt: String(prompt).slice(0, 900), params: { ...size(768, 448), steps: 20, n: 1, cfg_scale: 5, sampler_name: 'k_euler_a' }, models: ['AlbedoBase XL (SDXL)', 'AlbedoBase XL 3.1', 'Juggernaut XL'] },
     { ...common, prompt: String(prompt).slice(0, 900) + ' ### cartoon, drawing, painting, text, watermark, blurry, deformed, low quality', params: { ...size(512, 320), steps: 20, n: 1, cfg_scale: 7, sampler_name: 'k_euler_a' }, models: ['Realistic Vision', 'AbsoluteReality', 'Deliberate'] }
   ];
   let sub;
+  if (attempt % 2) tries.unshift(tries.splice(1, 1)[0]); // another try uses the other group of models
   for (const body of tries) {
     try { sub = await axios.post(GO_HORDE + '/generate/async', body, { headers: hd, timeout: 30000 }); break; }
     catch (e) {
@@ -4388,7 +4389,7 @@ async function goTourGetImage(key, prompt, refs, aspect, siteId, freeOnly, waitM
   if (freeOnly) {
     try { return await goTourPollinations(prompt, aspect); } catch (e) { lastErr = e; }
     const until = Date.now() + (waitMs || 9 * 60 * 1000);
-    for (let k = 0; k < 2 && until - Date.now() > 20000; k++) { if (!process.env.HORDE_API_KEY && Date.now() < goHordeState.deadUntil) break; try { return await goTourHorde(prompt, aspect, until - Date.now()); } catch (e) { lastErr = e; console.warn('[tour] horde', goTourErr(e)); } }
+    for (let k = 0; k < 2 && until - Date.now() > 20000; k++) { if (!process.env.HORDE_API_KEY && Date.now() < goHordeState.deadUntil) break; try { return await goTourHorde(prompt, aspect, until - Date.now(), k); } catch (e) { lastErr = e; console.warn('[tour] horde', goTourErr(e)); } }
   }
   const models = freeOnly ? [] : goTourImageModels();
   for (const model of models) {
@@ -4497,9 +4498,9 @@ const goTourLateMs = () => Math.max(0, Number(process.env.TOUR_LATE_MINUTES || 6
 async function goTourLate(siteId, plan, shots) {
   const until = Date.now() + goTourLateMs();
   await Promise.all(shots.map(async ({ shot, photo, add }) => {
-    while (until - Date.now() > 60000) {
+    for (let k = 1; until - Date.now() > 60000; k++) {
       let out;
-      try { out = await goTourHorde(goTourPrompt(shot, { plan }), '16:9', Math.min(18 * 60000, until - Date.now())); }
+      try { out = await goTourHorde(goTourPrompt(shot, { plan }), '16:9', Math.min(18 * 60000, until - Date.now()), k); }
       catch (e) { console.warn('[tour] late picture', goTourErr(e)); await goTourSleep(120000); continue; }
       try {
         const own = { _id: siteId, 'aiPage.format': 'ptour', 'aiPage.tour.shots': add ? { $not: { $elemMatch: { n: photo } } } : { $elemMatch: { photo, src: { $exists: true } } } };
