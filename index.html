@@ -4002,6 +4002,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
                 <label>Address<input type="text" id="cAddress" maxlength="160" placeholder="Street and number"></label>
                 <label class="wide">Opening hours<input type="text" id="cHours" maxlength="400" placeholder="Mon-Fri 9:00-18:00"></label>
               </div>
+              <button type="button" class="btn" style="margin-top:16px" onclick="goSaveContacts(this)">Save contacts</button>
             </fieldset>
             <div class="go-look-row"><button type="button" class="btn-ghost" onclick="goChangeLook()">Change look</button><span class="note">One click switches the visual style. Your content stays.</span></div>
             <details class="go-tpl-hidden" open><summary>Choose from eight professionally styled templates</summary>
@@ -4065,6 +4066,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
               <button class="btn-ghost" onclick="copyUrl()">Copy link</button>
               <button class="btn-ghost go-qr-trigger" type="button" onclick="openSiteQr()" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h2v2h-2z"/></svg> Show QR code</button>
               <button class="btn-ghost" onclick="goStep(3)">Add or edit offers</button>
+              <button class="btn-ghost" onclick="goOpenContacts()">Contacts, WhatsApp and Viber</button>
               <button class="btn-ghost" onclick="openStudio()">Open Design Studio</button>
             </div>
             <div class="field" style="margin-top:22px">
@@ -4396,7 +4398,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
 <!-- =================== DASHBOARD =================== -->
 <main class="view" id="v-dashboard">
   <div class="dash" data-nav="dark">
-    <div class="hq-head"><div><h1 id="hqHi">Overview</h1><p id="hqSite"></p><div class="hq-acts" id="hqActs"></div></div></div><div id="hqStart"></div><div class="go-tools"><a href="/analytics" data-link>Analytics</a><a href="/business" data-link>Business Hub</a><a href="/settings" data-link>Settings</a><a href="/reviews" data-link>Customer reviews</a><a href="/messages" data-link>Messages</a><a href="/build" data-link>Edit website</a><a href="/brochure" data-link>Brochure</a><a href="/code" data-link>Code editor</a></div>
+    <div class="hq-head"><div><h1 id="hqHi">Overview</h1><p id="hqSite"></p><div class="hq-acts" id="hqActs"></div></div></div><div id="hqStart"></div><div class="go-tools"><a href="/analytics" data-link>Analytics</a><a href="/business" data-link>Business Hub</a><a href="/settings" data-link>Settings</a><a href="/reviews" data-link>Customer reviews</a><a href="/messages" data-link>Messages</a><a href="/build" data-link>Edit website</a><a href="/build" onclick="event.preventDefault();goOpenContacts()">Contacts</a><a href="/brochure" data-link>Brochure</a><a href="/code" data-link>Code editor</a></div>
     <div id="dashGate" class="panel" style="display:none">Please sign up or log in to see your dashboard.</div>
     <div id="dashBody">
       <div class="stats">
@@ -5878,6 +5880,18 @@ async function deleteSite(id) {
   const GO_CONTACTS = { phone: 'cPhone', whatsapp: 'cWhatsapp', viber: 'cViber', facebook: 'cFacebook', instagram: 'cInstagram', address: 'cAddress', hours: 'cHours' };
   function goFillContacts(u) { Object.keys(GO_CONTACTS).forEach(k => { $(GO_CONTACTS[k]).value = u[k] || ''; }); }
   function goReadContacts() { const o = {}; if (S.user) Object.keys(GO_CONTACTS).forEach(k => { const v = $(GO_CONTACTS[k]).value.trim(); if (v !== (S.user[k] || '')) o[k] = v; }); return o; }
+  async function goSaveContacts(b) {
+    b.disabled = true;
+    try { const d = await api('/api/site', { method: 'PUT', body: JSON.stringify(goReadContacts()) }); S.user = d.user; goFillContacts(d.user); notify(d.user.published ? 'Your contacts are saved and already on your website.' : 'Your contacts are saved.', 'Done'); }
+    catch (e) { notify(e.message, 'Error'); }
+    b.disabled = false;
+  }
+  // Straight to the contact fields, also when the website is already published
+  function goOpenContacts() {
+    navigate('/build'); if (!S.user) return;
+    S.backToLive = !!(S.user.published && S.user.siteUrl); goStep(2);
+    setTimeout(() => { const r = $('goContacts').getBoundingClientRect(); window.scrollTo({ top: r.top + scrollY - 100, behavior: 'instant' }); $('cPhone').focus({ preventScroll: true }); }, 120);
+  }
   async function step2Next() {
     if (!$('siteName').value.trim()) return notify('Please enter a site name.');
     try {
