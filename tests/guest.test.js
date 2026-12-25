@@ -31,6 +31,13 @@ test('style rules are read correctly', () => {
   assert.doesNotMatch(out, /blue|other/);
 });
 
+test('the name of the business is found in ordinary sentences', () => {
+  const { called } = require('../server/guest-preview');
+  for (const [text, name] of [['Пекарна Златен клас във Варна, козунак 12 лева', 'Златен клас'], ['искам сайт за пекарна Златен клас', 'Златен клас'], ['Ресторант Морска звезда край Бургас', 'Морска звезда'], ['Бар Fly 21 в София', 'Fly 21'], ['Фризьорски салон Ани 0888123456', 'Ани'],
+    ['Golden Wheat Bakery in Varna, bread 2 euro', 'Golden Wheat Bakery'], ['A barber shop in Varna called Old Blade, haircut 15 euro', 'Old Blade'], ['a bakery called "Bread and Butter"', 'Bread and Butter'],
+    ['Пекарна Варна', ''], ['Пекарна във Варна', ''], ['Магазин за дрехи', ''], ['Малка пекарна с домашен хляб', ''], ['A Bakery in Varna', ''], ['Italian Restaurant in Sofia', ''], ['', '']]) assert.equal(called(text), name, text);
+});
+
 const base = process.env.TEST_MONGODB_URI;
 test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async (t) => {
   const u = new URL(base); u.pathname = '/goldoffer_test_' + crypto.randomBytes(5).toString('hex');

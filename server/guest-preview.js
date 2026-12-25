@@ -34,10 +34,21 @@ function place(text, bg) {
   const m = /\b(?:in|near) ((?:[A-Z][a-z]+)(?: [A-Z][a-z]+)?)\b/.exec(text) || /(?:^|\s)(?:във?|край|до|град|гр\.|село|с\.)\s+([А-Я][а-я]{2,}(?: [А-Я][а-я]+)?)/.exec(text);
   return m && !/^(?:The|A|My|Our|English|Bulgarian|January|February|March|April|May|June|July|August|September|October|November|December|Моят?|Нашия?т?)$/.test(m[1]) ? m[1] : '';
 }
+// "Пекарна Златен клас във Варна", "Golden Wheat Bakery in Varna": the name stands next to the kind of place, without quotes
+const PLACES = 'пекарна|фурна|сладкарница|пицария|ресторант|механа|таверна|бистро|кафене|кафе|бар|бръснарница|барбершоп|салон|салон за красота|студио|ателие|цветарница|магазин|бутик|бижутерия|автосервиз|сервиз|автомивка|автокъща|хотел|хостел|вила|къща за гости|фитнес|клиника|кабинет|кантора|школа|училище|академия|агенция|ферма|изба|винарна|фирма|аптека|галерия|клуб|градина|дюнер|бургери'.split('|').map(w => '[' + w[0] + w[0].toUpperCase() + ']' + w.slice(1)).join('|');
+const BESIDE = new RegExp('(?:^|[\\s,-])(?:' + PLACES + ')\\s+([А-ЯA-Z][А-Яа-яA-Za-z0-9&’\'-]*(?:\\s+[А-Яа-яA-Za-z0-9&’\'-]+){0,2}?)(?=\\s+(?:в|във|край|до|на|с|със|за|от|при|и|който|която|където|in|near)\\s|\\s*[,.;:!?\\n(–-]|\\s*\\d{4}|\\s*\\d+\\s*(?:лв|лева|евро|euro|eur|€)|\\s*$)');
+const BEFORE = /(?:^|[\s,.])((?:[A-Z][A-Za-z0-9&’'-]*\s+){1,3}(?:Bakery|Barbers?|Barbershop|Cafe|Café|Coffee|Restaurant|Pizzeria|Pizza|Grill|Bistro|Bar|Salon|Studio|Florist|Flowers|Boutique|Jewell?ers|Garage|Motors|Auto|Hotel|Hostel|Villas?|Resort|Gym|Fitness|Clinic|Dental|Academy|School|Agency|Farm|Winery|Gallery|Club|Shop|Store))(?![A-Za-z])/;
+const PLAIN = /^(?:An?|The|My|Our|I|We|This|Modern|Small|New|Best|Italian|French|Greek|Japanese|Chinese|Mexican|Bulgarian|Family|Online|Luxury|Local|Cozy|Beauty|Hair|Nail|Coffee|Auto|Car|Dental|Clothing|Flower|Barber|Pet|Book|Music|Dance|Yoga|Photo|Art|Wine|Beach|Website|Site|Make|Create|Build|For)(?:\s|$)/i;
+function beside(text) {
+  const m = BESIDE.exec(text) || BEFORE.exec(text), n = m ? m[1].trim() : '';
+  if (n.length < 2 || n.length > 40 || PLAIN.test(n) || n === place(text, true) || n === place(text, false) || /^(?:BMW|Audi|Mercedes|VW|Opel|Toyota|Apple|iPhone|Samsung)$/i.test(n)) return '';
+  return n;
+}
 function called(text) {
   const quoted = /(?:called|named|the name is|its name is|казва се|нарича се|наречена?|с име|името е|името му е)\s+["“„«]([^"”“»\n]{2,40})["”“»]/i.exec(text); if (quoted) return up(quoted[1].trim());
   const m = /(?:called|named|the name is|its name is|казва се|нарича се|наречена?|с име|името е|името му е)\s+["“„'«]?([^"”“'»,.;!?\n]{2,40})/i.exec(text) || /["“„«]([^"”“»\n]{2,40})["”“»]/.exec(text);
-  return m ? up(m[1].replace(/\s+(?:in|at|with|for|that|which|and|в|във|с|със|за|който|която|и)\s.*$/i, '').trim()) : '';
+  if (!m) return beside(text);
+  return up(m[1].replace(/\s+(?:in|at|with|for|that|which|and|в|във|с|със|за|който|която|и)\s.*$/i, '').trim());
 }
 // The person's own words, without "make me a website for"
 function own(parts) {
@@ -93,4 +104,4 @@ function guestPreview(app, { renderSite, csp, limiter, cost }) {
     res.send(html.replace(/<head>/i, () => '<head><script>window.goPreview=1</script>' + (font ? `<link rel="stylesheet" href="${font.replace(/&/g, '&amp;')}">` : '')).replace(/<\/body>/i, () => VIEW + (s.bg ? BGJS : '') + `<script>try{parent.postMessage(${meta},location.origin)}catch(e){}</script></body>`));
   });
 }
-module.exports = { guestPreview, site, LAYOUTS, KIND };
+module.exports = { called, guestPreview, site, LAYOUTS, KIND };
