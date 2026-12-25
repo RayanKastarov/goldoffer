@@ -650,3 +650,4 @@ ${d.book}${d.faq}
   }
   return { css, fontHref, barColor, home, bar, LOOKS };
 };
+module.exports.LOOKS = LOOKS;

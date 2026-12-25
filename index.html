@@ -24,7 +24,7 @@
   <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.goInstallEvent=e;window.dispatchEvent(new Event('go-install-ready'))});</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Caveat:wght@600&amp;family=Comfortaa:wght@600;700&amp;family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;family=Montserrat:wght@400;600;800&amp;family=Oswald:wght@500;700&amp;family=Playfair+Display:wght@600;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Caveat:wght@600&amp;family=Comfortaa:wght@600;700&amp;family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;family=Montserrat:wght@400;600;800&amp;family=Oswald:wght@500;700&amp;family=Playfair+Display:wght@600;800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <script>(function(){var r=document.documentElement;function lite(){try{var o=localStorage.getItem('go-perf');if(o==='lite')return true;if(o==='full')return false;var a=+localStorage.getItem('go-perf-auto')||0;if(a&&Date.now()-a<12096e5)return true;var c=navigator.hardwareConcurrency||4,m=navigator.deviceMemory||4,n=navigator.connection||{};if(c<=4||m<=4||n.saveData||/(^|-)2g|3g/.test(n.effectiveType||''))return true;if(('ontouchstart' in window)&&innerWidth<820)return true;}catch(e){}return false;}
@@ -951,7 +951,7 @@ html body#top#top#top .mtab{display:none!important}
 #gpHost{position:fixed;inset:0;z-index:1500}
 </style>
 <style>@media(max-width:600px){html{font-size:14.5px}.page-head h1{font-size:2.2rem!important;margin-bottom:14px}.page-head p{font-size:.95rem}.go-workhead h1{font-size:1.6rem!important}.btn,.btn-ghost{padding:9px 14px;font-size:.84rem}.card,.panel{padding:16px 14px!important;border-radius:18px}.plan{padding:22px 18px!important}.plan .price{font-size:2.1rem!important}.plan li{font-size:.88rem}.section{padding-left:14px;padding-right:14px}.go-suite-card{padding:14px!important}.go-suite-card h3{font-size:1rem}.stat,.dash-stat{padding:12px!important}.live-hero h2{font-size:1.4rem}}</style>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style id="gx-design">
 /* ===== GoldOffer redesign layer (Craftify / Framer style) ===== */
 :root{--gx-a:#d9b465;--gx-b:#d8b362;--gx-glow:#dbb970;--gx-bg:#0b0b0a;--gx-glass:rgba(255,255,255,.045);--gx-line:rgba(255,255,255,.1);--display:'Plus Jakarta Sans','Inter',sans-serif;--ink:#0b0b0a;--deep:#10100f;--panel:#151517;--raise:#1e1e20;--iris:#dab86d;--lt2:#faf9f6;--lt:#f4f3ef}
@@ -3109,7 +3109,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
 <div class="gs" id="gs">
 <section class="gs-film" id="gsFilm">
  <div class="gs-pin">
-  <div class="gs-stage" aria-hidden="true"><div class="gs-sc on" data-n="house"><picture><source media="(max-aspect-ratio:3/4)" srcset="/media/w-house-t.webp"><img class="gs-full" src="/media/w-house-s.webp" srcset="/media/w-house-s.webp 1200w, /media/w-house.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt="" fetchpriority="high"></picture></div><div class="gs-sc" data-n="rest"></div><div class="gs-sc" data-n="flor"></div><div class="gs-sc" data-n="corr"></div><div class="gs-sc" data-n="room"></div><div class="gs-fly"><i data-i="d-food2"></i><i data-i="p-bakery"></i><i data-i="d-beauty2"></i><i data-i="p-jewel"></i><i data-i="d-auto4"></i><i data-i="d-wear3"></i><i data-i="d-beauty3"></i><i data-i="d-food3"></i></div></div>
+  <div class="gs-stage" aria-hidden="true"><div class="gs-sc on" data-n="house"><picture><source media="(max-aspect-ratio:3/4)" type="image/avif" srcset="/media/w-house-t.avif"><source media="(max-aspect-ratio:3/4)" srcset="/media/w-house-t.webp"><source type="image/avif" srcset="/media/w-house-s.avif 1200w, /media/w-house.avif 2000w" sizes="max(100vw,150vh)"><img class="gs-full" src="/media/w-house-s.webp" srcset="/media/w-house-s.webp 1200w, /media/w-house.webp 2000w" sizes="max(100vw,150vh)" width="2000" height="1334" alt="" fetchpriority="high"></picture></div><div class="gs-sc" data-n="rest"></div><div class="gs-sc" data-n="flor"></div><div class="gs-sc" data-n="corr"></div><div class="gs-sc" data-n="room"></div><div class="gs-fly"><i data-i="d-food2"></i><i data-i="p-bakery"></i><i data-i="d-beauty2"></i><i data-i="p-jewel"></i><i data-i="d-auto4"></i><i data-i="d-wear3"></i><i data-i="d-beauty3"></i><i data-i="d-food3"></i></div></div>
   <div class="gs-hero" id="gsHero"><div class="gs-hero-in">
     <h1 id="gsH1"><span class="gs-l"><span>Your Business.</span></span> <span class="gs-l"><span>Reimagined.</span></span></h1>
     <p>Everything you need to create, manage, and grow your digital business. One powerful platform. Unlimited possibilities.</p>
@@ -3592,7 +3592,10 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     <p>Recent additions to the AI builder, December 2026.</p>
     <a class="hm-btn hm-btn-w" href="/build" data-link>Try it free</a>
   </div></div>
-  <div class="cp-crd"><div class="cp-in"><div class="cp-grid"><article class="cp-card"><small class="up-tag">New</small><h3>Scroll tours of any place</h3><p>Describe a house, hotel, garage or restaurant and walk into it by scrolling. <a href="/tours">Try one without an account.</a></p></article>
+  <div class="cp-crd"><div class="cp-in"><div class="cp-grid"><article class="cp-card"><small class="up-tag">New</small><h3>See your idea first</h3><p>Write what you do and look at the page before you sign up. <a href="/try">Open the preview.</a></p></article>
+        <article class="cp-card"><small class="up-tag">New</small><h3>Badge that opens GoldOffer</h3><p>The badge on your website is now a link. People who come through it and stay count as your invites.</p></article>
+        <article class="cp-card"><small class="up-tag">New</small><h3>Faster on phones</h3><p>The home page shows its first picture sooner and downloads less.</p></article>
+        <article class="cp-card"><small class="up-tag">New</small><h3>Scroll tours of any place</h3><p>Describe a house, hotel, garage or restaurant and walk into it by scrolling. <a href="/tours">Try one without an account.</a></p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>Tour editor</h3><p>Change titles, order and light, hide a room, and see how far visitors walk. Their questions arrive in your messages.</p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>Sound</h3><p>Quiet notes when something is saved or finished, music on the home page and footsteps in the 3D house. One switch in the footer turns the notes off.</p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>PowerPoint export</h3><p>Presentations made by the AI download as a real .pptx file you can open in PowerPoint.</p></article>
@@ -4161,7 +4164,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
   <div class="light" data-nav="light" style="min-height:100vh">
     <div class="page-head" style="padding-bottom:30px">
       <h1>Privacy Policy</h1>
-      <p>Last updated: 24 December 2026.</p>
+      <p>Last updated: 25 December 2026.</p>
     </div>
     <div class="section legal" style="padding-top:0">
       <div>
@@ -4175,6 +4178,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
           <li><b>Site content:</b> business name, city, offers, prices, photos, and the contact details you choose to enter (phone, WhatsApp, Viber, address, opening hours, social links).</li>
           <li><b>Requests and messages from your customers:</b> the name and contact details the customer types in the form, the chosen offer, any notes, the messages exchanged in the chat, and the offers a visitor saves as favorites (those are kept only in the visitor's own browser).</li>
           <li><b>In your browser:</b> we store your login token, language and feature preferences, and your analytics consent choice. If you opt in to analytics, Microsoft Clarity may set cookies and collect usage data such as clicks, scrolls and page navigation. We do not use advertising cookies.</li>
+<li><b>Visitor totals:</b> we count how many guests open the site, try the preview and open the sign-up form. To count each guest once a day, the server keeps a scrambled mark in memory until the day ends and never writes it down. Only the daily totals are stored, without names, addresses or devices.</li>
         </ul>
         <h2>3. Why we use the data</h2>
         <ul>
@@ -4540,7 +4544,7 @@ const PANEL_DICT = {
  'More options':'Още опции','More text options':'Още опции за текст','More box options':'Още опции за кутията','Text':'Текст','Color':'Цвят','Font':'Шрифт','Box':'Кутия','Fill':'Фон','Corners':'Ъгли','Shadow':'Сянка','Opacity':'Прозрачност','Width':'Ширина','Height':'Височина','Actions':'Действия','Hide':'Скрий','Show':'Покажи','Duplicate':'Дублирай','Colors':'Цветове','Accent':'Акцент','Background':'Фон','Panels':'Панели',
  'Verification administration':'Администрация на верификации','Check pending requests':'Провери чакащите заявки','Website builder':'Конструктор на сайт','Offers':'Оферти','Add offer':'Добави оферта','Title':'Заглавие','Price':'Цена','Description':'Описание'
 };
-const PANEL_PAT = [['^Seen in (\\d+)% of visits$','Видяна в $1% от посещенията'],['^Visits: (\\d+)\\. Walked to the end: (\\d+)%\\.$','Посещения: $1. Стигнали до края: $2%.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\. A walk through your house.*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколката из къщата ти в 3D работи и сега.'],['^Describe any place: .*? costs (\\d+) AI points\\. .* costs (\\d+) AI points\\.$','Опиши всяко място: къща, гараж с коли, хотел, ресторант, офис. AI прави реалистични снимки по думите ти, а камерата влиза в тях, докато скролваш. Отнема 3 до 10 минути и струва $1 AI точки. 3D къщата е готова за минута и струва $2 AI точки.'],['^The free AI picture servers did not answer, so we built a walk through your house in 3D instead\\. (\\d+) points were returned\\..*$','Безплатните AI сървъри за снимки не отговориха, затова направихме 3D обиколка из къщата ти. Върнахме $1 точки. Намери я в прозореца долу и натисни „Отвори обиколката“.'],['^Picture (\\d+) of (\\d+)\\. Free AI makes them one after another, up to 10 minutes in all\\. You can close this and come back later\\.$','Снимка $1 от $2. Безплатният AI ги прави една по една, общо до 10 минути. Можеш да затвориш и да се върнеш по-късно.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\.$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\..*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколка със скрол с истински снимки работи и сега.'],['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. .*?(\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри се бавят, затова засега сложихме истински примерни снимки. Твоите ги сменят, щом пристигнат. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
+const PANEL_PAT = [['^A free account starts with 30 AI points\\. This one costs (\\d+)\\.$','Безплатният акаунт започва с 30 AI точки. Това струва $1.'],['^From the badge on sites: (\\d+)\\. From the videos: (\\d+)\\. From invites: (\\d+)\\.$','От значката на сайтовете: $1. От клипчетата: $2. От покани: $3.'],['^This one costs (\\d+) of your AI points\\.$','Това струва $1 от твоите AI точки.'],['^Seen in (\\d+)% of visits$','Видяна в $1% от посещенията'],['^Visits: (\\d+)\\. Walked to the end: (\\d+)%\\.$','Посещения: $1. Стигнали до края: $2%.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\. A walk through your house.*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколката из къщата ти в 3D работи и сега.'],['^Describe any place: .*? costs (\\d+) AI points\\. .* costs (\\d+) AI points\\.$','Опиши всяко място: къща, гараж с коли, хотел, ресторант, офис. AI прави реалистични снимки по думите ти, а камерата влиза в тях, докато скролваш. Отнема 3 до 10 минути и струва $1 AI точки. 3D къщата е готова за минута и струва $2 AI точки.'],['^The free AI picture servers did not answer, so we built a walk through your house in 3D instead\\. (\\d+) points were returned\\..*$','Безплатните AI сървъри за снимки не отговориха, затова направихме 3D обиколка из къщата ти. Върнахме $1 точки. Намери я в прозореца долу и натисни „Отвори обиколката“.'],['^Picture (\\d+) of (\\d+)\\. Free AI makes them one after another, up to 10 minutes in all\\. You can close this and come back later\\.$','Снимка $1 от $2. Безплатният AI ги прави една по една, общо до 10 минути. Можеш да затвориш и да се върнеш по-късно.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\.$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\..*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколка със скрол с истински снимки работи и сега.'],['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. .*?(\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри се бавят, затова засега сложихме истински примерни снимки. Твоите ги сменят, щом пристигнат. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
   ['^Good (morning), (.+)$','Добро утро, $2'],
   ['^Good afternoon, (.+)$','Добър ден, $1'],
   ['^Good evening, (.+)$','Добър вечер, $1'],
@@ -4629,7 +4633,7 @@ const RTL_RE = /^(ar|he|fa|ur|ps|sd|ug|yi|dv)(-|$)/;
   const roots = new WeakSet();
   function watch(root) { if (roots.has(root)) return; roots.add(root); try { new MutationObserver(ms => { if (busy) return; load(); busy = true; try { ms.forEach(m => { m.addedNodes.forEach(node); if (m.type === 'characterData') node(m.target); }); } catch (e) {} busy = false; }).observe(root, { childList: true, subtree: true, characterData: true }); } catch (e) {} const pb = busy; busy = true; try { for (let c = root.firstChild; c; c = c.nextSibling) node(c); } catch (e) {} busy = pb; }
   window.panelWatch = watch;
-  window.panelTranslate = function () { load(); busy = true; try { node(document.body); if (window.goHomeSay) { const en = goHomeSay(), t = PANEL_LANG === 'en' ? en : tr(en); if (t && t !== en) goHomeSay(t); } document.querySelectorAll('*').forEach(e => { if (e.shadowRoot) watch(e.shadowRoot); }); } catch (e) {} busy = false; };
+  window.panelTranslate = function () { load(); busy = true; try { node(document.body); if (window.goHomeSay) { const en = goHomeSay(), t = PANEL_LANG === 'en' ? en : tr(en); if (t && t !== en) goHomeSay(t); } document.querySelectorAll('*').forEach(e => { const r = e.shadowRoot; if (!r) return; if (roots.has(r)) for (let c = r.firstChild; c; c = c.nextSibling) node(c); else watch(r); }); } catch (e) {} busy = false; };
   new MutationObserver(ms => { if (busy) return; load(); busy = true; try { ms.forEach(m => { m.addedNodes.forEach(node); if (m.type === 'characterData') node(m.target); }); } catch (e) {} busy = false; }).observe(document.body, { childList: true, subtree: true, characterData: true });
   window.addEventListener('DOMContentLoaded', () => { if (PANEL_LANG !== 'en') { document.documentElement.lang = PANEL_LANG; document.documentElement.dir = RTL_RE.test(PANEL_LANG) ? 'rtl' : 'ltr'; panelTranslate(); } });
 })();
@@ -4642,11 +4646,11 @@ function goLangNames() { if (PANEL_LANG === 'en') return; try { const n = new In
 function initLangUi() { goLangNames(); ['langPanelSel'].forEach(id => { const el = $(id); if (el) el.value = PANEL_LANG; }); const b = $('langSite'); if (b && S.user) b.value = S.user.siteLang || 'en'; const a = $('aiLang'); if (a && !a.dataset.chosen) a.value = 'auto'; }
 
 function gxFill(t){const i=document.getElementById('gxPrompt');if(i){i.value=t;i.focus();}}
-function gxGo(){const i=document.getElementById('gxPrompt');const v=i?i.value.trim():'';try{sessionStorage.setItem('gxPrompt',v)}catch(e){}if(!S.user){openAuth('signup');return;}navigate('/ai-sites');}
+function gxGo(){const i=document.getElementById('gxPrompt');const v=i?i.value.trim():'';if(!S.user&&!S.token){let f='website';try{f=sessionStorage.getItem('gxFormat')||f;sessionStorage.removeItem('gxFormat')}catch(e){}goTry({d:v,f:f});return;}try{sessionStorage.setItem('gxPrompt',v)}catch(e){}navigate('/ai-sites');}
 (function(){try{if(matchMedia('(pointer:fine)').matches){const g=document.createElement('div');g.className='gx-glowcur';document.body.appendChild(g);addEventListener('pointermove',e=>{g.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)'},{passive:true});}}catch(e){}})();
 async function loadSites() {
   const box = $('sitesList'); if (!box) return;
-  try { const gp = sessionStorage.getItem('gxPrompt'); if (gp && $('aiDesc') && !$('aiDesc').value) { $('aiDesc').value = gp; sessionStorage.removeItem('gxPrompt'); } } catch (e) {} try { const gf = sessionStorage.getItem('gxFormat'); if (gf && $('aiFormat')) { $('aiFormat').value = gf === 'website' ? '' : gf; sessionStorage.removeItem('gxFormat'); $('aiFormat').dispatchEvent(new Event('change')); } } catch (e) {}
+  try { const gp = sessionStorage.getItem('gxPrompt'); if (gp && $('aiDesc') && (!$('aiDesc').value || sessionStorage.getItem('goTryName') !== null)) { $('aiDesc').value = gp; sessionStorage.removeItem('gxPrompt'); $('aiDesc').dispatchEvent(new Event('input', { bubbles: true })); const gt = sessionStorage.getItem('goTryName'); if (gt !== null) { sessionStorage.removeItem('goTryName'); if (gt) { $('aiName').value = gt; $('aiName').dispatchEvent(new Event('input', { bubbles: true })); } S.fromTry = 1; } } } catch (e) {} try { const gf = sessionStorage.getItem('gxFormat'); if (gf && $('aiFormat')) { $('aiFormat').value = gf === 'website' ? '' : gf; sessionStorage.removeItem('gxFormat'); $('aiFormat').dispatchEvent(new Event('change')); } } catch (e) {} goTryLook(); if (S.fromTry) { S.fromTry = 0; const c = document.querySelector('.pk-card[data-pk="' + $('aiFormat').value + '"]'); if (c) c.click(); $('aiMsg').textContent = 'Your words from the preview are here. Points are used only when you press the button.'; }
   { const lock = false; if ($('aiPaywall')) $('aiPaywall').style.display = lock ? 'block' : 'none'; if ($('aiFormPanel')) $('aiFormPanel').style.display = lock ? 'none' : ''; }
   try { const d = await api('/api/my-sites'); S.sitesInfo = d;
     const guide = $('goFreeGuide');
@@ -4664,7 +4668,7 @@ async function loadSites() {
         $('goAiQuotaTitle').textContent = 'FREE · AI points';
         $('goFreeCodeStatus').textContent = d.credits ? d.credits.balance + ' points available' : 'Points temporarily unavailable';
         $('goFreeCodeStatus').classList.toggle('go-used', !!d.freeCodeUsed);
-        $('goAiQuotaNote').textContent = '30 one-time plan points · AI site costs 10 · Source code export: ' + (d.freeCodeUsed ? 'used' : '1 available') + '.';
+        $('goAiQuotaNote').textContent = '30 one-time plan points · a website costs 20 · Source code export: ' + (d.freeCodeUsed ? 'used' : '1 available') + '.';
         $('goAiSitesTitle').textContent = 'FREE · Published link';
         $('goFreeLinkStatus').textContent = d.freeLinkUsed ? 'Occupied by: ' + (d.freeActiveSite?.siteName || 'AI website') : 'Available · 0 of 1 active';
         $('goAiSitesNote').textContent = 'Delete your active AI website to free the slot.';
@@ -4735,6 +4739,13 @@ function goSetGenerationProgress(step, state, title, note) {
     el.classList.toggle('active',state==='working'&&i===step);
   });
 }
+// The look chosen in the preview window goes to the AI together with the words, until the person removes it
+function goTryLook(off) {
+  let l = ''; try { if (off) sessionStorage.removeItem('goTryLook'); l = sessionStorage.getItem('goTryLook') || ''; } catch (e) {}
+  let el = $('goTryLook'); if (!l) { if (el) el.remove(); return ''; }
+  if (!el && $('aiDesc')) { el = document.createElement('p'); el.id = 'goTryLook'; const c = l.match(/#[0-9A-F]{6}/gi) || []; el.innerHTML = '<i aria-hidden="true">' + c.slice(0, 3).map(x => '<b style="background:' + x + '!important"></b>').join('') + '</i><span>The look from the preview will be used.</span><button type="button">Remove</button>'; el.querySelector('button').onclick = () => goTryLook(true); $('aiDesc').after(el); }
+  return '\n' + l;
+}
 async function generateSite() {
   const name = $('aiName').value.trim(), desc = $('aiDesc').value.trim(), btn = $('aiGo');
   if (!name && !desc) return notify('Enter a website name or a short idea in any language.');
@@ -4751,7 +4762,7 @@ async function generateSite() {
     if (['tour','ptour'].indexOf(($('aiFormat')||{}).value||'') >= 0 && window.goTourStart) { await window.goTourStart({ name, desc, media, lang: $('aiLang').value, kind: $('aiFormat').value }); return; }
     goSetGenerationProgress(1,'working','AI is generating your website','The AI request is running. This step has no reliable percentage until the response arrives.');
     $('aiMsg').textContent = 'Designing a unique layout and finding relevant photos…';
-    const d = await api('/api/ai/site-generate', { method: 'POST', body: JSON.stringify({ name, description: desc, lang: $('aiLang').value, format: ($('aiFormat')||{}).value || undefined, purpose: ($('aiPurpose')||{}).value || undefined, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined), scene3d: (($('aiScene')||{}).value ? { scenePreset: $('aiScene').value } : undefined), output: selectedMode, codeLanguage: selectedFormat, media }) });
+    const d = await api('/api/ai/site-generate', { method: 'POST', body: JSON.stringify({ name, description: desc.length < 1650 ? desc + goTryLook() : desc, lang: $('aiLang').value, format: ($('aiFormat')||{}).value || undefined, purpose: ($('aiPurpose')||{}).value || undefined, fmtOpts: (window.goFmtOpts ? window.goFmtOpts() : undefined), scene3d: (($('aiScene')||{}).value ? { scenePreset: $('aiScene').value } : undefined), output: selectedMode, codeLanguage: selectedFormat, media }) });
     goSetGenerationProgress(2,'working','Finalizing your result','The server has responded; preparing the saved website or download.');
     if (d.output === 'code' && d.files) {
       const zb = goZipBlob(d.files), zu = URL.createObjectURL(zb), za = document.createElement('a');
@@ -5302,11 +5313,16 @@ async function deleteSite(id) {
   let goRequestedPage = '/dashboard';
   const goPrivatePages = new Set(['dashboard','messages','settings','build','aisites','pro','studio','business','analytics','orders','calendar','customers','system','releases','reviews']);
 
+  // Visitors see their idea as a real page first. The account comes only when they want to keep it.
+  function goWantsTour() { try { return new URLSearchParams(location.search).get('tour') !== null || sessionStorage.getItem('goTourText') !== null; } catch (e) { return false; } }
+  function goTry(o, push) { if (window.goTryOpen) goTryOpen(o, push); else { if (!document.querySelector('.view.active')) navigate('/', false); window.goTryWanted = [o, push]; } }
   function navigate(path, push) {
     closeSiteQr();
     const clean = (String(path).split('?')[0].split('#')[0].replace(/\/+$/, '')) || '/';
     const name = ROUTES[clean] || 'home';
     const finalPath = ROUTES[clean] ? clean : '/';
+    if (clean === '/try' || (name === 'aisites' && !S.user && !S.token && !goWantsTour())) { goTry(null, push); return; }
+    if (window.goTryShut) goTryShut();
     if (goPrivatePages.has(name) && !S.user && !S.token) {
       goRequestedPage = finalPath; openAuth('signup'); return;
     }
@@ -5320,6 +5336,7 @@ async function deleteSite(id) {
     updatePlanUi();
     window.scrollTo(0, 0);
     document.querySelectorAll('.menu a.ml').forEach(a => a.classList.toggle('active', a.getAttribute('href') === finalPath));
+    if (name === 'build' || name === 'professions') goProfs(); else if (name === 'features') paintPhotos();
     if (name === 'dashboard') loadDashboard();
     if (name === 'business') loadBusinessSuite();
     if (name === 'analytics') loadAnalytics();
@@ -5354,6 +5371,8 @@ async function deleteSite(id) {
   }
 
   // ---------- Navigation menus and light/dark switching ----------
+  // Photos inside the menus come when somebody reaches for a menu
+  ['pointerover', 'focusin'].forEach(t => { const nav = $('nav'), on = () => { nav.removeEventListener(t, on); paintPhotos(); }; nav.addEventListener(t, on); });
   function closeMenus() {
     document.querySelectorAll('.go-viewport-mega').forEach(p => p.classList.remove('go-visible'));
     document.querySelectorAll('[data-menu]').forEach(i => { i.classList.remove('open'); i.querySelector('.mb').setAttribute('aria-expanded', 'false'); });
@@ -5531,7 +5550,7 @@ async function deleteSite(id) {
   // ---------- Photos from Wikipedia ----------
   function paintPhotos() {
     document.querySelectorAll('[data-photo]').forEach(el => {
-      const u = S.photos[el.dataset.photo];
+      const own = { Bakery: 'p-bakery-s', Barber: 'p-barber-s', Florist: 'p-florist-s', Photographer: 'g-cam1', Tailor: 'p-retail-s', Cafe: 'g-coffee4', 'Pastry chef': 'g-sweet1' }[el.dataset.photo], u = own ? '/media/' + own + '.webp' : S.photos[el.dataset.photo];
       if (u) el.style.backgroundImage = 'url("' + u.replace(/"/g, '%22') + '"), var(--fb, linear-gradient(135deg,#2b3550,#141a2a))';
     });
   }
@@ -5560,6 +5579,9 @@ async function deleteSite(id) {
   }
   $('gGrid').addEventListener('click', (e) => { const b = e.target.closest('.gtile'); if (b) pickProf(b.dataset.n); });
 
+  // The long lists of professions and their searched photos are made the first time a page needs them, not on every visit
+  let profsDone = false;
+  function goProfs() { if (profsDone) return; profsDone = true; renderProfs(); renderMarquee(); renderGallery(); paintPhotos(); loadProfPhotos(); }
   async function loadProfPhotos() {
     const done = () => { renderProfs(); renderMarquee(); renderGallery(); paintPhotos(); applyMock(activeMock); };
     const KEY = 'profPhotos_v3';
@@ -5709,7 +5731,7 @@ async function deleteSite(id) {
     } catch (e) { notify(e.message, 'Error'); }
   }
   function openAuth(mode) {
-    closeMenus(); $('nav').classList.remove('open');
+    closeMenus(); $('nav').classList.remove('open'); if (window.goTryShut) goTryShut();
     S.mode = mode || 'signup'; applyAuthMode(); $('authErr').textContent = ''; hidePasswords();
     $('authModal').style.display = 'flex'; document.body.classList.add('go-auth-active');
     const url = S.mode === 'login' ? '/login' : '/signup';
@@ -6694,7 +6716,7 @@ async function deleteSite(id) {
     initMenu();
     frameFns.push(setNavTheme);
     initStage(); initScatter(); initReveal();
-    buildPickers(); renderProfs(); renderMarquee(); renderGallery(); paintPhotos(); loadProfPhotos(); renderAuth(); renderPreview();
+    buildPickers(); renderAuth(); renderPreview();
     const firstPath = location.pathname;
     if (S.token && goPrivatePages.has(ROUTES[firstPath])) navigate('/', false);
     else if (!['/login','/signup'].includes(firstPath)) navigate(firstPath, false);
@@ -11146,7 +11168,7 @@ body#top#top#top#top#top #gsSound{bottom:auto!important;top:calc(var(--gs-nav,68
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { threshold: .12 });
     all('.gs-rv').forEach(function (el) { var i = Array.prototype.indexOf.call(el.parentNode.children, el); el.style.setProperty('--d', Math.min(i, 4) * .08 + 's'); io.observe(el); });
   }
-  var queued = false, navW = 0;
+  var queued = false, navW = 0; window.addEventListener('load', function () { navW = 0; onScroll(); });
   function onScroll() {
     queued = false;
     if (nav && navW !== innerWidth) { navW = innerWidth; gs.style.setProperty('--gs-nav', nav.offsetHeight + 'px'); }
@@ -11239,7 +11261,8 @@ body#top#top#top#top#top #gsSound{bottom:auto!important;top:calc(var(--gs-nav,68
   var CUT = [{ t: .37, b: [.559, .501, .766, .749] }, { t: .31, b: [.562, .171, .688, .574] }, { t: .27, b: [.326, 0, .6, .304] }, { t: .27, b: [.448, .296, .596, .604] }, { t: .25 }];
   var tall = null, pics = [], ready = false, tw = 0;
   CUT.forEach(function (c) { if (c.b) c.b = c.b.map(function (v, i) { var n = i % 2 ? 1334 : 2000; return Math.round(v * n) / n; }); });
-  function img(src, cls) { var m = new Image(); m.alt = ''; m.decoding = 'async'; m.className = cls; m.src = '/media/' + src + '.webp'; return m; }
+  var AV = /\.avif$/.test((stage.querySelector('.gs-full') || {}).currentSrc || '');
+  function img(src, cls) { var m = new Image(); m.alt = ''; if (src.indexOf('w-house')) m.fetchPriority = 'low'; m.decoding = 'async'; m.className = cls; m.src = '/media/' + src + (AV ? '.avif' : '.webp'); return m; }
   function set(e, k, v) { if (e['_' + k] !== v) { e['_' + k] = v; e.style[k] = v; } }
   function build() {
     pics.forEach(function (p, i) { if (p) [p.m, p.p].forEach(function (e) { if (e) e.remove(); }); });
@@ -11727,6 +11750,8 @@ body#top#top#top#top#top #teDlg .te-p i{display:block!important;height:4px!impor
     var name = $('aiName'), desc = $('aiDesc'), sel = $('aiFormat'), box = $('goGenerationProgress'), wrap = d.querySelector('#v-aisites .aib'); if (!window.GoSketch || !name || !desc || !box) return;
     var card = box.querySelector('.go-gen-card'), mark = box.querySelector('.go-gen-mark'), side = d.createElement('aside'), w1 = d.createElement('div'), w2 = d.createElement('div'), real = d.createElement('div'), sk1, sk2, state = '', due = 0, before = '';
     side.className = 'sk-side'; side.setAttribute('aria-label', 'Sketch of your result'); side.innerHTML = '<p class="sk-h"><b>How it is taking shape</b><span>A sketch from your words. The AI makes the finished version.</span></p>'; side.appendChild(w1);
+    var see = d.createElement('button'); see.type = 'button'; see.className = 'sk-see'; see.textContent = 'See it as a real page'; see.onclick = function () { var v = sel ? sel.value : ''; goTry({ d: desc.value, n: name.value, f: v || 'website' }); }; side.appendChild(see);
+    if (sel) { var only = function () { see.hidden = ['tour', 'ptour', 'qr'].indexOf(sel.value) >= 0; }; sel.addEventListener('change', only); only(); }
     /* wide screens: next to the form; phones and tablets: right above the text you type */
     var wide = matchMedia('(min-width:1100px)');
     function put() { if (!wrap) return; if (wide.matches) { if (side.parentNode !== wrap) wrap.appendChild(side); return; } var at = name, pr = name.previousElementSibling; if (pr === side) pr = side.previousElementSibling; if (pr && pr.classList.contains('st-l')) at = pr; if (at.previousElementSibling !== side) at.parentNode.insertBefore(side, at); }
@@ -11899,5 +11924,159 @@ body#top#top#top#top#top #teDlg .te-p i{display:block!important;height:4px!impor
 })();
 </script>
 <!-- gold-sound:end -->
+<!-- gold-funnel:start -->
+<style id="gold-funnel">
+body#top#top#top#top#top #goFunnel{margin:18px 0 0!important;padding:24px 26px 22px!important;background:#1e2126!important;border:1px solid rgba(244,241,234,.1)!important;border-radius:18px!important}
+#goFunnel .fh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:18px}
+body#top#top#top#top#top #goFunnel h2{font:560 1.18rem/1.3 Inter,sans-serif!important;letter-spacing:-.02em!important;margin:0!important;color:#f4f1ea!important}
+#goFunnel .fd{display:flex;gap:6px}body#top#top#top#top#top #goFunnel .fd button{min-height:40px!important;padding:0 14px!important;border-radius:10px!important;border:1px solid rgba(244,241,234,.2)!important;background:none!important;color:#f4f1ea!important;-webkit-text-fill-color:currentColor!important;font:500 .95rem/1 Inter,sans-serif!important;cursor:pointer}body#top#top#top#top#top #goFunnel .fd button[aria-pressed=true]{background:#f4f1ea!important;color:#15171b!important}
+#goFunnel ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}#goFunnel li{display:grid;grid-template-columns:minmax(150px,210px) 1fr minmax(120px,auto);gap:16px;align-items:center;font:450 1rem/1.35 Inter,sans-serif;color:#f4f1ea}#goFunnel li i{display:block;height:14px;border-radius:0 4px 4px 0;background:#e3b553;min-width:2px;transition:width .5s cubic-bezier(.2,.8,.2,1)}#goFunnel li span:last-child{color:#cfcac0;text-align:right;font-variant-numeric:tabular-nums}#goFunnel li b{color:#f4f1ea;font-weight:600}
+body#top#top#top#top#top #goFunnel p{margin:18px 0 0!important;color:#cfcac0!important;-webkit-text-fill-color:#cfcac0!important;font:450 .97rem/1.5 Inter,sans-serif!important;max-width:78ch}
+@media(max-width:640px){#goFunnel li{grid-template-columns:1fr auto;gap:6px 12px}#goFunnel li>span:first-child{grid-row:1}#goFunnel li>div{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){#goFunnel li i{transition:none}}
+</style>
+<script>
+/* Visitor totals. The page only says "a visitor reached this step"; no name, address or device mark is sent or kept. */
+(function () {
+  'use strict';
+  var d = document, sent = {}, q = new URLSearchParams(location.search), from = q.get('from') === 'badge' || q.get('from') === 'clip' ? q.get('from') : '';
+  try { if (!from && localStorage.getItem('goRef')) from = 'invite'; } catch (e) { }
+  function step(n) { if (sent[n] || S.token || S.user || navigator.webdriver && !window.goCountTest || location.protocol === 'file:') return; sent[n] = 1; try { navigator.sendBeacon('/api/step', n + (n === 'visit' && from ? ' ' + from : '')); } catch (e) { } }
+  window.goStep = step; setTimeout(function () { step('visit'); }, 1500);
+  d.addEventListener('input', function (e) { if (e.isTrusted && e.target.id === 'goRelaunchPrompt') step('type'); }, true);
+  var modal = d.getElementById('authModal'); if (modal) new MutationObserver(function () { if (modal.style.display === 'flex' && S.mode === 'signup') step('signup'); }).observe(modal, { attributes: true, attributeFilter: ['style'] });
+  var NAMES = { visit: 'Opened the site', type: 'Wrote an idea', preview: 'Saw it as a page', signup: 'Opened the sign-up', account: 'Made an account', made: 'Made a first website' }, days = 7, box = null;
+  async function draw() {
+    var r = await api('/api/funnel?days=' + days), top = Math.max.apply(null, r.steps.map(function (s) { return s.n; }).concat(1)), base = r.steps[0].n;
+    if (!box) { box = d.createElement('section'); box.id = 'goFunnel'; box.innerHTML = '<div class="fh"><h2>How far visitors go</h2><div class="fd"><button type="button" data-d="7">7 days</button><button type="button" data-d="30">30 days</button></div></div><ol></ol><p class="fs"></p><p>Only you see this. Guests are counted once a day, without names or devices. Signed-in people and robots are left out.</p>'; box.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) { days = +b.getAttribute('data-d'); draw().catch(function () { }); } }); }
+    var body = $('dashBody'); if (box.parentNode !== body) body.insertBefore(box, body.firstChild);
+    [].forEach.call(box.querySelectorAll('[data-d]'), function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-d') === days); });
+    box.querySelector('ol').innerHTML = r.steps.map(function (s, i) { return '<li><span>' + NAMES[s.key] + '</span><div><i style="width:' + (s.n / top * 100).toFixed(1) + '%"></i></div><span><b>' + s.n + '</b>' + (i && base ? ' · ' + (s.n / base * 100).toFixed(s.n && s.n / base < .1 ? 1 : 0) + '%' : '') + '</span></li>'; }).join('');
+    box.querySelector('.fs').textContent = r.since ? 'From the badge on sites: ' + r.from.badge + '. From the videos: ' + r.from.clip + '. From invites: ' + r.from.invite + '.' : 'Nobody has been counted yet. The numbers start with the next visitor.';
+  }
+  function own() { if (S.user && S.ownerView && currentPage === 'dashboard') draw().catch(function () { }); else if (box && (!S.user || !S.ownerView)) { box.remove(); box = null; } }
+  async function check() { if (!S.user) return own(); if (S.ownerChecked !== S.user.email) { S.ownerChecked = S.user.email; try { var m = await api('/api/auth/me'); S.ownerView = !!(m.ownerStatus && m.ownerStatus.configuredOwnerEmail && m.ownerStatus.emailVerified); } catch (e) { S.ownerView = false; S.ownerChecked = ''; } } own(); }
+  new MutationObserver(function () { if (d.body.dataset.page === 'dashboard') check(); }).observe(d.body, { attributes: true, attributeFilter: ['data-page'] });
+  window.addEventListener('go-login', function () { if (currentPage === 'dashboard') check(); });
+  if (S.user && currentPage === 'dashboard') check();
+})();
+</script>
+<!-- gold-funnel:end -->
+<!-- gold-try:start -->
+<script>
+/* The preview window. A visitor writes one sentence and sees it as a real page. Nothing is saved and no points are used. */
+(function () {
+  'use strict';
+  var d = document, dlg, R, st = { d: '', n: '', look: 0, f: 'website', v: '' }, cur = null, next = null, meta = {}, timer = 0, slow = 0, tip = 0, url = '', back = '/';
+  try { var old = JSON.parse(sessionStorage.getItem('goTry') || 'null'); if (old) for (var k in st) if (typeof old[k] === typeof st[k]) st[k] = old[k]; } catch (e) { }
+  var F = [['website', 'Website'], ['presentation', 'Presentation'], ['brochure', 'Brochure'], ['menu', 'Menu'], ['card', 'Business card'], ['estimator', 'Price calculator'], ['showcase', '3D showcase']];
+  var IDEAS = ['A bakery in Varna with online orders', 'A barber shop, haircut 15 euro', 'A modern villa with a pool', 'A flower shop with delivery'];
+  var ICON = { x: '<path d="M5 5l10 10M15 5L5 15"/>', pc: '<rect x="2.5" y="4" width="15" height="10" rx="1.5"/><path d="M7 17h6"/>', ph: '<rect x="6" y="2.5" width="8" height="15" rx="2"/>', look: '<path d="M15.8 8A6.2 6.2 0 104 11.8M15.8 3.6V8h-4.4"/>', ar: '<path d="M4 10h11M10.5 5.5L15 10l-4.5 4.5"/>' };
+  var ic = function (n) { return '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>'; };
+  var CSS = ':host{display:block;height:100%}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}button,input,textarea{font:inherit;color:inherit}'
+    + '.w{height:100%;display:grid;grid-template-columns:minmax(330px,390px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);outline:0;background:#15171b;color:#f4f1ea;font:450 1rem/1.5 Inter,system-ui,sans-serif}'
+    + '.p{display:flex;flex-direction:column;min-height:0}.sc{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;padding:28px 26px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}h2{font-size:clamp(1.7rem,2.1vw,2.1rem);line-height:1.08;letter-spacing:-.03em;font-weight:600;text-wrap:balance}.sub{color:#cfcac0;margin-top:10px}'
+    + 'label{display:grid;gap:7px;color:#cfcac0}textarea,input{width:100%;background:#0f1114;border:1px solid rgba(244,241,234,.2);border-radius:14px;padding:13px 15px;color:#f4f1ea;line-height:1.45;resize:none}textarea{height:112px}input{height:48px;padding-block:0}::placeholder{color:#a39e94;opacity:1}textarea:focus,input:focus{outline:2px solid #e3b553;outline-offset:1px}'
+    + '.f{display:flex;flex-wrap:wrap;gap:8px}.f button,.i button{border:1px solid rgba(244,241,234,.2);background:none;border-radius:999px;min-height:40px;padding:0 15px;cursor:pointer;transition:background .18s,color .18s}.f button:hover,.i button:hover{background:rgba(244,241,234,.08)}.f button[aria-checked=true]{background:#f4f1ea;color:#15171b;border-color:#f4f1ea}'
+    + '.i{display:grid;gap:8px}.i button{text-align:left;border-radius:12px;padding:9px 14px;line-height:1.35}'
+    + '.nt{color:#cfcac0;font-size:.96rem}.go{display:grid;gap:10px;padding:16px 26px 18px;border-top:1px solid rgba(244,241,234,.12)}.b1{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border:0;border-radius:14px;background:#e3b553;color:#17130a;font-weight:650;font-size:1.08rem;cursor:pointer;transition:background .18s}.b1:hover{background:#efc566}.go p{color:#cfcac0;font-size:.96rem}.ln{background:none;border:0;color:#f4f1ea;text-decoration:underline;text-underline-offset:4px;min-height:40px;cursor:pointer;justify-self:start;padding:0}'
+    + '.s{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;padding:14px 14px 14px 0;gap:12px}.t{display:flex;align-items:center;gap:8px}.t b{flex:1;min-width:0;font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}.t button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(244,241,234,.2);background:#15171b;cursor:pointer;transition:background .18s}.t button:hover{background:#262a31}.t button.q{padding:0}.sw{display:flex;border:1px solid rgba(244,241,234,.2);border-radius:12px;overflow:hidden}.t .sw button{border:0;border-radius:0;min-height:42px}.sw button[aria-pressed=true]{background:#f4f1ea!important;color:#15171b}'
+    + '.v{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;background:#24282f;display:grid;place-items:center}.fr{position:relative;overflow:hidden;background:#fff;transition:width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1),border-radius .3s}.fr iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;opacity:0;transition:opacity .35s;background:#fff}.fr iframe.on{opacity:1}.ph .fr{border-radius:34px;box-shadow:0 0 0 9px #0b0c0f,0 30px 70px rgba(0,0,0,.5)}'
+    + '.bar{position:absolute;left:0;top:0;height:3px;width:100%;background:#e3b553;transform:scaleX(0);transform-origin:0 50%;z-index:3}.bar.on{animation:l 2.4s cubic-bezier(.1,.7,.2,1) both}@keyframes l{to{transform:scaleX(.92)}}'
+    + '.tip{position:absolute;left:50%;bottom:22px;transform:translate(-50%,14px);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;background:#0f1114;border-radius:14px;padding:13px 18px;width:max-content;max-width:calc(100% - 28px);z-index:4;box-shadow:0 14px 40px rgba(0,0,0,.45);text-align:center}.tip.on{opacity:1;visibility:visible;transform:translate(-50%,0)}'
+    + '.mo{display:none}button:focus-visible{outline:2px solid #e3b553;outline-offset:2px}'
+    + '@media(max-width:900px){.w{display:flex;flex-direction:column}.s{order:-1;flex:1;min-height:0;padding:max(8px,env(safe-area-inset-top)) 0 0;gap:8px}.t{padding:0 10px}.t .sw{display:none}.v{border-radius:0;place-items:start}.p{flex:none;max-height:56%;gap:11px;padding:14px 14px max(14px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;margin-top:-18px;position:relative;z-index:2;background:#15171b}.sc{flex:none;padding:0;gap:11px;overflow:visible;min-width:0}.hd,.nt{display:none}.i:not([hidden]){display:flex;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}.i button{flex:none;border-style:dashed}label span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}textarea{height:74px;padding:11px 14px}.f{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}.f button{flex:none}.go{padding:0;gap:6px;border:0}.b1{min-height:52px}.tip{bottom:34px}.nm:not(.has){display:none}.ln{display:none}}'
+    + '@media(max-width:900px) and (max-height:620px){textarea{height:50px}.go p{display:none}}'
+    + '@media(max-width:900px) and (orientation:landscape){.w{display:grid;grid-template-columns:300px 1fr}.s{order:0;padding:8px 8px 8px 0}.p{max-height:none;margin:0;border-radius:0;overflow:auto}.nm{display:none}}'
+    + '@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}';
+  var q = function (s) { return R.querySelector(s); };
+  function build() {
+    dlg = d.createElement('dialog'); dlg.id = 'goTry'; dlg.setAttribute('aria-label', 'Preview of your idea');
+    var host = d.createElement('div'); host.style.cssText = 'height:100%'; R = host.attachShadow({ mode: 'open' });
+    R.innerHTML = '<style>' + CSS + '</style><div class="w"><div class="p"><div class="sc"><div class="hd"><h2>See your idea as a real page</h2><p class="sub">Write what you do. The page changes while you type.</p></div>'
+      + '<label><span>What do you want to make?</span><textarea maxlength="600" placeholder="A barber shop in Varna called Old Blade, haircut 15 euro"></textarea></label>'
+      + '<div class="i" aria-label="Examples">' + IDEAS.map(function (t) { return '<button type="button">' + t + '</button>'; }).join('') + '</div>'
+      + '<div class="f" role="radiogroup" aria-label="What do you want to create">' + F.map(function (f) { return '<button type="button" role="radio" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>'
+      + '<label class="nm"><span>Name of your business</span><input maxlength="40" autocomplete="organization" placeholder="You can add it later"></label>'
+      + '<p class="nt">Here you see ready photos and example prices. The AI makes the real page from your words, so parts of it will look different. Nothing here is published.</p></div>'
+      + '<div class="go"><button type="button" class="b1" data-a="make"><span>Create the real one</span>' + ic('ar') + '</button><p class="ct"></p><button type="button" class="ln" data-a="login">I already have an account</button></div></div>'
+      + '<div class="s"><div class="t"><b data-notr></b><button type="button" data-a="look">' + ic('look') + '<span>Another look</span></button><div class="sw"><button type="button" data-v="pc" aria-label="Computer" title="Computer">' + ic('pc') + '</button><button type="button" data-v="ph" aria-label="Phone" title="Phone">' + ic('ph') + '</button></div><button type="button" class="q" data-a="close" aria-label="Close">' + ic('x') + '</button></div>'
+      + '<div class="v"><div class="fr" data-notr><div class="bar"></div></div><div class="tip" role="status"></div></div></div></div>';
+    dlg.appendChild(host); d.body.appendChild(dlg);
+    var ta = q('textarea'), nm = q('input');
+    ta.addEventListener('input', function () { st.d = ta.value; if (window.goStep) goStep('type'); soon(650); }); nm.addEventListener('input', function () { st.n = nm.value; soon(500); });
+    R.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a'), f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
+      if (f) { st.f = f; paint(); soon(0); }
+      else if (v) { st.v = v; paint(); fit(); }
+      else if (b.parentNode.className === 'i') { ta.value = st.d = b.textContent; soon(0); paint(); }
+      else if (a === 'look') { st.look = (st.look + 1) % (meta.looks || 8); soon(0); }
+      else if (a === 'close') leave(); else if (a === 'make') make('signup'); else if (a === 'login') make('login');
+    });
+    dlg.addEventListener('cancel', function (e) { e.preventDefault(); leave(); });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(q('.v')); else addEventListener('resize', fit);
+    if (window.panelWatch) panelWatch(R);
+  }
+  var small = function () { return matchMedia('(max-width:900px)').matches; };
+  function paint() {
+    F.forEach(function (f) { q('[data-f="' + f[0] + '"]').setAttribute('aria-checked', f[0] === st.f); });
+    var ph = st.v === 'ph' && !small(); q('.v').classList.toggle('ph', ph);
+    q('[data-v="pc"]').setAttribute('aria-pressed', !ph); q('[data-v="ph"]').setAttribute('aria-pressed', ph);
+    q('.i').hidden = !!st.d.trim(); q('.nm').hidden = !st.d.trim() && !st.n;
+    var cost = meta.cost || 20; q('.ct').textContent = S.user || S.token ? 'This one costs ' + cost + ' of your AI points.' : 'A free account starts with 30 AI points. This one costs ' + cost + '.';
+    q('[data-a="login"]').hidden = !!(S.user || S.token);
+  }
+  // The computer view is a real 1280 pixel page made smaller, so it looks the way it will look on a big screen
+  function fit() {
+    if (!dlg || !dlg.open) return; var v = q('.v'), W = v.clientWidth, H = v.clientHeight, fr = q('.fr'), w = W, h = small() && innerHeight > innerWidth ? H - 18 : H, iw = W, s = 1; if (!W || !H) return;
+    if (!small()) { if (st.v === 'ph') { h = Math.min(H - 48, 844); w = Math.min(390, Math.round(h * .5)); iw = 390; } else iw = Math.max(1280, W); s = w / iw; }
+    fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr._f = [iw, Math.ceil(h / s), s];
+    [].forEach.call(fr.querySelectorAll('iframe'), size);
+  }
+  function size(f) { var z = q('.fr')._f; if (!z) return; f.style.width = z[0] + 'px'; f.style.height = z[1] + 'px'; f.style.transform = z[2] === 1 ? 'none' : 'scale(' + z[2] + ')'; }
+  function soon(ms) { clearTimeout(timer); timer = setTimeout(load, ms); try { sessionStorage.setItem('goTry', JSON.stringify(st)); } catch (e) { } }
+  function load() {
+    var u = '/preview?look=' + st.look + '&f=' + st.f + '&d=' + encodeURIComponent(st.d.trim().slice(0, 600)) + '&n=' + encodeURIComponent(st.n.trim()) + '&lang=' + (typeof PANEL_LANG === 'string' && PANEL_LANG === 'bg' ? 'bg' : 'en');
+    if (u === url) return; url = u; if (next) next.remove(); paint();
+    var f = next = d.createElement('iframe'), got = false; f.title = 'Preview of your page'; f.src = u; size(f); // a new frame each time: the Back button keeps working
+    var bar = q('.bar'); bar.classList.remove('on'); void bar.offsetWidth; bar.classList.add('on');
+    f._show = function () { if (next !== f) return; next = null; f.classList.add('on'); bar.classList.remove('on'); var o = cur; cur = f; if (o) setTimeout(function () { o.remove(); }, 420); };
+    f._ready = function (m) { got = true; meta = m; if (st.d.trim() && window.goStep) goStep('preview'); q('.t b').textContent = m.name; paint(); clearTimeout(slow); slow = setTimeout(f._show, 1500); };
+    f.addEventListener('load', function () { if (next !== f) return; if (got) return setTimeout(f._show, 60); setTimeout(function () { if (next !== f) return; if (got) return f._show(); f.remove(); next = null; url = ''; bar.classList.remove('on'); say('The preview did not load. Wait a moment and try again.'); }, 1200); });
+    q('.fr').insertBefore(f, bar);
+  }
+  function say(t) { var e = q('.tip'); e.textContent = t; e.classList.add('on'); clearTimeout(tip); tip = setTimeout(function () { e.classList.remove('on'); }, 3600); }
+  addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || !e.data.goGuest || !dlg) return;
+    if (e.data.goGuest === 'touch') say('Here you can only look. On your real page this works.');
+    else if (e.data.goGuest === 'ready') [next, cur].forEach(function (f) { if (f && f.contentWindow === e.source && f._ready) f._ready(e.data); });
+  });
+  function shut() { if (dlg && dlg.open) { dlg.close(); d.documentElement.style.overflow = ''; clearTimeout(timer); } }
+  function leave() { shut(); if (location.pathname === '/try') { history.replaceState({}, '', back); navigate(back, false); } }
+  function make(mode) {
+    var t = st.d.trim() || (meta.name ? meta.name : ''), look = meta.style && st.d.trim() && st.f !== 'showcase' ? meta.style : '';
+    try { sessionStorage.setItem('gxPrompt', t); sessionStorage.setItem('gxFormat', st.f); sessionStorage.setItem('goTryName', st.n.trim() || (meta.named ? meta.name : '')); sessionStorage[look ? 'setItem' : 'removeItem']('goTryLook', look); } catch (e) { }
+    shut(); if (S.user || S.token) { navigate('/ai-sites'); return; }
+    goRequestedPage = '/ai-sites'; openAuth(mode);
+  }
+  window.goTryShut = shut;
+  window.goTryOpen = function (o, push) {
+    if (!dlg) build();
+    var p = new URLSearchParams(location.search), g = location.pathname === '/try' ? p.get('d') : null; if (g) o = { d: g, n: p.get('n') || '', f: p.get('f') || 'website' };
+    if (o) { if (o.d !== undefined) { if (o.d !== st.d) st.look = 0; st.d = String(o.d).slice(0, 600); st.n = o.n || ''; } if (F.some(function (f) { return f[0] === o.f; })) st.f = o.f; }
+    q('textarea').value = st.d; q('input').value = st.n; q('.nm').classList.toggle('has', !!st.n);
+    if (location.pathname !== '/try') { back = location.pathname === '/ai-sites' && !S.user && !S.token || location.pathname === '/login' || location.pathname === '/signup' ? '/' : location.pathname; if (location.protocol !== 'file:') history[push === false ? 'replaceState' : 'pushState']({}, '', '/try'); } else if (g) history.replaceState({}, '', '/try');
+    if (!d.querySelector('.view.active')) { navigate('/', false); }
+    closeAuth(); d.title = 'See your idea as a real page - GoldOffer Studio';
+    if (!dlg.open) { dlg.showModal(); if (!matchMedia('(pointer:fine)').matches && R.activeElement) R.activeElement.blur(); } d.documentElement.style.overflow = 'hidden'; paint(); fit(); if (!cur) url = ''; load();
+    if (matchMedia('(pointer:fine)').matches) q('textarea').focus({ preventScroll: true });
+  };
+  if (window.goTryWanted) { var w = window.goTryWanted; window.goTryWanted = null; goTryOpen(w[0], w[1]); }
+})();
+</script>
+<style>body#top#top#top#top#top .sk-see{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:46px!important;margin:12px 0 0!important;border:1px solid rgba(244,241,234,.28)!important;border-radius:12px!important;background:none!important;color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important;font:560 1rem/1.2 Inter,sans-serif!important;cursor:pointer!important;transition:background .18s}body#top#top#top#top#top .sk-see[hidden]{display:none!important}body#top#top#top#top#top .sk-see:hover{background:rgba(244,241,234,.09)!important}
+body#top#top#top#top#top #goTryLook{display:flex!important;align-items:center!important;gap:11px!important;margin:10px 0 0!important;padding:0!important;color:#d8d3c8!important;-webkit-text-fill-color:#d8d3c8!important;font:450 .96rem/1.4 Inter,sans-serif!important}#goTryLook i{display:flex}#goTryLook b{width:18px;height:18px;border-radius:50%;border:1px solid rgba(244,241,234,.4);margin-right:-6px}#goTryLook span{padding-left:4px}body#top#top#top#top#top #goTryLook button{background:none!important;border:0!important;min-height:40px!important;padding:0 6px!important;color:#f4f1ea!important;-webkit-text-fill-color:#f4f1ea!important;text-decoration:underline!important;text-underline-offset:3px!important;font:inherit!important;cursor:pointer!important}
+dialog#goTry{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#15171b;color:#f4f1ea;overflow:hidden}dialog#goTry::backdrop{background:#15171b}</style>
+<!-- gold-try:end -->
 </body>
 </html>

@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node tests/pro-tests.js && node tests/plan-quotas.js && node --test tests/unit.test.js tests/server.test.js tests/growth.test.js tests/community.test.js",
+    "test": "node tests/pro-tests.js && node tests/plan-quotas.js && node --test tests/unit.test.js tests/server.test.js tests/growth.test.js tests/community.test.js tests/guest.test.js",
     "start": "node server/server.js"
   },
   "keywords": [],
