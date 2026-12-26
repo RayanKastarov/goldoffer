@@ -46,12 +46,12 @@ function render(d, renderSite) {
 }
 
 // ---------------------------------------------------------------- pages
-function shell(req, { t, title, desc, path, alt, body, script = '', ld = [], image, cls = '', index = true, tint = '#15171b' }, base) {
+function shell(req, { t, title, desc, path, alt, body, script = '', ld = [], image, cls = '', css = '', index = true, tint = '#15171b' }, base) {
   const self = base + path, bg = t.lang === 'bg';
   return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} | GoldOffer Studio</title><meta name="description" content="${e(desc)}">${index ? '' : '<meta name="robots" content="noindex,follow">'}
 <link rel="canonical" href="${e(index ? self : base + alt.canon)}"><link rel="alternate" hreflang="en" href="${e(base + alt.en)}"><link rel="alternate" hreflang="bg" href="${e(base + alt.bg)}"><link rel="alternate" hreflang="x-default" href="${e(base + alt.en)}">
 <meta property="og:type" content="website"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}"><meta property="og:url" content="${e(self)}">${image ? `<meta property="og:image" content="${e(base + image)}">` : ''}<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="${tint}"><link rel="icon" href="/favicon.svg">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"><style>${CSS}</style>${ld.map(x => `<script type="application/ld+json">${json(x)}</script>`).join('')}</head><body class="${cls}">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"><style>${CSS}${css}</style>${ld.map(x => `<script type="application/ld+json">${json(x)}</script>`).join('')}</head><body class="${cls}">
 <a class="skip" href="#main">${t.skip}</a><header class="top"><a class="logo" href="/"><img src="/favicon.svg" alt="" width="30" height="30">GoldOffer Studio</a><nav><a href="${hubPath(bg)}"${cls === 'hub' ? ' aria-current="page"' : ''}>${t.nav[0]}</a><a href="/tours${bg ? '?lang=bg' : ''}">${t.nav[1]}</a><a href="/pricing">${t.nav[2]}</a></nav><div><a class="lg" href="${e(alt[t.otherLang])}" hreflang="${t.otherLang}" lang="${t.otherLang}">${t.other}</a><a class="in" href="/login" data-in="${t.panel}">${t.login}</a></div></header>
 ${body}<script>${CLIENT.common(t.lang)}${script}</script></body></html>`;
 }
@@ -89,25 +89,25 @@ function editor(req, k, l, bg, base) {
   const f = (id, label, attr = '', v = '') => `<label class="f"><span>${label}</span><input id="${id}" value="${e(v)}" autocomplete="off" ${attr}></label>`;
   const body = `<main id="main" class="ed"><section class="pv" aria-label="${e(n)}"><div class="pb"><a href="${kindPath(k, bg)}">${u.back}</a><b id="pn">${e(n)}</b><div role="group"><button type="button" data-v="desk" aria-pressed="true">${u.desk}</button><button type="button" data-v="phone" aria-pressed="false">${u.phone}</button></div></div><div class="fr" id="fr"><img src="${shot(k, l, bg)}" alt="" id="poster" data-alt="${KIND[k].pics[0]}"></div><p class="tip" id="tip" role="status"></p></section>
 <form class="pf" id="form" novalidate><div id="fill"><h1>${e(u.title(n))}</h1>${f('n', u.name, `maxlength="60" required placeholder="${e(n)}"`)}<div class="two">${f('c', u.city, `maxlength="60" placeholder="${e(d.city)}"`)}${f('p', u.phoneN, 'type="tel" maxlength="30" placeholder="0888 123 456"')}</div>
-<fieldset><legend>${u.offers}</legend><p>${u.offersP}</p><div id="of">${d.offers.map((o, i) => `<div class="o" data-i="${i}"><img src="${d.pics[i]}" alt="" loading="lazy"><input aria-label="${u.oName}" data-f="0" maxlength="80" value="${e(o.title)}"><input aria-label="${u.oPrice}" data-f="1" inputmode="decimal" maxlength="10" value="${o.price}"><i aria-hidden="true">€</i><input class="ot" aria-label="${u.oText}" data-f="2" maxlength="300" value="${e(o.text)}"></div>`).join('')}</div><p class="p4" id="p4">${u.plan4}</p></fieldset>
+<fieldset><legend>${u.offers}</legend><p>${u.offersP}</p><div id="of">${d.offers.map((o, i) => `<div class="o" data-i="${i}"><label class="fo"><input type="file" accept="image/*" aria-label="${u.photo}: ${e(o.title)}"><img src="${d.pics[i]}" alt="" loading="lazy"><span>${u.photoAdd}</span></label><button type="button" class="fx" aria-label="${u.photoOff}" title="${u.photoOff}" hidden>×</button><input aria-label="${u.oName}" data-f="0" maxlength="80" value="${e(o.title)}"><input aria-label="${u.oPrice}" data-f="1" inputmode="decimal" maxlength="10" value="${o.price}"><i aria-hidden="true">€</i><input class="ot" aria-label="${u.oText}" data-f="2" maxlength="300" value="${e(o.text)}"></div>`).join('')}</div><p class="p4" id="p4">${u.plan4}</p></fieldset>
 <fieldset><legend>${u.look}</legend><div class="lk" role="radiogroup" aria-label="${u.look}">${Object.keys(W.DESIGNS).sort((a, b) => (LIB[k][2].includes(b) ? 1 : 0) - (LIB[k][2].includes(a) ? 1 : 0)).map(x => { const y = LOOKS[x]; return `<label style="--b:${y.bg};--i:${y.ink};--a:${y.a}"><input type="radio" name="l" value="${x}"${x === l ? ' checked' : ''}><i aria-hidden="true">${bg ? 'Аа' : 'Aa'}</i><span>${W.DESIGNS[x][0]}</span></label>`; }).join('')}</div></fieldset>
 <fieldset><legend>${u.color}</legend><div class="co" role="radiogroup" aria-label="${u.color}">${Object.keys(W.COLORS).map((x, i) => `<label title="${W.COLORS[x][bg ? 1 : 0]}"><input type="radio" name="t" value="${x}"${i ? '' : ' checked'} aria-label="${W.COLORS[x][bg ? 1 : 0]}"><i data-c="${x}" aria-hidden="true"></i></label>`).join('')}</div></fieldset>
 <details class="mo"><summary>${u.more}</summary><label class="f"><span>${u.story}</span><textarea id="a" rows="3" maxlength="600">${e(d.about)}</textarea></label>${f('h', u.hours, 'maxlength="120"', d.hours)}<label class="ck"><input type="checkbox" id="b"${d.book ? ' checked' : ''}><span>${u.book}<small>${u.bookP}</small></span></label><label class="f"><span>${u.lang}</span><select id="s"><option value="en"${bg ? '' : ' selected'}>English</option><option value="bg"${bg ? ' selected' : ''}>Български</option></select></label></details></div>
 <div class="go"><p class="er" id="er" role="alert"></p><button class="b" type="submit" id="mk">${u.make}</button><p id="nt">${u.note}</p></div></form></main>`;
-  return shell(req, { t, title: `${n}, ${KIND[k][t.lang][0].toLowerCase()}`, desc: LIB[k][bg ? 6 : 5].i, path: sitePath(k, l, bg), alt, body, cls: 'app', index: false, image: KIND[k].pics[0], script: CLIENT.editor({ k, l, lang: t.lang, u, colors: CLIENT.dots, base: kindPath(k, bg), other: kindPath(k, !bg), ex: { en: KIND[k].en, bg: KIND[k].bg } }) }, base);
+  return shell(req, { t, title: `${n}, ${KIND[k][t.lang][0].toLowerCase()}`, desc: LIB[k][bg ? 6 : 5].i, path: sitePath(k, l, bg), alt, body, cls: 'app', index: false, image: KIND[k].pics[0], script: CLIENT.editor({ k, l, lang: t.lang, u, colors: CLIENT.dots, pics: d.pics, prn: bg ? '/bg/za-pechat' : '/print', base: kindPath(k, bg), other: kindPath(k, !bg), ex: { en: KIND[k].en, bg: KIND[k].bg } }) }, base);
 }
 
 // ---------------------------------------------------------------- routes
 function templates(app, x) {
   const { renderSite, csp, limiter, base } = x;
-  const PAGE_CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data:", "connect-src 'self'", "frame-src 'self'", "base-uri 'none'", "form-action 'self'"].join('; ');
+  const PAGE_CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self'", "frame-src 'self'", "base-uri 'none'", "form-action 'self'"].join('; ');
   const cache = new Map(), send = (req, res, key, make) => { if (!cache.has(key)) { if (cache.size > 600) cache.clear(); cache.set(key, make()); } res.set({ 'Content-Security-Policy': PAGE_CSP, 'Cache-Control': 'public, max-age=600' }).send(cache.get(key)); };
   const lost = (res, bg) => res.redirect(302, hubPath(bg));
   app.get('/templates/live', limiter, (req, res) => {
     const d = demo(req.query, req.query.m === '3' ? 3 : 4);
     // Only inside our own page: an address of this kind must not look like somebody's real website
     if (req.get('sec-fetch-dest') === 'document') return res.redirect(302, sitePath(d.kind, d.look, d.bg));
-    res.set({ 'Content-Security-Policy': csp + "; frame-ancestors 'self'", 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, max-age=600' }).send(render(d, renderSite));
+    res.set({ 'Content-Security-Policy': csp.replace("img-src 'self'", "img-src 'self' blob:") + "; frame-ancestors 'self'", 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, max-age=600' }).send(render(d, renderSite));
   });
   // Links from the main site carry the language of the visitor
   const extra = (q) => { const p = new URLSearchParams(); for (const k of ['q', 'g']) if (typeof q[k] === 'string' && q[k]) p.set(k, q[k].slice(0, 60)); return p.size ? '?' + p : ''; };
@@ -125,4 +125,4 @@ function templates(app, x) {
   require('./templates-use')(app, { ...x, demo, clean });
 }
 const paths = () => [false, true].flatMap(bg => [hubPath(bg), ...KEYS.map(k => kindPath(k, bg))]);
-module.exports = { templates, demo, paths, hubPath, kindPath, sitePath, KEYS, TOTAL };
+module.exports = { shell, templates, demo, paths, hubPath, kindPath, sitePath, KEYS, TOTAL };

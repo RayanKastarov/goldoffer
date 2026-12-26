@@ -7,7 +7,7 @@ const { LOOKS } = require('./site-design');
 const { COLORS } = require('./library/words');
 
 function templatesUse(app, x) {
-  const { demo, clean, User, Offer, GOCalendar, ShopSetting, authenticateToken, familyOf, hasFeature, siteCap, limitsOf, offerLimitFor, uniqueSlug, signToken, publicUser, defaultHours, okId, base, useLimiter } = x;
+  const { demo, clean, User, Offer, Image, GOCalendar, ShopSetting, authenticateToken, familyOf, hasFeature, siteCap, limitsOf, offerLimitFor, uniqueSlug, signToken, publicUser, defaultHours, okId, base, useLimiter } = x;
   const sum = (u, offers) => crypto.createHash('sha256').update(JSON.stringify([u.siteName, u.city, u.phone, u.hours, u.sellerBio, u.layout, u.theme, u.siteLang, offers.map(o => [String(o._id), o.title, o.price, o.description, o.imageUrl])])).digest('base64').slice(0, 24);
   const offersOf = (id) => Offer.find({ userId: id }).sort({ order: 1, _id: 1 }).lean();
   const bare = async (u) => !u.published && !u.aiPage && !u.sellerBio && !u.logoUrl && !u.design && !(await Offer.exists({ userId: u._id }));
@@ -50,6 +50,14 @@ function templatesUse(app, x) {
       const name = clean(b.n, 60); if (!name) return res.status(400).json({ message: 'Write the name of your business first.' });
       const str = (v) => (v === undefined || v === null ? '' : String(v));
       const d = demo({ k: String(b.k), l: b.l, t: b.t, lang: b.lang, n: name, c: str(b.c), p: str(b.p), a: str(b.a), h: str(b.h), b: b.b ? '1' : '0', o: JSON.stringify(Array.isArray(b.o) ? b.o : []) }, Math.min(4, offerLimitFor(r.root)));
+      // Their own photos: only pictures that this account has uploaded here
+      const mine = {}, PIC = /\/api\/image\/([0-9a-f]{24})$/;
+      const sent = (Array.isArray(b.o) ? b.o : []).slice(0, 4).map((o, i) => [i, Array.isArray(o) && typeof o[3] === 'string' && o[3].startsWith(base + '/api/image/') && PIC.exec(o[3]) ? o[3] : '']).filter(p => p[1]);
+      if (sent.length) {
+        const family = [r.root._id, ...(await User.find({ ownerId: r.root._id }).select('_id').lean()).map(s => s._id)];
+        const have = new Set((await Image.find({ _id: { $in: sent.map(p => PIC.exec(p[1])[1]) }, userId: { $in: family } }).select('_id').lean()).map(p => String(p._id)));
+        for (const [i, link] of sent) if (have.has(PIC.exec(link)[1])) mine[i] = link;
+      }
       let to = r.to;
       if (r.mode === 'new') {
         to = new User({
@@ -62,7 +70,7 @@ function templatesUse(app, x) {
       Object.assign(to, { siteName: d.name, category: d.label, categoryLabel: d.label, city: d.city, phone: d.phone, hours: d.hours, sellerBio: d.about, layout: d.look, theme: d.theme, font: 'sans', siteLang: d.bg ? 'bg' : 'en', bookingEnabled: d.book, faqItems: d.faq });
       to.slug = await uniqueSlug(d.name, to._id);
       await to.save();
-      const rows = d.offers.length ? await Offer.insertMany(d.offers.map((o, i) => { const pic = base + d.pics[o.i]; return { userId: to._id, title: o.title, price: o.price, description: o.text, imageUrl: pic, images: [pic], order: i, createdAt: new Date(Date.now() - i * 1000) }; })) : [];
+      const rows = d.offers.length ? await Offer.insertMany(d.offers.map((o, i) => { const pic = mine[o.i] || base + d.pics[o.i]; return { userId: to._id, title: o.title, price: o.price, description: o.text, imageUrl: pic, images: [pic], order: i, createdAt: new Date(Date.now() - i * 1000) }; })) : [];
       if (gone.length) await Offer.deleteMany({ _id: { $in: gone }, userId: to._id });
       const cal = await GOCalendar.findOne({ sellerId: to._id }).lean();
       if (d.book || cal) await GOCalendar.updateOne({ sellerId: to._id }, { $set: { enabled: d.book, ...(cal && cal.hours && Object.keys(cal.hours).length ? {} : { hours: defaultHours() }) } }, { upsert: true, setDefaultsOnInsert: true });

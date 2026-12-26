@@ -1517,5 +1517,20 @@
 "Look at them.": "Разгледай ги.",
 "Or start from a ready website": "Или започни от готов сайт",
 "Your website is filled in. It is created right after this step.": "Сайтът ти е попълнен. Създава се веднага след тази стъпка.",
-"Keep this one, without AI points": "Вземи точно този, без AI точки"
+"Keep this one, without AI points": "Вземи точно този, без AI точки",
+"Print kit": "За печат",
+"Posters, price lists and cards": "Плакати, ценоразписи и визитки",
+"Print a poster and price list": "Отпечатай плакат и ценоразпис",
+"Print it on a poster, a price list or cards": "Отпечатай го на плакат, ценоразпис или визитки",
+"Print a poster": "Отпечатай плакат",
+"Make a poster": "Направи плакат",
+"Make a poster.": "Направи плакат.",
+"Put it on the door too": "Сложи го и на вратата",
+"Print a poster, a price list, table cards or business cards from your own website. People scan the code and the website opens on their phone.": "Отпечатай плакат, ценоразпис, картички за масите или визитки от своя сайт. Хората сканират кода и сайтът се отваря на телефона им.",
+"A poster for the door, a price list, table cards, business cards and pictures for Instagram, made from your website with its QR code.": "Плакат за вратата, ценоразпис, картички за масите, визитки и снимки за Instagram, направени от твоя сайт и с неговия QR код.",
+"Use in dashboard": "Избери в таблото",
+"Nothing selected": "Нищо не е избрано",
+"for global colors, fonts and effects.": "за общите цветове, шрифтове и ефекти.",
+"QR unavailable. Please copy the website link instead.": "QR кодът не се зареди. Копирай линка на сайта.",
+"Generating QR code…": "Правя QR кода…"
 }

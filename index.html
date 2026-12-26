@@ -1391,8 +1391,8 @@ body{background:#f9f9f8;color:#2c2924;}
 .go-qr-card h2{color:#322f28;font-size:27px!important;line-height:1.18!important;margin:0 18px 10px}
 .go-qr-card p{font-size:14px;color:#908875;margin:0 8px 16px}
 .go-qr-frame{display:grid;place-items:center;min-height:246px;width:246px;margin:16px auto;padding:13px;border-radius:20px;background:#fff;border:1px solid #eceae5;box-shadow:0 10px 30px #b88f1e12}
-#goQrCanvas,#goQrCanvas img,#goQrCanvas canvas{display:block;width:218px!important;height:218px!important;object-fit:contain;image-rendering:pixelated}
-.go-qr-url{font-size:13px;color:#d4aa51;background:#fbfaf7;border:1px solid #efede9;border-radius:12px;padding:11px;overflow-wrap:anywhere;margin-bottom:17px;user-select:all}
+#goQrCanvas,#goQrCanvas img,#goQrCanvas canvas{display:block;width:218px!important;height:218px!important;object-fit:contain}
+.go-qr-url{font-size:13px;color:#38352e;background:#fbfaf7;border:1px solid #efede9;border-radius:12px;padding:11px;overflow-wrap:anywhere;margin-bottom:17px;user-select:all}
 .go-qr-actions{display:flex;gap:10px}.go-qr-actions button{flex:1;border:0;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(110deg,#d6ae5a,#d4aa51)}.go-qr-actions button+button{color:#4e4940;border:1px solid #ebe9e3;background:#fbfbf9}
 .go-qr-help{margin-top:11px;color:#988f7f;font-size:12px}
 @keyframes goQrFade{from{opacity:0}to{opacity:1}}@keyframes goQrUp{from{transform:translateY(18px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
@@ -3032,6 +3032,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
             <a href="/build" data-link>Website builder<small>Create and publish a site</small></a>
             <a href="/ai-sites" data-link>AI Website Studio<small>Generate a site or export code</small></a>
             <a href="/studio" data-link>Design Studio<small>Customize the look and layout</small></a>
+            <a href="/print">Print kit<small>Posters, price lists and cards</small></a>
           </div>
           <div class="mcol go-product-last"><h4>Manage</h4>
             <a href="/dashboard" data-link>Dashboard<small>Track activity and requests</small></a>
@@ -3204,6 +3205,11 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
 <section class="gs-sec gs-lt gs-grow" id="gsGrow">
   <div class="gs-head"><h2 class="gs-rv">Made for the work you already do</h2><p class="gs-rv">Pick one of 52 professions and start from a site that already speaks its language.</p></div>
   <div class="gs-gal" data-p="gal"><a class="gs-tr gs-tr-a" href="/build" data-link data-prof="Barber"><img class="" src="/media/p-barber-s.webp" srcset="/media/p-barber-s.webp 560w, /media/p-barber.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Barber chairs in a brick shop" loading="lazy" decoding="async"><span>Barber<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-b" href="/build" data-link data-prof="Bakery"><img class="" src="/media/p-bakery-s.webp" srcset="/media/p-bakery-s.webp 560w, /media/p-bakery.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="880" alt="Croissants dusted with sugar" loading="lazy" decoding="async"><span>Bakery<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-c" href="/build" data-link data-prof="Restaurant"><img class="" src="/media/p-restaurant-s.webp" srcset="/media/p-restaurant-s.webp 560w, /media/p-restaurant.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Restaurant dining room" loading="lazy" decoding="async"><span>Restaurant<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-d" href="/build" data-link data-prof="Jeweler"><img class="" src="/media/p-jewel-s.webp" srcset="/media/p-jewel-s.webp 560w, /media/p-jewel.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Pearl necklace in a gift box" loading="lazy" decoding="async"><span>Jeweler<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-e" href="/build" data-link data-prof="Florist"><img class="" src="/media/p-florist-s.webp" srcset="/media/p-florist-s.webp 560w, /media/p-florist.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Flower shop front" loading="lazy" decoding="async"><span>Florist<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-f" href="/build" data-link data-prof="Architect"><img class="" src="/media/p-house-s.webp" srcset="/media/p-house-s.webp 560w, /media/p-house.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Modern house at dusk" loading="lazy" decoding="async"><span>Architect<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-g" href="/build" data-link data-prof="Clothing store"><img class="" src="/media/p-retail-s.webp" srcset="/media/p-retail-s.webp 560w, /media/p-retail.webp 1100w" sizes="(max-width:800px) 80vw, 34vw" width="1100" height="734" alt="Clothing shop interior" loading="lazy" decoding="async"><span>Clothing store<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a><a class="gs-tr gs-tr-h" href="/professions" data-link><strong>See all 52 professions</strong><span>Browse the list<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></div>
+</section>
+
+<section class="gs-sec gs-print" id="gsPrint">
+  <div class="gs-pt"><h2 class="gs-rv">Put it on the door too</h2><div class="gs-rv"><p>Print a poster, a price list, table cards or business cards from your own website. People scan the code and the website opens on their phone.</p><a class="gs-b gs-b1" href="/print">Make a poster<svg class="gs-ar" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+  <div class="gs-pw" data-p="paper" aria-hidden="true"><img data-s="barber-prices" src="/media/pk-barber-prices-en.avif" width="560" height="792" alt="" loading="lazy" decoding="async"><img data-s="florist-poster" src="/media/pk-florist-poster-en.avif" width="560" height="792" alt="" loading="lazy" decoding="async"><img data-s="clinic-hours" src="/media/pk-clinic-hours-en.avif" width="560" height="792" alt="" loading="lazy" decoding="async"><img data-s="pizza-poster" src="/media/pk-pizza-poster-en.avif" width="560" height="792" alt="" loading="lazy" decoding="async"><img data-s="bakery-tables" src="/media/pk-bakery-tables-en.avif" width="560" height="792" alt="" loading="lazy" decoding="async"></div>
 </section>
 
 <section class="gs-sec gs-made" id="gsMade">
@@ -3600,7 +3606,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
     <p>Recent additions to the AI builder, December 2026.</p>
     <a class="hm-btn hm-btn-w" href="/build" data-link>Try it free</a>
   </div></div>
-  <div class="cp-crd"><div class="cp-in"><div class="cp-grid"><article class="cp-card"><small class="up-tag">New</small><h3>172 ready websites</h3><p>For 43 kinds of business, in sixteen designs. Put your name on one and publish it without AI points. <a href="/templates">Look at them.</a></p></article>
+  <div class="cp-crd"><div class="cp-in"><div class="cp-grid"><article class="cp-card"><small class="up-tag">New</small><h3>Print kit</h3><p>A poster for the door, a price list, table cards, business cards and pictures for Instagram, made from your website with its QR code. <a href="/print">Make a poster.</a></p></article><article class="cp-card"><small class="up-tag">New</small><h3>172 ready websites</h3><p>For 43 kinds of business, in sixteen designs. Put your name on one and publish it without AI points. <a href="/templates">Look at them.</a></p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>See your idea first</h3><p>Write what you do and look at the page before you sign up. <a href="/try">Open the preview.</a></p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>Badge that opens GoldOffer</h3><p>The badge on your website is now a link. People who come through it and stay count as your invites.</p></article>
         <article class="cp-card"><small class="up-tag">New</small><h3>Faster on phones</h3><p>The home page shows its first picture sooner and downloads less.</p></article>
@@ -3987,7 +3993,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
             <h2>Create your unique website</h2>
             <p class="sub">Answer a few quick questions and customize the look. Free for up to 3 offers.</p>
             <button class="btn btn-lg btn-block" style="margin-top:0" onclick="startWizard()">Start the builder</button>
-            <div class="go-builder-shortcuts"><a href="/templates">Choose a ready website</a><a href="/brochure" data-link>Make a brochure</a><a href="/code" data-link>Open code editor</a></div>
+            <div class="go-builder-shortcuts"><a href="/templates">Choose a ready website</a><a href="/brochure" data-link>Make a brochure</a><a href="/print">Print a poster and price list</a><a href="/code" data-link>Open code editor</a></div>
 
           </div>
 
@@ -4088,6 +4094,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
             <div class="row live-actions">
               <button class="btn-ghost" onclick="copyUrl()">Copy link</button>
               <button class="btn-ghost go-qr-trigger" type="button" onclick="openSiteQr()" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h2v2h-2z"/></svg> Show QR code</button>
+              <button class="btn-ghost" type="button" onclick="location.href='/print'+(localStorage.goLang==='bg'?'?lang=bg':'')">Print a poster</button>
               <button class="btn-ghost" onclick="goStep(3)">Add or edit offers</button>
               <button class="btn-ghost" onclick="goOpenContacts()">Contacts, WhatsApp and Viber</button>
               <button class="btn-ghost" onclick="openStudio()">Open Design Studio</button>
@@ -4405,7 +4412,7 @@ html body#top #v-home .go-home-image-caption:empty {display:none!important;}
           <div class="go-suite-card"><h3>Bookings</h3><p>Accept appointment requests through your published site.</p><label class="go-suite-switch"><input id="goBookingsOn" type="checkbox" onchange="goSaveBusinessSettings()"> Enable public booking requests</label><div class="go-suite-list" id="goBookingList"></div></div>
           <div class="go-suite-card"><h3>Business messages</h3><p>Your visitor messages are in the dedicated inbox.</p><div class="go-suite-actions"><a href="/messages" data-link>Open inbox</a><a href="/reviews" data-link>Customer feedback</a></div><p id="goUnreadMsg" class="go-suite-accent"></p><label>Quick replies (one per line)<textarea id="goQuickReplies" rows="4" maxlength="2200" placeholder="Thanks for reaching out!
 I'll get back to you shortly."></textarea></label><button type="button" onclick="goSaveBusinessSettings()">Save replies</button></div>
-          <div class="go-suite-card"><h3>Share your storefront</h3><p>Get your public link and a scannable QR code.</p><input id="goShareLink" type="text" readonly aria-label="Your public storefront link"><div class="go-suite-actions"><button type="button" onclick="goCopyLink()">Copy link</button><button type="button" onclick="goGetQr()">Show QR code</button></div><div id="goQR"></div><small>QR uses an external image provider when requested.</small></div>
+          <div class="go-suite-card"><h3>Share your storefront</h3><p>Get your public link and a scannable QR code.</p><input id="goShareLink" type="text" readonly aria-label="Your public storefront link"><div class="go-suite-actions"><button type="button" onclick="goCopyLink()">Copy link</button><button type="button" onclick="goGetQr()">Show QR code</button></div><small><a href="/print">Print a poster</a></small></div>
           <div class="go-suite-card"><h3>Domain connection</h3><p>Agency plan: connect your own domain. Save it, add a CNAME record at your DNS provider pointing to the target shown after verification, then press Verify.</p><label>Domain<input id="goCustomDomain" type="text" placeholder="shop.example.com"></label><button type="button" onclick="goSaveBusinessSettings()">Save domain</button> <button type="button" onclick="goVerifyDomain()">Verify DNS</button><small id="goDomainStatus"></small></div>
           <div class="go-suite-card"><h3>Personal tasks</h3><p>Quick reminders for running your business.</p><input id="goTaskText" maxlength="250" placeholder="Follow up with a customer"><input id="goTaskDate" type="datetime-local"><button type="button" onclick="goAddTask()">Add reminder</button><div id="goTaskList" class="go-suite-list"></div></div>
           <div class="go-suite-card"><h3>Private notes</h3><p>Notes only you can read in your account.</p><textarea id="goNoteText" rows="3" maxlength="1200" placeholder="A useful idea or customer note..."></textarea><button type="button" onclick="goAddNote()">Save note</button><div id="goNoteList" class="go-suite-list"></div></div>
@@ -4449,7 +4456,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
   </div>
 </main>
 
-<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/templates">Ready websites</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/tours">Scroll tours</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/templates/bakery">Bakery</a><a href="/templates/barbershop">Barber</a><a href="/templates/florist">Florist</a><a href="/templates/photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>Overview</a><a href="/compare/wix" data-link>vs Wix</a><a href="/compare/squarespace" data-link>vs Squarespace</a><a href="/compare/framer" data-link>vs Framer</a><a href="/compare/shopify" data-link>vs Shopify</a><a href="/compare/webflow" data-link>vs Webflow</a><a href="/compare/wordpress" data-link>vs WordPress</a></div><div><h4>Stack</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe &middot; <button type="button" id="goPerfTg" class="perf-tg">Effects</button> &middot; <button type="button" id="goSoundTg" class="perf-tg">Sounds</button> &middot; <button type="button" class="perf-tg" id="goLangTg" onclick="goAskLang(true)">Language</button> &middot; <button type="button" class="perf-tg" onclick="goInstall()">Get the app</button></span></div></footer>
+<footer class="foot" id="foot"><div class="foot-in"><div class="foot-brand go-footer-brand"><a href="/" data-link aria-label="GoldOffer Studio home"><span class="go-footer-g">G</span><strong>GoldOffer Studio</strong></a><p>Build, launch and run your business online.</p></div><div><h4>Product</h4><a href="/updates" data-link>AI updates</a><a href="/features" data-link>Features</a><a href="/how-it-works" data-link>How it works</a><a href="/pricing" data-link>Pricing</a><a href="/templates">Ready websites</a><a href="/print">Print kit</a><a href="/ai-sites" data-link>AI Website Studio</a><a href="/tours">Scroll tours</a><a href="/studio" data-link>Design Studio</a></div><div><h4>Business</h4><a href="/dashboard" data-link>Dashboard</a><a href="/calendar" data-link>Calendar</a><a href="/orders" data-link>Orders</a><a href="/customers" data-link>Customers</a><a href="/messages" data-link>Messages</a><a href="/analytics" data-link>Analytics</a></div><div><h4>Industries</h4><a href="/templates/bakery">Bakery</a><a href="/templates/barbershop">Barber</a><a href="/templates/florist">Florist</a><a href="/templates/photographer">Photographer</a><a href="/build" data-link data-prof="Plumber">Plumber</a><a href="/professions" data-link>All professions</a></div><div><h4>Create</h4><a href="/build" data-link>Website builder</a><a href="/brochure" data-link>Brochures</a><a href="/releases" data-link>Releases</a><a href="/pro" data-link>Pro sites</a><a href="/technology" data-link>Technology</a></div><div><h4>Compare</h4><a href="/compare" data-link>Overview</a><a href="/compare/wix" data-link>vs Wix</a><a href="/compare/squarespace" data-link>vs Squarespace</a><a href="/compare/framer" data-link>vs Framer</a><a href="/compare/shopify" data-link>vs Shopify</a><a href="/compare/webflow" data-link>vs Webflow</a><a href="/compare/wordpress" data-link>vs WordPress</a></div><div><h4>Stack</h4><a href="https://stripe.com" target="_blank" rel="noopener noreferrer">Stripe</a><a href="https://github.com" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://render.com" target="_blank" rel="noopener noreferrer">Render</a><a href="https://www.mongodb.com/atlas" target="_blank" rel="noopener noreferrer">MongoDB Atlas</a><a href="https://www.brevo.com" target="_blank" rel="noopener noreferrer">Brevo</a><a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a></div><div><h4>Company</h4><a href="/about" data-link>About</a><a href="/contact" data-link>Contact</a><a href="/business" data-link>Business Hub</a></div><div><h4>Legal</h4><a href="/privacy" data-link>Privacy Policy</a><a href="/terms" data-link>Terms of use</a><a href="/pricing" data-link>Billing and plans</a></div></div><div class="foot-end"><span>&copy; 2026 GoldOffer Studio. Built in Gotse Delchev, Bulgaria.</span><span>Payments processed with Stripe &middot; <button type="button" id="goPerfTg" class="perf-tg">Effects</button> &middot; <button type="button" id="goSoundTg" class="perf-tg">Sounds</button> &middot; <button type="button" class="perf-tg" id="goLangTg" onclick="goAskLang(true)">Language</button> &middot; <button type="button" class="perf-tg" onclick="goInstall()">Get the app</button></span></div></footer>
 
 
 <div id="goQrModal" class="go-qr-backdrop" hidden role="presentation" onclick="if(event.target===this)closeSiteQr()">
@@ -4461,6 +4468,7 @@ I'll get back to you shortly."></textarea></label><button type="button" onclick=
     <div class="go-qr-frame"><div id="goQrCanvas" aria-label="QR code for your published website" role="img"><span style="font-size:13px;color:#6e87a8">Preparing your QR code…</span></div></div>
     <div id="goQrLink" class="go-qr-url"></div>
     <div class="go-qr-actions"><button type="button" onclick="copySiteQrLink()">Copy website link</button><button type="button" onclick="closeSiteQr()">Done</button></div>
+    <p class="go-ready-l"><a href="/print">Print it on a poster, a price list or cards</a></p>
     <div class="go-qr-help">The QR code updates automatically if you change the site address.</div>
   </div>
 </div>
@@ -4554,6 +4562,7 @@ const PANEL_DICT = {
  'More options':'Още опции','More text options':'Още опции за текст','More box options':'Още опции за кутията','Text':'Текст','Color':'Цвят','Font':'Шрифт','Box':'Кутия','Fill':'Фон','Corners':'Ъгли','Shadow':'Сянка','Opacity':'Прозрачност','Width':'Ширина','Height':'Височина','Actions':'Действия','Hide':'Скрий','Show':'Покажи','Duplicate':'Дублирай','Colors':'Цветове','Accent':'Акцент','Background':'Фон','Panels':'Панели',
  'Verification administration':'Администрация на верификации','Check pending requests':'Провери чакащите заявки','Website builder':'Конструктор на сайт','Offers':'Оферти','Add offer':'Добави оферта','Title':'Заглавие','Price':'Цена','Description':'Описание'
 };
+function goBgDate(m, w, d1, m1, m2, d2, y, t) { const c = v => v.slice(0, 1).toUpperCase() + v.slice(1, 3).toLowerCase(); return (w ? { Mon: 'пон', Tue: 'вт', Wed: 'ср', Thu: 'чет', Fri: 'пет', Sat: 'съб', Sun: 'нед' }[c(w)] + ', ' : '') + (d1 || d2) + ' ' + { Jan: 'януари', Feb: 'февруари', Mar: 'март', Apr: 'април', May: 'май', Jun: 'юни', Jul: 'юли', Aug: 'август', Sep: 'септември', Oct: 'октомври', Nov: 'ноември', Dec: 'декември' }[c(m1 || m2)] + (y ? ' ' + y.replace(/\D/g, '') : '') + (t ? ', ' + t.replace(/^,? /, '') : ''); }
 const PANEL_PAT = [['^A free account starts with 30 AI points\\. This one costs (\\d+)\\.$','Безплатният акаунт започва с 30 AI точки. Това струва $1.'],['^From the badge on sites: (\\d+)\\. From the videos: (\\d+)\\. From invites: (\\d+)\\.$','От значката на сайтовете: $1. От клипчетата: $2. От покани: $3.'],['^This one costs (\\d+) of your AI points\\.$','Това струва $1 от твоите AI точки.'],['^Seen in (\\d+)% of visits$','Видяна в $1% от посещенията'],['^Visits: (\\d+)\\. Walked to the end: (\\d+)%\\.$','Посещения: $1. Стигнали до края: $2%.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\. A walk through your house.*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколката из къщата ти в 3D работи и сега.'],['^Describe any place: .*? costs (\\d+) AI points\\. .* costs (\\d+) AI points\\.$','Опиши всяко място: къща, гараж с коли, хотел, ресторант, офис. AI прави реалистични снимки по думите ти, а камерата влиза в тях, докато скролваш. Отнема 3 до 10 минути и струва $1 AI точки. 3D къщата е готова за минута и струва $2 AI точки.'],['^The free AI picture servers did not answer, so we built a walk through your house in 3D instead\\. (\\d+) points were returned\\..*$','Безплатните AI сървъри за снимки не отговориха, затова направихме 3D обиколка из къщата ти. Върнахме $1 точки. Намери я в прозореца долу и натисни „Отвори обиколката“.'],['^Picture (\\d+) of (\\d+)\\. Free AI makes them one after another, up to 10 minutes in all\\. You can close this and come back later\\.$','Снимка $1 от $2. Безплатният AI ги прави една по една, общо до 10 минути. Можеш да затвориш и да се върнеш по-късно.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\. Your points were not used\\.$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани.'],["^Today's free AI allowance is used up\\. It renews in about (\\d+) h\\..*$",'Безплатният AI лимит за днес свърши. Подновява се след около $1 ч. Точките ти не са използвани. Обиколка със скрол с истински снимки работи и сега.'],['^Your friend gets (\\d+) AI points for joining\\. You get (\\d+) when they publish a website, for up to (\\d+) friends a month\\.$','Приятелят ти получава $1 AI точки, щом се регистрира. Ти получаваш $2, когато публикува сайт, за до $3 приятели на месец.'],['^Friends joined: (\\d+)\\. Rewards received: (\\d+)\\.$','Регистрирани приятели: $1. Получени награди: $2.'],['^The copy is ready: (.+)$','Копието е готово: $1'],['^The free AI picture servers did not answer, so we used real example photos\\. .*?(\\d+) points were returned\\. Find it.*$','Безплатните AI сървъри се бавят, затова засега сложихме истински примерни снимки. Твоите ги сменят, щом пристигнат. Върнати точки: $1. Намери обиколката в прозореца долу.'],['^You got (\\d+) AI points because a friend invited you\\.$','Получи $1 AI точки, защото те покани приятел.'],['^You got (\\d+) AI points\\. Thank you for the invite!$','Получи $1 AI точки. Благодарим за поканата!'],['^(.+) gave (\\d) of 5 stars\\.$','$1 даде $2 от 5 звезди.'],['^Website language: (.+)$','Език на сайта: $1'],
   ['^Good (morning), (.+)$','Добро утро, $2'],
   ['^Good afternoon, (.+)$','Добър ден, $1'],
@@ -4592,7 +4601,15 @@ const PANEL_PAT = [['^A free account starts with 30 AI points\\. This one costs 
   ['^(\\S+@\\S+) · Confirmed$','$1 · потвърдена'],
   ['^(\\S+@\\S+) · Completed$','$1 · завършена'],
   ['^Email: (.+)$','Имейл: $1'],
-  ['^Phone: (.+)$','Телефон: $1']];
+  ['^Phone: (.+)$','Телефон: $1'],
+  ['^Click any text, picture, button or box on your site\\. Then change .+$','Натисни текст, снимка, бутон или поле на сайта си. После смени цвета, шрифта, размера, мястото, ефектите и още. Натисни два пъти върху текст, за да го препишеш. Отвори '],
+  ['^([\\d,]+) points available$','Налични точки: $1'],
+  ['^· (\\d+) / (\\d+) websites$','· $1 / $2 сайта'],
+  ['^(\\w+) · AI points$','$1 · AI точки'],
+  ['^(\\w+) · Website capacity$','$1 · брой сайтове'],
+  // dates and times: Mon 28 Dec, 07:00 | Mon, Dec 21 | 24 December | 01:00 PM · 60 min · a name
+  ['^(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,? )?(?:(\\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\\d{1,2}))(,? \\d{4})?(,? \\d{1,2}:\\d{2})?$', goBgDate],
+  ['^(\\d{1,2}):(\\d{2}) (AM|PM) · (\\d+) min · (.+)$', (m, h, n, x, l, w) => String(h % 12 + (/p/i.test(x) ? 12 : 0)).padStart(2, '0') + ':' + n + ' · ' + l + ' мин · ' + w]];
 // Names, contacts and messages of customers that the server sent: never passed on to the translator
 const GO_PRIVATE = new Set();
 function goNotePrivate(o, depth) {
@@ -4610,13 +4627,13 @@ const RTL_RE = /^(ar|he|fa|ur|ps|sd|ug|yi|dv)(-|$)/;
 (function () {
   const bgMap = {}; Object.keys(PANEL_DICT).forEach(k => bgMap[k.toLowerCase()] = PANEL_DICT[k]);
   const pats = PANEL_PAT.map(p => [new RegExp(p[0], 'i'), p[1]]);
-  let map = {}, pending = new Set(), asked = new Set(), timer = null, loaded = '', dict = null;
+  let map = {}, pending = new Set(), asked = new Set(), timer = null, loaded = '', dict = null, full = false; // full: the word list has arrived; the general rules wait for it, or they would translate half a sentence
   const orig = new WeakMap(); let busy = false;
-  function load() { if (loaded === PANEL_LANG) return; loaded = PANEL_LANG; map = {}; asked.clear(); if (PANEL_LANG === 'en') return; if (PANEL_LANG === 'bg') { Object.assign(map, bgMap); if (!dict) dict = fetch('/lang/bg.json').then(r => r.json()).then(d => { Object.keys(d).forEach(k => map[k.toLowerCase()] = d[k]); panelTranslate(); }).catch(() => {}); } try { const c = JSON.parse(localStorage.getItem('pmap_' + PANEL_LANG) || '{}'); Object.keys(c).forEach(k => map[k.toLowerCase()] = c[k]); } catch (e) {} }
+  function load() { if (loaded === PANEL_LANG) return; loaded = PANEL_LANG; map = {}; asked.clear(); if (PANEL_LANG === 'en') return; if (PANEL_LANG === 'bg') { Object.assign(map, bgMap); if (!dict) dict = fetch('/lang/bg.json').then(r => r.json()).then(d => { Object.keys(d).forEach(k => map[k.toLowerCase()] = d[k]); full = true; panelTranslate(); }).catch(() => { full = true; panelTranslate(); }); } try { const c = JSON.parse(localStorage.getItem('pmap_' + PANEL_LANG) || '{}'); Object.keys(c).forEach(k => map[k.toLowerCase()] = c[k]); } catch (e) {} }
   const outs = new Set();
   const legal = '#v-privacy,#v-terms,#v-compare,#v-releases,[id^="v-cmp-"]'; // Bulgarian has its own word list; only these long pages use the translator
   function tr(t, at) { const k = t.replace(/\s+/g, ' ').trim(); if (!k || k.length > 600 || outs.has(k)) return null; const m = map[k.toLowerCase()]; if (m) { outs.add(m.replace(/\s+/g, ' ').trim()); return t.replace(k, m); }
-    if (PANEL_LANG === 'bg') for (const p of pats) if (p[0].test(k)) { const rr = k.replace(p[0], p[1]); outs.add(rr); return t.replace(k, rr); }
+    if (PANEL_LANG === 'bg' && full) for (const p of pats) if (p[0].test(k)) { const rr = k.replace(p[0], p[1]); outs.add(rr); return t.replace(k, rr); }
     if (PANEL_LANG !== 'en' && k.length > 1 && /\p{L}/u.test(k) && !/^(https?:\/\/|www\.)\S+$/i.test(k) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k) && (PANEL_LANG !== 'bg' || (/[A-Za-z]/.test(k) && at && at.closest && at.closest(legal))) && !goIsPrivate(k)) { pending.add(k); clearTimeout(timer); timer = setTimeout(flush, 700); }
     return null; }
   async function flush() {
@@ -6215,25 +6232,16 @@ async function deleteSite(id) {
     if (goQrLastFocus && document.contains(goQrLastFocus)) goQrLastFocus.focus();
     goQrLastFocus = null;
   }
+  // The code is drawn here, by a file of this site: nothing is asked from another server and the address is not sent anywhere
   function loadGoQrLibrary() {
-    if (typeof QRCode !== 'undefined') return Promise.resolve();
+    if (window.QRCodeStyling) return Promise.resolve();
     if (goQrLoading) return goQrLoading;
-    const cdns = [
-      'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
-      'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
-    ];
     goQrLoading = new Promise((resolve,reject)=>{
-      let idx=0;
-      const next=()=>{
-        if(idx>=cdns.length){reject(new Error('QR library unavailable'));return;}
-        const script=document.createElement('script');
-        script.src=cdns[idx++];
-        script.async=true;
-        script.onload=()=>typeof QRCode!=='undefined'?resolve():next();
-        script.onerror=next;
-        document.head.appendChild(script);
-      };
-      next();
+      const script=document.createElement('script');
+      script.src='/qr-code-styling.js?v=2';script.async=true;
+      script.onload=()=>window.QRCodeStyling?resolve():reject(new Error('QR library unavailable'));
+      script.onerror=()=>{script.remove();reject(new Error('QR library unavailable'));};
+      document.head.appendChild(script);
     }).catch(e=>{goQrLoading=null;throw e;});
     return goQrLoading;
   }
@@ -6244,7 +6252,6 @@ async function deleteSite(id) {
     const box=document.getElementById('goQrCanvas');
     goQrLastFocus=document.activeElement;
     document.getElementById('goQrLink').textContent=url;
-    box.replaceChildren();
     box.textContent='Generating QR code…';
     modal.hidden=false;
     document.body.style.overflow='hidden';
@@ -6253,17 +6260,9 @@ async function deleteSite(id) {
       await loadGoQrLibrary();
       if(modal.hidden || document.getElementById('goQrLink').textContent!==url)return;
       box.replaceChildren();
-      new QRCode(box,{text:url,width:218,height:218,colorDark:'#163452',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+      new QRCodeStyling({width:872,height:872,margin:16,data:url,type:'canvas',qrOptions:{errorCorrectionLevel:'M'},dotsOptions:{color:'#111318',type:'square'},backgroundOptions:{color:'#ffffff'}}).append(box);
     } catch(e) {
-      if(modal.hidden)return;
-      // Image-based fallback when a CDN blocks the script. No server-side changes needed.
-      box.replaceChildren();
-      const fallback=new Image(218,218);
-      fallback.alt='Scannable QR code for '+url;
-      fallback.referrerPolicy='no-referrer';
-      fallback.src='https://api.qrserver.com/v1/create-qr-code/?size=218x218&margin=8&data='+encodeURIComponent(url);
-      fallback.onerror=()=>{box.textContent='QR unavailable. Please copy the website link instead.';};
-      box.appendChild(fallback);
+      if(!modal.hidden)box.textContent='QR unavailable. Please copy the website link instead.';
     }
   }
   function copySiteQrLink(){
@@ -6722,7 +6721,7 @@ async function deleteSite(id) {
   async function goAddNote(){try{const text=$('goNoteText').value.trim();if(!text)return;await api('/api/business/notes',{method:'POST',body:JSON.stringify({text})});$('goNoteText').value='';await loadBusinessSuite()}catch(e){goSuiteSay(e.message)}}
   async function goDeleteNote(id){try{await api('/api/business/notes/'+id,{method:'DELETE'});await loadBusinessSuite()}catch(e){goSuiteSay(e.message)}}
   async function goCopyLink(){const v=$('goShareLink').value;try{await navigator.clipboard.writeText(v);goSuiteSay('Link copied.')}catch(e){goSuiteSay('Select and copy the link manually.')}}
-  function goGetQr(){const u=$('goShareLink').value;if(!u.startsWith('http'))return goSuiteSay('Publish your website first.');const im=new Image();im.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(u);im.alt='QR code for your storefront';const wrap=$('goQR');wrap.textContent='';wrap.append(im)}
+  function goGetQr(){if(!$('goShareLink').value.startsWith('http'))return goSuiteSay('Publish your website first.');openSiteQr();}
   async function goExportData(){try{const r=await fetch('/api/business/export',{headers:{Authorization:'Bearer '+S.token}});if(!r.ok)throw Error('Export failed');const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='goldoffer-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){goSuiteSay(e.message)}}
 
   // ---------- Start ----------
@@ -11136,6 +11135,20 @@ body#top#top#top#top#top .gs-wr a{display:block!important;flex:none!important;wi
 body#top#top#top#top#top .gs-wr img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:0 0;transition:object-position 1.6s cubic-bezier(.3,.1,.2,1)}
 body#top#top#top#top#top .gs-wr a:is(:hover,:focus-visible) img{object-position:0 100%}
 @media(prefers-reduced-motion:reduce){body#top#top#top#top#top .gs-wr img{transition:none}}
+body#top#top#top#top#top .gs-print{background:#17432f!important;padding-bottom:0!important;overflow:clip!important}
+body#top#top#top#top#top .gs-print h2{color:#fff!important;-webkit-text-fill-color:#fff!important}
+body#top#top#top#top#top .gs-print p{color:#dcebe2!important;-webkit-text-fill-color:#dcebe2!important;font-size:1.1rem!important;max-width:46ch!important;margin-bottom:26px!important}
+body#top#top#top#top#top .gs-print .gs-b1{background:#fff!important;color:#14171c!important;-webkit-text-fill-color:#14171c!important}
+body#top#top#top#top#top .gs-pt{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:24px 60px!important;align-items:end!important}
+body#top#top#top#top#top .gs-pw{--p:0;display:flex!important;justify-content:center!important;margin:clamp(40px,5vw,72px) calc(50% - 50vw) 0!important;height:clamp(300px,31vw,470px)!important}
+body#top#top#top#top#top .gs-pw img{flex:none!important;width:clamp(190px,21vw,320px)!important;height:auto!important;aspect-ratio:560/792!important;margin:0 clamp(-26px,-1.4vw,-10px)!important;border-radius:3px!important;box-shadow:0 26px 50px -20px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.25)!important;transform:translate3d(calc(var(--x)*(1 - min(1,var(--p)*2.2))*-86%),calc(var(--y) + (1 - min(1,var(--p)*2.2))*46%),0) rotate(calc(var(--r)*min(1,var(--p)*2.2)));will-change:transform}
+body#top#top#top#top#top .gs-pw img:nth-child(1){--x:-2;--y:44px;--r:-7deg}
+body#top#top#top#top#top .gs-pw img:nth-child(2){--x:-1;--y:14px;--r:-3deg;z-index:1}
+body#top#top#top#top#top .gs-pw img:nth-child(3){--x:0;--y:0px;--r:0deg;z-index:2}
+body#top#top#top#top#top .gs-pw img:nth-child(4){--x:1;--y:14px;--r:3deg;z-index:1}
+body#top#top#top#top#top .gs-pw img:nth-child(5){--x:2;--y:44px;--r:7deg}
+@media(prefers-reduced-motion:reduce){body#top#top#top#top#top .gs-pw{--p:1!important}}
+@media(max-width:800px){body#top#top#top#top#top .gs-pt{grid-template-columns:minmax(0,1fr)!important}body#top#top#top#top#top .gs-pw{height:330px!important}body#top#top#top#top#top .gs-pw img:is(:nth-child(1),:nth-child(5)){display:none!important}body#top#top#top#top#top .gs-pw img{width:44vw!important;margin:0 -5vw!important}}
 body#top#top#top#top#top .gs-walk-t{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;gap:24px 60px!important;align-items:end!important;margin-bottom:clamp(32px,4vw,56px)!important}
 body#top#top#top#top#top .gs-walk-t p{font-size:1.1rem!important;max-width:46ch!important;margin-bottom:22px!important}
 body#top#top#top#top#top .gs-doors{display:flex!important;gap:10px!important;height:clamp(420px,46vw,600px)!important}
@@ -11946,11 +11959,11 @@ body#top#top#top#top#top #teDlg .te-p i{display:block!important;height:4px!impor
 
   /* ---------- scroll tours: keep the visitor's language, and bring a tried place into AI Studio ---------- */
   function bgOn() { try { return localStorage.getItem('goLang') === 'bg'; } catch (e) { return false; } }
-  d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/tours"],a[href^="/templates"]'); if (a && bgOn() && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=bg'; }, true);
+  d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/tours"],a[href^="/templates"],a[href^="/print"]'); if (a && bgOn() && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=bg'; }, true);
   var wf = $('gsWalkF'); if (wf) wf.addEventListener('submit', function (e) { e.preventDefault(); var v = $('gsWalkI').value.trim(); if (v.length < 3) { $('gsWalkI').focus(); return; } location.href = '/tours/preview?d=' + encodeURIComponent(v) + (bgOn() ? '&lang=bg' : ''); });
   var rf = $('gsReadyF'); if (rf) rf.addEventListener('submit', function (e) { e.preventDefault(); var v = $('gsReadyI').value.trim(); location.href = '/templates?q=' + encodeURIComponent(v) + (bgOn() ? '&lang=bg' : ''); });
   /* ---------- ready websites: the pictures speak the visitor's language ---------- */
-  function walls() { var l = bgOn() ? 'bg' : 'en'; d.querySelectorAll('.gs-wr img').forEach(function (i) { var u = '/media/s-' + i.dataset.s + '-' + l + '.avif'; if (i.getAttribute('src') !== u && !i.dataset.f) i.src = u; }); }
+  function walls() { var l = bgOn() ? 'bg' : 'en'; d.querySelectorAll('.gs-pw img').forEach(function (i) { var u = '/media/pk-' + i.dataset.s + '-' + l + '.avif'; if (i.getAttribute('src') !== u) i.src = u; }); d.querySelectorAll('.gs-wr img').forEach(function (i) { var u = '/media/s-' + i.dataset.s + '-' + l + '.avif'; if (i.getAttribute('src') !== u && !i.dataset.f) i.src = u; }); }
   d.addEventListener('error', function (e) { var i = e.target; if (i.dataset && i.dataset.s && !i.dataset.f) { i.dataset.f = 1; i.src = '/media/t-' + i.dataset.s.split('-').pop() + '.webp'; } }, true);
   walls(); if (window.setPanelLang) { var spl = window.setPanelLang; window.setPanelLang = function () { var x = spl.apply(this, arguments); Promise.resolve(x).then(walls, walls); return x; }; }
   var q = new URLSearchParams(location.search).get('tour'); try { if (q !== null) sessionStorage.setItem('goTourText', q.slice(0, 300)); q = sessionStorage.getItem('goTourText'); } catch (e) { }

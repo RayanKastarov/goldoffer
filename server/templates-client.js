@@ -39,7 +39,7 @@ function HUB(kinds) {
 
 function EDITOR(C) {
   var d = document, U = C.u, $ = function (i) { return d.getElementById(i); }, fr = $('fr'), form = $('form'), KEY = 'goTpl', small = matchMedia('(max-width:860px)');
-  var st = { view: 'desk', mode: 'guest', max: 3, site: '', name: '' }, cur = null, next = null, timer = 0, tip = 0, url = '', busy = false, last = '';
+  var st = { view: 'desk', mode: 'guest', max: 3, site: '', name: '' }, cur = null, next = null, timer = 0, tip = 0, url = '', busy = false, last = '', own = {}, tries = 0;
   function el(t, c, x) { var e = d.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
   function store(v) { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { } }
   function saved() { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && Date.now() - v.at < 72e5 ? v : null; } catch (e) { return null; } }
@@ -47,12 +47,38 @@ function EDITOR(C) {
   function radio(n) { var r = form.querySelector('[name=' + n + ']:checked'); return r ? r.value : ''; }
   function rows() { return [].slice.call(d.querySelectorAll('#of .o')); }
   function val() {
-    return { k: C.k, l: radio('l'), t: radio('t'), lang: $('s').value, n: $('n').value.trim(), c: $('c').value.trim(), p: $('p').value.trim(), a: $('a').value.trim(), h: $('h').value.trim(), b: $('b').checked, o: rows().slice(0, Math.min(4, st.max)).map(function (r) { return [].map.call(r.querySelectorAll('input'), function (i) { return i.dataset.f === '1' ? i.value.replace(',', '.').replace(/[^\d.]/g, '') : i.value.trim(); }); }) };
+    return { k: C.k, l: radio('l'), t: radio('t'), lang: $('s').value, n: $('n').value.trim(), c: $('c').value.trim(), p: $('p').value.trim(), a: $('a').value.trim(), h: $('h').value.trim(), b: $('b').checked, o: rows().slice(0, Math.min(4, st.max)).map(function (r) { return [].map.call(r.querySelectorAll('[data-f]'), function (i) { return i.dataset.f === '1' ? i.value.replace(',', '.').replace(/[^\d.]/g, '') : i.value.trim(); }); }) };
   }
   function fill(v) {
     ['n', 'c', 'p', 'a', 'h'].forEach(function (k) { if (v[k] !== undefined) $(k).value = v[k]; }); $('b').checked = !!v.b; if (v.lang) $('s').value = v.lang;
     [['l', v.l], ['t', v.t]].forEach(function (x) { var r = form.querySelector('[name=' + x[0] + '][value="' + x[1] + '"]'); if (r) r.checked = true; });
-    rows().forEach(function (r, i) { if (v.o && v.o[i]) r.querySelectorAll('input').forEach(function (e, j) { e.value = v.o[i][j]; }); }); last = $('s').value;
+    rows().forEach(function (r, i) { if (v.o && v.o[i]) r.querySelectorAll('[data-f]').forEach(function (e, j) { e.value = v.o[i][j]; }); }); last = $('s').value;
+  }
+  // -------- the person's own photos: made smaller here, kept in this browser until the website is created
+  function box(mode, f) { try { var r = indexedDB.open('goTpl', 1); r.onupgradeneeded = function () { r.result.createObjectStore('p'); }; r.onsuccess = function () { try { var x = r.result.transaction('p', mode), s = x.objectStore('p'); x.oncomplete = x.onabort = function () { r.result.close(); }; f(s); } catch (e) { r.result.close(); } }; r.onerror = function () { }; } catch (e) { } }
+  function keepPhotos() { box('readwrite', function (s) { if (Object.keys(own).length) s.put({ k: C.k, at: Date.now(), p: own }, 'own'); else s.delete('own'); }); }
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(file), i = new Image(); i.onerror = function () { URL.revokeObjectURL(u); no(); };
+      i.onload = function () { var m = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = d.createElement('canvas'); c.width = Math.round(i.naturalWidth * m); c.height = Math.round(i.naturalHeight * m); var x = c.getContext('2d'); if (!c.width || !x) return no(); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(function (b) { if (b) ok(b); else no(); }, 'image/jpeg', .84); }; i.src = u;
+    });
+  }
+  function see(i) { if (own[i] && !own[i].see) Object.defineProperty(own[i], 'see', { value: URL.createObjectURL(own[i].b) }); return own[i] ? own[i].see : C.pics[i]; }
+  function thumbs() { rows().forEach(function (r, i) { r.querySelector('.fo img').src = see(i); r.querySelector('.fx').hidden = !own[i]; r.querySelector('.fo span').textContent = own[i] ? U.photoNew : U.photoAdd; }); }
+  function dress(f) { var doc = f && f.contentDocument; if (!doc) return; doc.querySelectorAll('img').forEach(function (m) { var i = m._i; if (i === undefined) { i = C.pics.indexOf((m.getAttribute('src') || '').replace(location.origin, '')); m._i = i; } if (i > -1 && m.getAttribute('src') !== see(i)) { m.removeAttribute('srcset'); m.src = see(i); } }); }
+  function photos() { thumbs(); try { dress(cur); } catch (e) { } keepPhotos(); }
+  form.addEventListener('change', function (e) {
+    var t = e.target; if (t.type !== 'file' || !t.files[0]) return; var i = +t.closest('.o').dataset.i, r = t.closest('.o'); err(''); r.classList.add('up');
+    shrink(t.files[0]).then(function (b) { own[i] = { b: b, url: '' }; photos(); }, function () { err(U.photoBad); }).then(function () { r.classList.remove('up'); t.value = ''; });
+  });
+  form.addEventListener('click', function (e) { if (!e.target.classList.contains('fx')) return; var r = e.target.closest('.o'); delete own[+r.dataset.i]; photos(); r.querySelector('.fo input').focus({ preventScroll: true }); });
+  // Every photo is sent once; the website is created after all of them have arrived
+  function send() {
+    var go = Object.keys(own).filter(function (i) { return +i < st.max && !own[i].url; }); if (!go.length) return Promise.resolve(); $('mk').textContent = U.photoUp;
+    return Promise.all(go.map(function (i) {
+      var f = new FormData(); f.append('file', own[i].b, 'photo.jpg');
+      return fetch('/api/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: f }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.url) { var e = new Error(j.message || U.fail); e.s = r.status; throw e; } own[i].url = j.url; }); }, function () { throw new Error(U.off); });
+    })).then(keepPhotos);
   }
   // -------- the picture: a real page in a frame, drawn again a moment after the last change
   function live() {
@@ -71,37 +97,41 @@ function EDITOR(C) {
     var f = next = el('iframe'); f.title = $('pn').textContent; f.src = u; size(f); fr.classList.add('busy');
     f.addEventListener('load', function () {
       if (next !== f) return; var bad = false;
-      try { bad = !f.contentDocument.getElementById('goGuest'); if (cur && !bad) f.contentWindow.scrollTo({ top: cur.contentWindow.scrollY, behavior: 'instant' }); } catch (e) { bad = true; }
-      if (bad) { f.remove(); next = null; url = ''; fr.classList.remove('busy'); if (navigator.onLine === false) say(U.off); return; }
+      try { bad = !f.contentDocument.getElementById('goGuest'); if (!bad) dress(f); if (cur && !bad) f.contentWindow.scrollTo({ top: cur.contentWindow.scrollY, behavior: 'instant' }); } catch (e) { bad = true; }
+      if (bad) { f.remove(); next = null; url = ''; fr.classList.remove('busy'); if (navigator.onLine === false) say(U.off); else if (tries++ < 3) { clearTimeout(timer); timer = setTimeout(load, 3000); } return; }
+      tries = 0;
       setTimeout(function () { if (next !== f) return; next = null; var o = cur; cur = f; f.classList.add('on'); fr.classList.remove('busy'); setTimeout(function () { if (o) o.remove(); var p = $('poster'); if (p) p.remove(); }, 420); }, 90);
     });
     fr.appendChild(f);
   }
   function soon(ms) { clearTimeout(timer); timer = setTimeout(load, ms); store(Object.assign(val(), { at: Date.now(), site: st.site })); }
-  // While a word is being typed it changes in the page at once, letter by letter
-  function patch(a, b) {
+  // While a word is being typed it changes in the page at once, letter by letter. Only whole words count, and only in the places found first
+  var LET = /[0-9A-Za-z\u00c0-\u024f\u0400-\u04ff]/;
+  function whole(x, a, b) { var o = '', p = 0, i; while ((i = x.indexOf(a, p)) > -1) { var ok = !(i && LET.test(x[i - 1])) && !LET.test(x[i + a.length] || ''); o += x.slice(p, i) + (ok ? b : a); p = i + a.length; } return o + x.slice(p); }
+  function patch(t, a, b) {
     if (!cur || !a || !b || a === b) return; var doc; try { doc = cur.contentDocument; } catch (e) { return; }
-    var w = doc.createTreeWalker(doc.body, 4), n; while ((n = w.nextNode())) if (n.nodeValue.indexOf(a) > -1 && !/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) n.nodeValue = n.nodeValue.split(a).join(b);
+    if (t._f !== cur) { t._f = cur; t._n = []; var w = doc.createTreeWalker(doc.body, 4), n; while ((n = w.nextNode())) if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) && whole(n.nodeValue, a, '') !== n.nodeValue) t._n.push(n); }
+    t._n.forEach(function (n) { n.nodeValue = whole(n.nodeValue, a, b); });
   }
   function say(t) { var e = $('tip'); e.textContent = t; e.classList.add('on'); clearTimeout(tip); tip = setTimeout(function () { e.classList.remove('on'); }, 3200); }
   function err(t) { $('er').textContent = t || ''; }
   var typed = false, T0 = d.querySelector('#fill h1').textContent;
   form.addEventListener('focusin', function (e) { if (e.target.value !== undefined) e.target._was = e.target.id === 'n' ? e.target.value.trim() || e.target.placeholder : e.target.value.trim(); });
   form.addEventListener('input', function (e) {
-    var t = e.target, v = t.value.trim(); err('');
+    var t = e.target, v = t.value.trim(); if (t.type === 'file') return; err('');
     if (!typed) { typed = true; goStep('type'); goStep('preview'); }
     if (t.type === 'radio') { if (t.name === 'l') history.replaceState(null, '', C.base + '/' + t.value + location.search); say(t.name === 'l' ? t.parentNode.textContent.replace(/^(Aa|Аа)/, '') : t.getAttribute('aria-label')); return soon(0); }
     if (t.id === 's') { words(last, v); last = v; return soon(0); }
     if (t.type === 'checkbox') return soon(0);
     if (t.id === 'n') { $('pn').textContent = v || t.placeholder; if (!v) v = t.placeholder; }
-    if (t.dataset.f !== '1' && t._was && v.length > 1) { patch(t._was, v); t._was = v; }
+    if (t.dataset.f !== '1' && t._was && v.length > 1) { patch(t, t._was, v); t._was = v; }
     soon(700);
   });
   // The example words follow the language of the website; the person's own words are never touched
   function words(from, to) {
     var a = C.ex[from], b = C.ex[to]; if (!a || !b) return;
     if ($('a').value === a[2]) $('a').value = b[2]; if ($('h').value === a[3]) $('h').value = b[3];
-    rows().forEach(function (r, i) { var f = r.querySelectorAll('input'); if (f[0].value === a[4][i][0]) f[0].value = b[4][i][0]; if (f[2].value === a[4][i][2]) f[2].value = b[4][i][2]; });
+    rows().forEach(function (r, i) { var f = r.querySelectorAll('[data-f]'); if (f[0].value === a[4][i][0]) f[0].value = b[4][i][0]; if (f[2].value === a[4][i][2]) f[2].value = b[4][i][2]; });
   }
   d.querySelectorAll('[data-v]').forEach(function (b) { b.addEventListener('click', function () { st.view = b.dataset.v; d.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); fit(); }); });
   addEventListener('resize', fit);
@@ -130,7 +160,7 @@ function EDITOR(C) {
     if (st.mode !== 'put' && !v.n) { err(U.needName); $('n').focus(); return; }
     if (st.mode === 'guest' || !token()) { goStep('signup'); store(Object.assign(v, { at: Date.now(), go: 1, path: C.base + '/' + v.l })); location.href = st.old ? '/login' : '/signup'; return; }
     wait(true); v.site = st.site; v.mode = st.mode;
-    api('/api/templates/use', { method: 'POST', body: JSON.stringify(v) }).then(function (r) {
+    send().then(function () { v.o.forEach(function (o, i) { if (own[i]) o[3] = own[i].url; }); return api('/api/templates/use', { method: 'POST', body: JSON.stringify(v) }); }).then(function (r) {
       try { localStorage.setItem('token', r.token); } catch (e) { }
       wait(false); if (r.mode === 'put') return changed(r);
       st.site = r.site.id; st.mode = 'again'; paint(); store(Object.assign(val(), { at: Date.now(), site: st.site })); ready(r.site, v);
@@ -147,16 +177,17 @@ function EDITOR(C) {
   function link(x, t, h, c, blank) { var a = el('a', c || 'q', t); a.href = h; if (blank) { a.target = '_blank'; a.rel = 'noopener'; } x.appendChild(a); return a; }
   // Before publishing: a short honest list of what is still an example
   function ready(site, v) {
+    var mine = v.o.filter(function (o, i) { return own[i]; }).length;
     var x = panel(U.doneH, U.doneP), ul = el('ul'), ex = C.ex[v.lang][4], same = v.o.filter(function (o) { return ex.some(function (y) { return y[0] === o[0] && String(y[1]) === String(Number(o[1])); }); }).map(function (o) { return o[0]; });
-    [[true, v.n + (v.c ? ', ' + v.c : '')], [!!v.p, v.p || U.checkNo[1]], [!same.length, same.length ? U.checkNo[2](same.join(', ')) : ''], [false, U.checkNo[3]]].forEach(function (c, i) { var li = el('li', c[0] ? 'ok' : 'no'); li.appendChild(el('b', '', U.check[i])); if (c[1]) li.appendChild(el('span', '', c[1])); ul.appendChild(li); });
+    [[true, v.n + (v.c ? ', ' + v.c : '')], [!!v.p, v.p || U.checkNo[1]], [!same.length, same.length ? U.checkNo[2](same.join(', ')) : ''], [mine === v.o.length, !mine ? U.checkNo[3] : mine < v.o.length ? U.checkNo[4](mine, v.o.length) : '']].forEach(function (c, i) { var li = el('li', c[0] ? 'ok' : 'no'); li.appendChild(el('b', '', U.check[i])); if (c[1]) li.appendChild(el('span', '', c[1])); ul.appendChild(li); });
     x.appendChild(ul); var e = el('p', 'er'); e.setAttribute('role', 'alert');
     btn(x, same.length ? U.anyway : U.publish, function (b) { b.disabled = true; e.textContent = ''; api('/api/site', { method: 'PUT', body: JSON.stringify({ publish: true }) }).then(function (r) { online(r.user.siteUrl); }).catch(function (z) { b.disabled = false; e.textContent = z.message; }); });
     btn(x, U.edit, back, 'q'); link(x, U.dash, '/dashboard'); x.appendChild(e);
   }
   function online(u) {
-    var x = panel(U.liveH, U.liveP), a = link(x, u.replace(/^https?:\/\//, ''), u, 'ad', true); store(null); st.site = '';
+    var x = panel(U.liveH, U.liveP), a = link(x, u.replace(/^https?:\/\//, ''), u, 'ad', true); store(null); st.site = ''; box('readwrite', function (s) { s.clear(); });
     btn(x, U.copy, function (b) { function ok() { b.textContent = U.copied; setTimeout(function () { b.textContent = U.copy; }, 1800); } if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, sel); else sel(); function sel() { var r = d.createRange(); r.selectNodeContents(a); var s = getSelection(); s.removeAllRanges(); s.addRange(r); try { if (d.execCommand('copy')) ok(); } catch (e) { } } });
-    link(x, U.open, u, 'q', true); link(x, U.dash, '/dashboard'); fr.classList.add('yes');
+    link(x, U.open, u, 'q', true); link(x, U.prn, C.prn, 'q'); link(x, U.dash, '/dashboard'); fr.classList.add('yes');
   }
   function changed(r) {
     var x = panel(U.putH, st.name), e = el('p', 'er'); e.setAttribute('role', 'alert'); if (r.url) link(x, U.open, r.url, 'b', true);
@@ -171,8 +202,10 @@ function EDITOR(C) {
     if (same && !was.n && was.lang !== C.lang) { $('s').value = C.lang; words(was.lang, C.lang); last = C.lang; }
     if (was.n) $('pn').textContent = was.n; if (same) { delete was.go; store(was); }
   }
-  paint(); fit(); load();
-  room().then(function () { load(); if (go && token() && (st.mode === 'fill' || st.mode === 'new')) make(); });
+  paint(); fit();
+  // photos chosen before signing up
+  var back2 = new Promise(function (ok) { setTimeout(ok, 1500); box('readonly', function (s) { var r = s.get('own'); r.onsuccess = function () { var v = r.result; if (v && v.k === C.k && Date.now() - v.at < 72e5 && was) Object.keys(v.p).forEach(function (i) { own[i] = { b: v.p[i].b, url: v.p[i].url }; }); if (Object.keys(own).length) thumbs(); ok(); }; r.onerror = ok; }); });
+  back2.then(load); Promise.all([back2, room()]).then(function () { load(); if (go && token() && (st.mode === 'fill' || st.mode === 'new')) make(); });
   C.other && d.querySelectorAll('a.lg').forEach(function (a) { a.addEventListener('click', function () { a.href = C.other + '/' + radio('l'); }); });
 }
 

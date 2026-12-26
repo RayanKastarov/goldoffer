@@ -115,6 +115,13 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     // another account cannot rewrite this draft
     const thief = person('thief@example.com'); await users.insertOne(thief); const x = await call(sign(thief._id), '/api/templates/use', 'POST', form({ site: String(sub._id) })); assert.equal(x.j.mode, 'fill'); assert.equal((await users.findOne({ _id: sub._id })).siteName, 'Old Blade');
   });
+  await t.test('own photos: only what this account has uploaded', async () => {
+    const me = person('photo@example.com'), other = person('photo2@example.com'); await users.insertMany([me, other]);
+    const up = async (id) => { const f = new FormData(); f.append('file', new Blob([Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=', 'base64')], { type: 'image/jpeg' }), 'photo.jpg'); const r = await fetch(url + '/api/upload', { method: 'POST', headers: { ...from(), Authorization: 'Bearer ' + sign(id) }, body: f }); return (await r.json()).url; };
+    const a = await up(me._id), b = await up(other._id); assert.match(a, /\/api\/image\/[0-9a-f]{24}$/);
+    const r = await call(sign(me._id), '/api/templates/use', 'POST', form({ mode: 'fill', o: [['А', '1', '', a], ['Б', '2', '', b], ['В', '3', '', 'https://evil.example/x.jpg']] })); assert.equal(r.s, 200, JSON.stringify(r.j));
+    const list = await offers.find({ userId: me._id }).sort({ order: 1 }).toArray(); assert.equal(list[0].imageUrl || list[0].images[0], a); for (const o of list.slice(1)) assert.match(o.imageUrl || o.images[0], /\/media\/g-piz/);
+  });
   await t.test('wrong choices are refused', async () => {
     const me = person('bad@example.com'); await users.insertOne(me);
     for (const x of [{ l: '__proto__' }, { l: 'none' }, { t: 'constructor' }]) assert.equal((await call(sign(me._id), '/api/templates/use', 'POST', form(x))).s, 400, JSON.stringify(x));

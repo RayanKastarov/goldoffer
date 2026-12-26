@@ -5118,7 +5118,9 @@ app.post('/site/:slug/tour/ask', startLimiter, rejectOwnerSelfAction, express.js
 require('./guest-preview').guestPreview(app, { renderSite, csp: SITE_CSP, cost: (f, d) => creditCostFor(goDetectFormat(d, f === 'website' ? '' : f)), limiter: rateLimit({ windowMs: 60 * 1000, max: 90 }) });
 const readySites = require('./templates');
 readySites.templates(app, { renderSite, csp: SITE_CSP, base: PUBLIC_BASE, limiter: rateLimit({ windowMs: 60 * 1000, max: 120 }), useLimiter: rateLimit({ windowMs: 60 * 60 * 1000, max: 40, message: { message: 'Too many websites this hour. Please try again later.' } }),
-  User, Offer, GOCalendar, ShopSetting, authenticateToken, familyOf: (id) => familyOf(id), hasFeature, limitsOf, offerLimitFor, uniqueSlug, signToken, publicUser, okId, siteCap: (root) => limitsOf(root).sites, defaultHours });
+  User, Offer, Image, GOCalendar, ShopSetting, authenticateToken, familyOf: (id) => familyOf(id), hasFeature, limitsOf, offerLimitFor, uniqueSlug, signToken, publicUser, okId, siteCap: (root) => limitsOf(root).sites, defaultHours });
+require('./print-kit').printKit(app, { shell: readySites.shell, base: PUBLIC_BASE, authenticateToken, User, Offer, familyOf: (id) => familyOf(id), limitsOf, themes: THEMES, fonts: FONTS, sellPrice: (o) => Number(o.salePrice) > 0 ? Number(o.salePrice) : Number(o.price) || 0,
+  limiter: rateLimit({ windowMs: 60 * 1000, max: 60, message: { message: 'Too many requests. Please wait a minute.' } }) });
 const toursPage = require('./tours-page');
 const tourLang = (req) => req.query.lang === 'bg';
 const TOURS_CSP = GO_TOUR_CSP.replace("form-action 'none'", "form-action 'self'");
@@ -8320,7 +8322,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', async (req, res) => {
   try {
-    const publicPages = ['/', '/try', ...readySites.paths(), '/tours', ...Object.keys(toursPage.EXAMPLES).map(k => '/tours/' + k), '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/about', '/contact', '/build', '/privacy', '/terms'];
+    const publicPages = ['/', '/try', ...readySites.paths(), '/print', '/bg/za-pechat', '/tours', ...Object.keys(toursPage.EXAMPLES).map(k => '/tours/' + k), '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/about', '/contact', '/build', '/privacy', '/terms'];
     const sites = await User.find({ published: true, slug: { $exists: true, $ne: '' } }).select('slug createdAt').limit(2000).lean();
     const today = new Date().toISOString().slice(0, 10);
     const urls = [
