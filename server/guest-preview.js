@@ -4,7 +4,7 @@
 const { KIND, kindOf } = require('./guest-kinds');
 const { FORMATS, dress } = require('./guest-formats');
 const { LOOKS } = require('./site-design');
-const LAYOUTS = ['signature', 'atelier', 'editorial', 'market', 'neon', 'mono', 'aurora', 'arcade'];
+const LAYOUTS = Object.keys(LOOKS); // all sixteen designs
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const up = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const CITIES = [['Sofia', 'София'], ['Plovdiv', 'Пловдив'], ['Varna', 'Варна'], ['Burgas', 'Бургас'], ['Ruse', 'Русе'], ['Stara Zagora', 'Стара Загора'], ['Pleven', 'Плевен'], ['Sliven', 'Сливен'], ['Dobrich', 'Добрич'], ['Shumen', 'Шумен'], ['Pernik', 'Перник'], ['Haskovo', 'Хасково'], ['Yambol', 'Ямбол'], ['Pazardzhik', 'Пазарджик'], ['Blagoevgrad', 'Благоевград'], ['Veliko Tarnovo', 'Велико Търново'], ['Vratsa', 'Враца'], ['Gabrovo', 'Габрово'], ['Vidin', 'Видин'], ['Montana', 'Монтана'], ['Kyustendil', 'Кюстендил'], ['Kardzhali', 'Кърджали'], ['Lovech', 'Ловеч'], ['Silistra', 'Силистра'], ['Razgrad', 'Разград'], ['Targovishte', 'Търговище'], ['Smolyan', 'Смолян'], ['Bansko', 'Банско'], ['Nessebar', 'Несебър'], ['Sozopol', 'Созопол'], ['Pomorie', 'Поморие'], ['Asenovgrad', 'Асеновград'], ['Kazanlak', 'Казанлък'], ['Sandanski', 'Сандански'], ['Velingrad', 'Велинград'], ['Petrich', 'Петрич']];
@@ -58,10 +58,10 @@ function own(parts) {
   s = s.replace(/[\s,.;:-]+$/, ''); return s ? up(s) + (/[!?…]$/.test(s) ? '' : '.') : '';
 }
 
-function site({ d, n, look, lang }) {
+function site({ d, n, look, lang, kind, layout }) {
   const text = clean(d, 600), bg = /[а-яё]/i.test(text + ' ' + clean(n, 60)) || (!text && lang === 'bg');
-  const k = kindOf(clean(n, 60) + ' . ' + text), t = k[bg ? 'bg' : 'en'], got = read(text), words = own(got.left);
-  const order = [...k.looks, ...LAYOUTS.filter(x => !k.looks.includes(x))], i = Math.abs(parseInt(look, 10) || 0) % order.length;
+  const k = (typeof kind === 'string' && Object.hasOwn(KIND, kind) && KIND[kind]) || kindOf(clean(n, 60) + ' . ' + text), t = k[bg ? 'bg' : 'en'], got = read(text), words = own(got.left);
+  const order = [...k.looks, ...LAYOUTS.filter(x => !k.looks.includes(x))], i = order.includes(layout) ? order.indexOf(layout) : Math.abs(parseInt(look, 10) || 0) % order.length;
   const offers = got.offers.map(([title, price]) => [title, price, '']).concat(t[4].filter(o => !got.offers.some(g => g[0].toLowerCase() === o[0].toLowerCase()))).slice(0, 4);
   const city = place(text, bg);
   return {
@@ -94,14 +94,14 @@ function guestPreview(app, { renderSite, csp, limiter, cost }) {
   app.get('/preview', limiter, (req, res) => {
     // Only inside our own window: a link to this address opens the window instead of a page that looks like somebody's real site
     if (req.get('sec-fetch-dest') === 'document') return res.redirect(302, '/try?d=' + encodeURIComponent(clean(req.query.d, 300)));
-    const s = site({ d: req.query.d, n: req.query.n, look: req.query.look, lang: req.query.lang });
+    const s = site({ d: req.query.d, n: req.query.n, look: req.query.look, lang: req.query.lang, kind: req.query.k, layout: req.query.l });
     const f = FORMATS.includes(req.query.f) ? req.query.f : 'website';
     const font = f !== 'website' ? dress(s, f, s.line) : '';
-    const meta = JSON.stringify({ goGuest: 'ready', name: s.user.siteName, named: s.named, kind: s.kind, looks: s.looks, style: style(s), cost: cost(f, clean(req.query.d, 600)) }).replace(/</g, '\\u003c');
+    const meta = JSON.stringify({ goGuest: 'ready', name: s.user.siteName, named: s.named, kind: s.kind, looks: s.looks, style: style(s), ready: f !== 'website' ? undefined : { k: s.kind, l: s.layout, lang: s.bg ? 'bg' : 'en', c: s.city, h: s.user.hours, a: s.user.sellerBio, b: s.user.bookingEnabled, o: s.offers.map(o => [o.title, String(o.price), o.description]) }, cost: cost(f, clean(req.query.d, 600)) }).replace(/</g, '\\u003c');
     let html = renderSite(s.user, s.offers, false);
     if (s.bg && s.city) html = html.split(s.user.category + ' in ' + s.city).join(s.user.category + ', ' + s.city);
     res.set({ 'Content-Security-Policy': csp + "; frame-ancestors 'self'", 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'private, max-age=600' });
     res.send(html.replace(/<head>/i, () => '<head><script>window.goPreview=1</script>' + (font ? `<link rel="stylesheet" href="${font.replace(/&/g, '&amp;')}">` : '')).replace(/<\/body>/i, () => VIEW + (s.bg ? BGJS : '') + `<script>try{parent.postMessage(${meta},location.origin)}catch(e){}</script></body>`));
   });
 }
-module.exports = { called, guestPreview, site, LAYOUTS, KIND };
+module.exports = { called, guestPreview, site, LAYOUTS, KIND, VIEW, clean, CITIES };

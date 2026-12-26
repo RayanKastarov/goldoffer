@@ -1,19 +1,22 @@
 'use strict';
 // The look of every website made from a template: /site/<name>, its offers, offer page, seller profile,
-// saved offers, messages, brochure and order tracking. Eight templates, each with its own type, colours,
+// saved offers, messages, brochure and order tracking. Sixteen templates (the second eight are in site-design-2.js), each with its own type, colours,
 // opening screen, scroll scene and offer list. Data, forms and links come from server.js.
 
 // a/on = main button, b/onb = second button colour, s/si = coloured section and its text, hf/bf = headline and body type
 const LOOKS = {
   signature: { bg: '#FFFFFF', ink: '#231A2B', panel: '#F6F0F7', line: '#E2D7E5', a: '#B3246B', on: '#FFFFFF', b: '#231A2B', onb: '#FFFFFF', s: '#F3DCE6', si: '#231A2B', hf: "'Forum'", bf: "'Onest'", hw: 400, ls: '-.02em', lh: '.95', r: '22px', rb: '999px', gf: 'Forum&family=Onest:wght@400;500;600;700', light: 1 },
   atelier: { bg: '#F2F4EA', ink: '#20271A', panel: '#FFFFFF', line: '#CFD5C0', a: '#C23B22', on: '#FFFFFF', b: '#F1D06B', onb: '#20271A', s: '#2C3823', si: '#F2F4EA', hf: "'Yeseva One'", bf: "'Alegreya Sans'", hw: 400, ls: '-.015em', lh: '1', r: '6px', rb: '6px', gf: 'Yeseva+One&family=Alegreya+Sans:wght@400;500;700;800', light: 1 },
-  editorial: { bg: '#F1F2F4', ink: '#0E0E10', panel: '#FFFFFF', line: '#0E0E10', a: '#E0351C', on: '#FFFFFF', b: '#0E0E10', onb: '#FFFFFF', s: '#0E0E10', si: '#F1F2F4', hf: "'Oranienbaum'", bf: "'Golos Text'", hw: 400, ls: '-.03em', lh: '.9', r: '0px', rb: '0px', gf: 'Oranienbaum&family=Golos+Text:wght@400;500;600;700', light: 1 },
+  editorial: { bg: '#F1F2F4', ink: '#0E0E10', panel: '#FFFFFF', line: '#0E0E10', a: '#DB3019', on: '#FFFFFF', b: '#0E0E10', onb: '#FFFFFF', s: '#0E0E10', si: '#F1F2F4', hf: "'Oranienbaum'", bf: "'Golos Text'", hw: 400, ls: '-.03em', lh: '.9', r: '0px', rb: '0px', gf: 'Oranienbaum&family=Golos+Text:wght@400;500;600;700', light: 1 },
   market: { bg: '#FFFFFF', ink: '#0B1B3F', panel: '#EEF2FB', line: '#C9D4EC', a: '#FFC928', on: '#0B1B3F', b: '#1746D1', onb: '#FFFFFF', s: '#1746D1', si: '#FFFFFF', hf: "'Sofia Sans Extra Condensed'", bf: "'Sofia Sans'", hw: 800, ls: '-.01em', lh: '.86', r: '10px', rb: '10px', up: 1, gf: 'Sofia+Sans+Extra+Condensed:wght@800&family=Sofia+Sans:wght@400;500;700;800', light: 1 },
   neon: { bg: '#0C0F14', ink: '#EEF3F6', panel: '#161B22', line: '#2C3540', a: '#FF4B3A', on: '#14060A', b: '#9BD8FF', onb: '#08131B', s: '#161B22', si: '#EEF3F6', hf: "'Exo 2'", bf: "'Exo 2'", hw: 800, ls: '-.03em', lh: '.92', r: '4px', rb: '4px', it: 1, gf: 'Exo+2:ital,wght@0,400;0,500;0,600;0,700;1,800' },
   mono: { bg: '#DADDDF', ink: '#101113', panel: '#E8EAEB', line: '#A9AFB3', a: '#101113', on: '#FFFFFF', b: '#FF5B2E', onb: '#101113', s: '#101113', si: '#E8EAEB', hf: "'Geologica'", bf: "'Geologica'", hw: 300, ls: '-.055em', lh: '.98', r: '0px', rb: '999px', gf: 'Geologica:wght@300;400;500;600', light: 1 },
   aurora: { bg: '#EDF3FF', ink: '#1D2650', panel: '#FFFFFF', line: '#CBD7F5', a: '#4A57E8', on: '#FFFFFF', b: '#FF8A78', onb: '#2A0D0A', s: '#DCE6FF', si: '#1D2650', hf: "'Montserrat Alternates'", bf: "'Nunito'", hw: 600, ls: '-.045em', lh: '1', r: '32px', rb: '999px', gf: 'Montserrat+Alternates:wght@600&family=Nunito:wght@400;600;700;800', light: 1 },
   arcade: { bg: '#5529CF', ink: '#FFFFFF', panel: '#6A3EE2', line: '#8D69F0', a: '#FFD93B', on: '#1E0B52', b: '#49E2AE', onb: '#0B2A1F', s: '#1E0B52', si: '#FFFFFF', hf: "'Unbounded'", bf: "'Rubik'", hw: 800, ls: '-.05em', lh: '1', r: '20px', rb: '14px', gf: 'Unbounded:wght@800&family=Rubik:wght@400;500;600;700' }
 };
+
+const MORE = require('./site-design-2');
+Object.assign(LOOKS, MORE.LOOKS);
 
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? v : d);
 const lum = (c) => { const n = parseInt(c.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
@@ -602,6 +605,8 @@ h2{font-size:clamp(1.9rem,3.8vw,3.3rem)}.info h1,.track h1{font-size:clamp(1.8re
 };
 
 // ---------------------------------------------------------------- markup
+Object.assign(CSS, MORE.CSS);
+
 module.exports = function siteDesign({ esc, eur, themes, fonts, icons }) {
   const css = (user) => { const ai = !!(user.aiGenerated && user.aiPage && user.aiPage.html), l = lookOf(user, themes, fonts); return vars(l) + BASE + (ai ? '.pic{aspect-ratio:4/3}.meet{--mb:var(--panel);--mi:var(--ink)}' : (CSS[user.layout] || CSS.signature)); };
   const fontHref = (user) => 'https://fonts.googleapis.com/css2?family=' + lookOf(user, themes, fonts).gf + '&display=swap';
@@ -628,6 +633,8 @@ module.exports = function siteDesign({ esc, eur, themes, fonts, icons }) {
     aurora: (c) => `<section class="au-h">${c.pics.map((m, i) => `<div class="au-o o${i + 1}" aria-hidden="true">${media(m, '', true)}</div>`).join('')}<h1>${esc(c.name)}</h1><p>${esc(c.story)}</p>${c.actions}</section><section class="stage" data-sc style="--k:${c.pics.length};--m:${c.pics.length}"><div class="stick-in"><div class="au-z">${c.pics.map((m, i) => `${open(m, `--i:${i};--x:${[-0.5, 0.55, -0.3, 0][i]};--y:${[0, -0.6, 0.7, 0][i]};z-index:${9 - i}`)}<figure>${media(m)}</figure>${cap(m)}${shut(m)}`).join('')}</div></div></section>`,
     arcade: (c) => { const n = Math.min(3, c.pics.length), d = c.pics.slice(1, 4).length === 3 ? c.pics.slice(1, 4) : c.pics.slice(0, n); return `<section class="ar-h"><div><h1>${esc(c.name)}</h1><p>${esc(c.story)}</p>${c.actions}</div><div class="ar-p" aria-hidden="true"><div>${media(c.pics[0], '', true)}</div><div>${media(c.pics[1], '', true)}</div></div></section><section class="stage" data-sc style="--m:${d.length - 1}"><div class="stick-in"><div class="ar-d">${d.map((m, i) => `${open(m, `--i:${i};--o:${i - (d.length - 1) / 2}`)}<div class="bk"></div><div class="fr"><figure>${media(m)}</figure>${cap(m)}</div>${shut(m)}`).join('')}</div></div></section>`; }
   };
+
+  Object.assign(OPEN, MORE.OPEN({ esc, eur, media, cap, open, shut }));
 
   function home(user, d) {
     const u = '/site/' + esc(user.slug), name = String(user.siteName || ''), words = name.split(/\s+/);

@@ -181,7 +181,7 @@ const UserSchema = new mongoose.Schema({
   siteKind: String, // shop, services, portfolio or other: the owner's own grouping of websites
   city: String,
   theme: { type: String, default: 'gold' },
-  layout: { type: String, enum: ['signature','editorial','market','neon','mono','atelier','arcade','aurora'], default: 'signature' },
+  layout: { type: String, enum: Object.keys(require('./site-design').LOOKS), default: 'signature' },
   font: { type: String, default: 'sans' },
   published: { type: Boolean, default: false },
   categoryLabel: String,
@@ -221,6 +221,7 @@ const UserSchema = new mongoose.Schema({
   verifyAttempts: { type: Number, default: 0 },
   verifySentAt: Date,
   madeAt: Date, // first published website
+  readySum: String, // a website made from a ready one and not changed since then
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -323,6 +324,7 @@ const FONTS = {
   rounded: { css: "'Comfortaa', cursive", gf: 'Comfortaa:wght@600;700' },
   geo: { css: "'Montserrat', sans-serif", gf: 'Montserrat:wght@400;600;800' }
 };
+const ownPhotos = (...n) => n.map(x => `${PUBLIC_BASE}/media/${x}.webp`);
 const LAYOUTS = {
 
   atelier: {
@@ -396,7 +398,16 @@ const LAYOUTS = {
       'https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80',
       'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80'
     ]
-  }
+  },
+  // Calm photos of our own for a site that has none yet
+  coast: { name: 'Coast', fallback: ownPhotos('g-trav2', 'g-trav3', 'g-trav1', 'd-room') },
+  velvet: { name: 'Velvet', fallback: ownPhotos('d-beauty1', 'g-flor2', 'd-beauty3', 'g-jew1') },
+  blueprint: { name: 'Blueprint', fallback: ownPhotos('d-loc2', 'd-loc3', 'd-loc4', 'd-loc5') },
+  scrapbook: { name: 'Scrapbook', fallback: ownPhotos('g-flor3', 'g-coffee2', 'g-trav3', 'd-party2') },
+  poster: { name: 'Poster', fallback: ownPhotos('d-game4', 'g-gym4', 'd-auto2', 'd-wear3') },
+  orchard: { name: 'Orchard', fallback: ownPhotos('g-gar2', 'g-farm5', 'g-gar3', 'g-flor1') },
+  vitrine: { name: 'Vitrine', fallback: ownPhotos('d-wear1', 'g-jew3', 'd-wear4', 'g-bake2') },
+  storybook: { name: 'Storybook', fallback: ownPhotos('d-party1', 'd-party2', 'd-party3', 'd-party4') }
 };
 
 // ---------- Helpers ----------
@@ -1040,7 +1051,7 @@ app.put('/api/site', authenticateToken, async (req, res) => {
     if (b.notifyEmail !== undefined) user.notifyEmail = isEmail(b.notifyEmail) ? String(b.notifyEmail).trim() : '';
     if (typeof b.notifyOn === 'boolean') user.notifyOn = b.notifyOn;
     if (Object.keys(THEMES).includes(theme)) user.theme = theme;
-    if (['signature','editorial','market','neon','mono','atelier','arcade','aurora'].includes(b.layout)) user.layout = b.layout;
+    if (typeof b.layout === 'string' && Object.hasOwn(LAYOUTS, b.layout)) user.layout = b.layout;
     if (Object.keys(FONTS).includes(font)) user.font = font;
     if (!user.slug && user.siteName) user.slug = await uniqueSlug(user.siteName, user._id);
     if (publish === true) {
@@ -2981,7 +2992,7 @@ const FEATURES = (turn) => [
 app.get('/api/system/release', authenticateToken, async (req, res) => { const h = await runHealth(req.user.id); res.json({ version: APP_VERSION, features: FEATURES(!!(process.env.TURN_URL || process.env.METERED_API_KEY)), changelog: CHANGELOG, check: { overall: h.overall, at: h.at, failed: h.checks.filter(c => c.status === 'fail').map(c => c.label), warnings: h.checks.filter(c => c.status === 'warn').map(c => c.label), total: h.checks.length } }); });
 
 // ---------- Public customer site: dark luxury design, neon cards, 3D parallax ----------
-const okImg = (u) => /^https:\/\//.test(u || '');
+const okImg = (u) => /^https:\/\//.test(u || '') || (typeof u === 'string' && u.startsWith(PUBLIC_BASE + '/media/')) || (typeof u === 'string' && u.startsWith(PUBLIC_BASE + '/tours/img/'));
 const galleryOf = (o) => {
   const list = (o.images && o.images.length ? o.images : (o.imageUrl ? [o.imageUrl] : [])).filter(u => okImg(u) || (o.demo && /^\/(?:media|tours\/img)\/[a-z0-9-]+\.webp$/.test(u)));
   return list.slice(0, MAX_GALLERY);
@@ -5105,6 +5116,9 @@ app.post('/site/:slug/tour/ask', startLimiter, rejectOwnerSelfAction, express.js
 // Public tour page: example walks and an instant preview of any described place
 // A finished-looking website for visitors without an account: no AI, no points, nothing saved
 require('./guest-preview').guestPreview(app, { renderSite, csp: SITE_CSP, cost: (f, d) => creditCostFor(goDetectFormat(d, f === 'website' ? '' : f)), limiter: rateLimit({ windowMs: 60 * 1000, max: 90 }) });
+const readySites = require('./templates');
+readySites.templates(app, { renderSite, csp: SITE_CSP, base: PUBLIC_BASE, limiter: rateLimit({ windowMs: 60 * 1000, max: 120 }), useLimiter: rateLimit({ windowMs: 60 * 60 * 1000, max: 40, message: { message: 'Too many websites this hour. Please try again later.' } }),
+  User, Offer, GOCalendar, ShopSetting, authenticateToken, familyOf: (id) => familyOf(id), hasFeature, limitsOf, offerLimitFor, uniqueSlug, signToken, publicUser, okId, siteCap: (root) => limitsOf(root).sites, defaultHours });
 const toursPage = require('./tours-page');
 const tourLang = (req) => req.query.lang === 'bg';
 const TOURS_CSP = GO_TOUR_CSP.replace("form-action 'none'", "form-action 'self'");
@@ -5720,11 +5734,12 @@ function goI18nClient(DICT, PAT) {
 const SITE_I18N_JS = `(${goI18nClient.toString()})(${JSON.stringify(SITE_BG)},${JSON.stringify(SITE_BG_PAT)});`;
 const SITE_I18N_LOADER = `(function(){
 var L=document.documentElement.lang||'en';var isEn=/^en(-|$)/.test(L);var KEY='gt2_'+L;var cache={};try{cache=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-var DICT=${JSON.stringify(SITE_BG)};var dict={};if(/^bg(-|$)/.test(L))Object.keys(DICT).forEach(function(k){dict[k.toLowerCase()]=DICT[k]});
+var DICT=${JSON.stringify(SITE_BG)};var dict={},pats=[];if(/^bg(-|$)/.test(L)){Object.keys(DICT).forEach(function(k){dict[k.toLowerCase()]=DICT[k]});pats=${JSON.stringify(SITE_BG_PAT.filter(x => !/^\^(?:About|From|Back)/.test(x[0])))}.map(function(p){return[new RegExp(p[0],'i'),p[1]]})}
+function pat(k){if(k.length<70)for(var i=0;i<pats.length;i++)if(pats[i][0].test(k))return k.replace(pats[i][0],pats[i][1]);return null}
 var ATTR=['placeholder','title','aria-label','alt'];var pending={},asked={},timer=null,busy=false,inflight=0;
 function norm(s){return s.replace(/\\s+/g,' ').trim()}
 function worth(t){if(!t||t.length<2||t.length>600)return false;if(!/\\p{L}/u.test(t))return false;if(/^(https?:\\/\\/|www\\.)\\S+$/i.test(t)||/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(t))return false;if(isEn&&!/[^\\x00-\\x7F]/.test(t))return false;return true}
-var outs={};function look(t){var k=norm(t);if(outs[k])return null;var m=dict[k.toLowerCase()]||cache[k]||null;if(m)outs[norm(m)]=1;return m}
+var outs={};function look(t){var k=norm(t);if(outs[k])return null;var m=dict[k.toLowerCase()]||cache[k]||pat(k);if(m)outs[norm(m)]=1;return m}
 function skip(n){var p=n.nodeType===3?n.parentNode:n;return !p||(p.closest&&p.closest('[data-notr],#go-free,script,style,textarea,code,pre,iframe,noscript,svg'))}
 var store=typeof WeakMap!=='undefined'?new WeakMap():null;
 function doText(n){var cur=n.nodeValue;if(skip(n))return;var o=store.get(n);if(o&&o.t===cur)return;var k=norm(cur);if(!worth(k))return;var m=look(cur);if(m){var r=cur.replace(k,m);store.set(n,{t:r});n.nodeValue=r}else{pending[k]=1;sched()}}
@@ -8305,7 +8320,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', async (req, res) => {
   try {
-    const publicPages = ['/', '/try', '/tours', ...Object.keys(toursPage.EXAMPLES).map(k => '/tours/' + k), '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/about', '/contact', '/build', '/privacy', '/terms'];
+    const publicPages = ['/', '/try', ...readySites.paths(), '/tours', ...Object.keys(toursPage.EXAMPLES).map(k => '/tours/' + k), '/how-it-works', '/features', '/professions', '/pricing', '/compare', '/updates', '/technology', '/compare/wix', '/compare/squarespace', '/compare/framer', '/compare/shopify', '/compare/webflow', '/compare/wordpress', '/about', '/contact', '/build', '/privacy', '/terms'];
     const sites = await User.find({ published: true, slug: { $exists: true, $ne: '' } }).select('slug createdAt').limit(2000).lean();
     const today = new Date().toISOString().slice(0, 10);
     const urls = [
