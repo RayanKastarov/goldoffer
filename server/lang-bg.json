@@ -1532,5 +1532,15 @@
 "Nothing selected": "Нищо не е избрано",
 "for global colors, fonts and effects.": "за общите цветове, шрифтове и ефекти.",
 "QR unavailable. Please copy the website link instead.": "QR кодът не се зареди. Копирай линка на сайта.",
-"Generating QR code…": "Правя QR кода…"
+"Generating QR code…": "Правя QR кода…",
+"Best for my words: houses in 3D, other places in photos": "Най-доброто за описанието ми: къщи в 3D, други места със снимки",
+"3D house: once around it, then through every room (under a minute)": "3D къща: обиколка отвън, после през всяка стая (под минута)",
+"Realistic pictures of any place (up to 10 minutes)": "Реалистични снимки на всяко място (до 10 минути)",
+"What is around it": "Какво има наоколо",
+"Describe the place exactly as you want it: a house, garage with cars, hotel, restaurant, office... Style, colours, rooms, light and view. A bunker is built only if you write it.": "Опиши мястото точно както го искаш: къща, гараж с коли, хотел, ресторант, офис... Стил, цветове, стаи, светлина и гледка. Бункер има само ако го напишеш.",
+"Name the place, the rooms, the colours and the cars you want. The tour follows your words.": "Напиши мястото, стаите, цветовете и колите, които искаш. Обиколката следва думите ти.",
+"Scroll around a house and through every room, or walk into a hotel, a restaurant, an office": "Обиколи къща и мини през всяка стая със скрол или влез в хотел, ресторант, офис",
+"Reading your words and building the place.": "Четем думите ти и строим мястото.",
+"Build the place": "Строим мястото",
+"Prepare the walk": "Подготвяме разходката"
 }

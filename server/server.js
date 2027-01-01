@@ -25,6 +25,7 @@ const { chatNumber, waLink, viberLink } = require('./chat-links');
 const { KINDS: SITE_KINDS, siteKind } = require('./site-kind');
 const tourPhotos = require('./tour-photos');
 const houseSpec = require('./house-spec');
+const houseTour = require('./house-tour');
 const app = express();
 app.set('trust proxy', 1); // needed on Render so rate limiting sees real IPs
 
@@ -3106,7 +3107,7 @@ function goHostedBranding(user) {
 #go-ai-watermark a:hover strong{text-decoration:underline!important;text-underline-offset:3px!important}
 @media print{#go-ai-watermark{position:absolute!important}}
 </style>
-<script>(function(){var w=document.getElementById('go-ai-watermark');if(!w)return;var raf=0;function check(){raf=0;var ww=w.offsetWidth,hh=w.offsetHeight,margin=16,W=innerWidth,H=innerHeight;var spots=[[W-ww-margin,H-hh-margin],[margin,H-hh-margin],[W-ww-margin,margin],[margin,margin]];w.style.setProperty('visibility','hidden','important');var best=0,bestScore=Infinity;spots.forEach(function(a,i){var r={left:a[0],top:a[1],right:a[0]+ww,bottom:a[1]+hh},score=0;document.querySelectorAll('h1,h2,h3,p,button,a,input,video,img').forEach(function(el){if(el.closest('#go-ai-watermark'))return;var b=el.getBoundingClientRect();if(b.width===0||b.height===0)return;var x=Math.max(0,Math.min(r.right,b.right)-Math.max(r.left,b.left)),y=Math.max(0,Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top));score+=x*y*(el.matches('button,a,input')?14:1)});if(score<bestScore){bestScore=score;best=i}});w.style.setProperty('left',best%2?margin+'px':'auto','important');w.style.setProperty('right',best%2?'auto':margin+'px','important');w.style.setProperty('top',best>=2?margin+'px':'auto','important');w.style.setProperty('bottom',best>=2?'auto':margin+'px','important');w.style.setProperty('visibility','visible','important')}function schedule(){if(!raf)raf=requestAnimationFrame(check)}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule);else schedule()})();</script>`;
+<script>(function(){var w=document.getElementById('go-ai-watermark');if(!w)return;var raf=0;function check(){raf=0;if(w.closest('#gv-ui'))return;var ww=w.offsetWidth,hh=w.offsetHeight,margin=16,W=innerWidth,H=innerHeight;var spots=[[W-ww-margin,H-hh-margin],[margin,H-hh-margin],[W-ww-margin,margin],[margin,margin]];w.style.setProperty('visibility','hidden','important');var best=0,bestScore=Infinity;spots.forEach(function(a,i){var r={left:a[0],top:a[1],right:a[0]+ww,bottom:a[1]+hh},score=0;document.querySelectorAll('h1,h2,h3,p,button,a,input,video,img').forEach(function(el){if(el.closest('#go-ai-watermark'))return;var b=el.getBoundingClientRect();if(b.width===0||b.height===0)return;var x=Math.max(0,Math.min(r.right,b.right)-Math.max(r.left,b.left)),y=Math.max(0,Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top));score+=x*y*(el.matches('button,a,input')?14:1)});if(score<bestScore){bestScore=score;best=i}});w.style.setProperty('left',best%2?margin+'px':'auto','important');w.style.setProperty('right',best%2?'auto':margin+'px','important');w.style.setProperty('top',best>=2?margin+'px':'auto','important');w.style.setProperty('bottom',best>=2?'auto':margin+'px','important');w.style.setProperty('visibility','visible','important')}function schedule(){if(!raf)raf=requestAnimationFrame(check)}addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule);else schedule()})();</script>`;
   return `<aside id="go-hosted-branding" data-go-site-type="${goAiActive(user) ? 'ai' : 'standard'}" role="note" aria-label="Website powered by GoldOffer"><i aria-hidden="true">G</i><span>Powered by</span> <a href="${esc(madeWith(user))}" target="_blank" rel="noopener noreferrer">GoldOffer</a></aside>
 <style id="go-hosted-branding-css">
 html body{padding-top:38px!important}
@@ -3919,14 +3920,16 @@ function goCleanVilla(raw, name) {
 }
 // The house the customer described (floors, garage, cars, pool, rooms) with words for every place; the AI's words are used where it wrote any
 const GO_VILLA_OLD = ['approach', 'entrance', 'kitchen', 'living', 'bath', 'bedroom', 'terrace', 'finale'];
-function goVillaFor(text, name, lang, raw) {
-  const h = houseSpec.houseSpec(text), base = houseSpec.houseWords(h, lang), o = (raw && typeof raw === 'object') ? raw : {}, written = {};
+function goVillaFor(text, name, lang, raw, seed) {
+  const o = (raw && typeof raw === 'object') ? raw : {}, written = {}, ask = houseTour.fillGaps(houseTour.askOf(text, seed), o.house);
+  const h = houseSpec.houseSpec(text, { floors: ask.floors, cars: ask.cars, pool: ask.pool }), base = houseSpec.houseWords(h, lang); base.tagline = houseTour.tagline(ask, lang);
   const keyed = (Array.isArray(o.stops) ? o.stops : []).some(x => x && x.k), clean = goCleanVilla(keyed ? { ...o, stops: [] } : o, name);
   if (keyed) for (const x of o.stops.slice(0, 40)) { if (x && x.k) written[String(x.k)] = goCleanVilla({ stops: [x] }).stops[0]; }
   else clean.stops.forEach((x, i) => { const k = GO_VILLA_OLD[i]; written[k === 'bedroom' && h.floors > 1 ? 'master' : k === 'terrace' && !h.pool ? 'garden' : k] = x; });
   const stops = base.stops.map(b => { const w = written[b.k] || {}; return { k: b.k, title: w.title || b.title, text: w.text || b.text, facts: w.facts || [] }; });
+  const said = {}; for (const k in written) if (written[k].title || written[k].text) said[k.slice(0, 20)] = [written[k].title, written[k].text];
   const stats = base.stats.concat(clean.stats.filter(x => !base.stats.some(y => y.k.toLowerCase() === x.k.toLowerCase()) && !/floor|stor(e?y|ies)|car|етаж|кол/i.test(x.k))).slice(0, 4);
-  return { name: clean.name, tagline: clean.tagline || base.tagline, stops, stats, house: base.house, words: base.words, time: ['day', 'dusk', 'night'].includes(o.time) ? o.time : houseSpec.timeOf(text) };
+  return { name: clean.name, tagline: clean.tagline || base.tagline, stops, stats, house: base.house, ask, said, words: base.words, time: ['day', 'dusk', 'night'].includes(o.time) ? o.time : houseSpec.timeOf(text) };
 }
 // A tour that only got example photos of other houses is shown as a walk through the house from the customer's own words
 const goShowsWalk = (site) => { const t = (site.aiPage && site.aiPage.format === 'ptour' && site.aiPage.tour) || null; return !!t && !t.real && t.examples > 0 && t.examples >= (t.shots || []).length && ['home', 'flat'].includes(tourPhotos.placeKind((site.siteName || '') + ' ' + (t.description || ''))); };
@@ -4061,9 +4064,10 @@ function goFormatExtras(user) {
   if (scene && scene.scenePreset === 'luxury-villa') {
     const vcfg = Object.assign({ name: user.siteName || '', tagline: '', stops: [], stats: [] }, ap.villa || {}, { accent: scene.accent, phone: user.phone || '' });
     if (!vcfg.name) vcfg.name = user.siteName || 'Villa';
+    vcfg.tour = houseTour.tourConfig(Object.assign({}, ap.villa || {}, { name: vcfg.name }), { lang: user.siteLang === 'bg' ? 'bg' : 'en', seedText: user.slug || user.siteName, seed: user._houseSeed, another: user._houseAnother }); delete vcfg.ask; delete vcfg.said;
     head += '<script type="importmap">' + GO_THREE_IMPORTMAP + '</script>';
     head += '<style id="go-villa-pre">html.gv-pre body{background:#0a0b10!important}html.gv-pre .ai-original,html.gv-pre .go-showbar{visibility:hidden!important}html.gv-pre body::before{content:"Loading the house";position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#0a0b10;color:#b07b04;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}</style><script>try{var c=document.createElement("canvas");if(c.getContext("webgl2")||c.getContext("webgl")){document.documentElement.classList.add("gv-pre");setTimeout(function(){document.documentElement.classList.remove("gv-pre")},14000)}}catch(e){}</script>';
-    tail += '<script type="application/json" id="go-villa-cfg">' + JSON.stringify(vcfg).replace(/</g, '\\u003c') + '</script><script type="module">' + GO_VILLA_ENGINE_JS + '</script>';
+    tail += '<script type="application/json" id="go-villa-cfg">' + JSON.stringify(vcfg).replace(/</g, '\\u003c') + '</script><script type="module">' + houseTour.starter() + '</script>';
   } else if (scene) {
     head += '<script type="importmap">' + GO_THREE_IMPORTMAP + '</script>';
     tail += '<canvas id="go-scene3d" aria-hidden="true"></canvas><script type="application/json" id="go-scene3d-cfg">' + JSON.stringify(scene).replace(/</g, '\\u003c') + '</script><script type="module">document.body.classList.add("go-has-scene");' + GO_SCENE_ENGINE_JS + '</script>';
@@ -4076,7 +4080,7 @@ function goFormatExtras(user) {
 
 const SITE_CSP = [
   "default-src 'self'",
-  "script-src 'unsafe-inline' https://cdn.jsdelivr.net",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
   "connect-src 'self' https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
   "font-src https://fonts.gstatic.com",
@@ -4906,21 +4910,23 @@ const goPtourLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHe
 
 /* The scroll tour is a 3D house the visitor walks through by scrolling. The AI only writes the words and picks the light. */
 async function goHousePlan(key, job) {
-  const text = (job.name || '') + '\n' + (job.description || ''), h = houseSpec.houseSpec(text), base = goVillaFor(text, job.name, job.lang);
+  const text = (job.name || '') + '\n' + (job.description || ''), base = goVillaFor(text, job.name, job.lang, null, job.seed);
+  if (!base.ask.site && houseTour.SITES.includes(job.around)) base.ask.site = job.around;
   // Without a key, or when the day's free AI is used up, the walk is built with our own words
   if (!key || await goAiDayIsFull().catch(() => false)) return base;
-  const sys = 'You write the words for a 3D walk through a house. The visitor scrolls and a camera walks through the places below, in this order. The house has ' + h.floors + ' floor(s), ' + (h.cars ? 'a garage with ' + h.cars + ' car(s)' : 'no garage') + ' and ' + (h.pool ? 'a pool' : 'no pool, only a terrace and garden') + '. Never state anything different. Places: ' +
-    base.stops.map(x => x.k + ' (' + x.text + ')').join('; ') + '. Return ONLY JSON: {"name":"short title","tagline":"one elegant line, max 60 characters","time":"day or dusk or night","stops":[{"k":"the place key from the list","title":"2-4 words","text":"one calm sentence, 60-130 characters, concrete and true to the description"}],"stats":[{"k":"bedrooms","v":"4"}]}. ' +
-    'One stop for every place. "time" is the light that fits the description (sunset or evening = dusk; sunny or bright = day; if unsure dusk). "stats" has up to 2 facts that the description really states. Keep the given name when there is one. ' +
+  const a = base.ask, sys = 'You read what a customer wrote about a house and write the words for a 3D walk through it. The visitor scrolls: the camera circles the house, goes inside and visits the places below. The house has ' + a.floors + ' floor(s), ' + (a.cars ? 'a garage with ' + a.cars + ' car(s)' : 'no garage') + ' and ' + (a.pool ? 'a pool' : 'no pool, only a terrace and garden') + '. Never state anything different. Places: ' +
+    houseTour.tourPlaces(a).map(x => x[0] + ' (' + x[1] + ')').join('; ') + '. Return ONLY JSON: {"name":"short title","tagline":"one elegant line, max 60 characters","time":"day or dusk or night","house":{"style":"","place":"","rooms":[],"colors":{}},"stops":[{"k":"the place key from the list","title":"2-4 words","text":"one calm sentence, 60-130 characters, concrete and true to the description"}],"stats":[{"k":"bedrooms","v":"4"}]}. ' +
+    'One stop for every place. "time" is the light that fits the description (sunset or evening = dusk; sunny or bright = day; if unsure dusk). "house" is only what the description says or clearly means, in any language and with any spelling mistakes; leave out what it does not say: style is one of ' + houseTour.STYLES.join(', ') + '; place is one of ' + houseTour.SITES.join(', ') + '; rooms are extra rooms from ' + Object.keys(houseTour.WANT).filter(k => k !== 'bunker').join(', ') + '; colors may have facade, roof, walls (inside), floor, kitchen, fabric, each one of ' + Object.keys(houseTour.COLORS).join(', ') + '. "stats" has up to 2 facts that the description really states. Keep the given name when there is one. ' +
     'Never invent prices, addresses, phone numbers, awards, years or measurements. Write all words in ' + job.languageName + '.';
   const user = 'Name: ' + (job.name || '(none)') + '\nDescription: ' + (job.description || '(none)');
   const model = process.env.TOUR_STORY_MODEL || process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini';
   try {
-    const r = await goAiChatCompletion(key, { model, max_tokens: 2600, temperature: 0.6, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }, 40000);
+    const r = await goAiChatCompletion(key, { model, max_tokens: 3000, temperature: 0.6, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }] }, 40000);
     const msg = r.data && r.data.choices && r.data.choices[0] && r.data.choices[0].message;
     const out = typeof (msg && msg.content) === 'string' ? msg.content : Array.isArray(msg && msg.content) ? msg.content.map(p => p.text || '').join('') : '';
     const j = goTourJson(out); if (job.name) j.name = job.name;
-    return goVillaFor(text, job.name, job.lang, j);
+    const made = goVillaFor(text, job.name, job.lang, j, base.ask.seed); if (base.ask.site) made.ask.site = base.ask.site;
+    return made;
   } catch (e) { console.warn('[house] own words used:', goTourErr(e)); return base; }
 }
 
@@ -5001,7 +5007,8 @@ function goHouseSite(villa, wantedTime) {
 app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, res) => {
   let spent = null, root = null, siteId = null;
   try {
-    const key = process.env.OPENROUTER_API_KEY, look = String((req.body.fmtOpts && req.body.fmtOpts.look) || 'house');
+    const key = process.env.OPENROUTER_API_KEY, asked = String((req.body.fmtOpts && req.body.fmtOpts.look) || 'house'),
+      look = asked !== 'auto' ? asked : tourPhotos.placeKind(String(req.body.description || '').slice(0, 1800) + ' ' + String(req.body.name || '').slice(0, 80)) === 'home' ? 'house' : 'photos';
     if (!key && look === 'photos') return res.status(503).json({ message: 'AI is not set up yet. Add OPENROUTER_API_KEY on the server.' });
     root = await familyOf(req.user.id);
     if (!root) return res.status(404).json({ message: 'Account not found.' });
@@ -5057,7 +5064,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
     spent = await spendCredits(root, GO_PTOUR_HOUSE_POINTS);
     if (!spent) return res.status(402).json({ message: 'Not enough AI points. A scroll tour costs ' + GO_PTOUR_HOUSE_POINTS + ' points.', needCredits: true, upgrade: true });
     const ownName = cleanStr(req.body.name, 80) || (lang === 'bg' ? 'Моята къща' : 'My house');
-    const { title, aiPage } = goHouseSite(await goHousePlan(key, { name: ownName, description, languageName, lang }), opts.time);
+    const { title, aiPage } = goHouseSite(await goHousePlan(key, { name: ownName, description, languageName, lang, seed: req.body.house, around: opts.around }), opts.time);
     const sub = new User({
       firstName: root.firstName, lastName: root.lastName, email: 'site-' + root._id + '-' + Date.now().toString(36) + '@sites.goldoffer.local', password: root.password,
       subscriptionStatus: root.subscriptionStatus, plan: root.plan, ownerId: root._id, aiGenerated: true, emailVerified: true,
@@ -5124,12 +5131,17 @@ require('./print-kit').printKit(app, { shell: readySites.shell, base: PUBLIC_BAS
 const toursPage = require('./tours-page');
 const tourLang = (req) => req.query.lang === 'bg';
 const TOURS_CSP = GO_TOUR_CSP.replace("form-action 'none'", "form-action 'self'");
+houseTour.houseFiles(app, GO_VILLA_ENGINE_JS);
 app.get('/tours/img/:name', (req, res) => {
-  if (!/^[a-z0-9]+\.webp$/.test(req.params.name)) return res.status(404).end();
+  if (!/^[a-z0-9]+(-[bt])?\.webp$/.test(req.params.name)) return res.status(404).end();
   res.sendFile(req.params.name, { root: tourPhotos.DIR, maxAge: '30d' }, err => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
 });
 app.get('/tours', (req, res) => res.set({ 'Content-Security-Policy': TOURS_CSP, 'Cache-Control': 'public, max-age=600' }).send(toursPage.page({ bg: tourLang(req), none: req.query.none === '1', base: PUBLIC_BASE })));
 app.get('/tours/:key', chatLimiter, (req, res) => {
+  // A house is built in 3D from the words; every visit gets another one unless the address names it. Other places are walked through as photos.
+  const ex = Object.hasOwn(toursPage.EXAMPLES, req.params.key) && toursPage.EXAMPLES[req.params.key][7] ? toursPage.EXAMPLES[req.params.key] : null, n = tourLang(req) ? 1 : 0;
+  const words = req.params.key === 'preview' ? String(req.query.d || '').replace(/\s+/g, ' ').trim().slice(0, 300) : ex ? ex[7][n] : '';
+  if (words.length > 2 && req.query.photos !== '1' && tourPhotos.placeKind(words) === 'home') return res.set({ 'Content-Security-Policy': SITE_CSP, 'Cache-Control': 'no-store', 'X-Robots-Tag': ex ? 'all' : 'noindex' }).send(houseTour.housePage({ text: words, index: !!ex, title: ex ? ex[n] : '', seed: /^\d{1,10}$/.test(String(req.query.s || '')) ? req.query.s : 0, bg: tourLang(req), time: req.query.t, importmap: GO_THREE_IMPORTMAP }));
   const bg = tourLang(req), q = bg ? '?lang=bg' : '', own = req.params.key === 'preview', t = own ? toursPage.preview(req.query.d, bg) : toursPage.example(req.params.key, bg);
   if (!t) return own ? res.redirect('/tours' + q) : res.status(404).send('Tour not found.');
   if (t.none) return res.redirect('/tours' + q + (q ? '&' : '?') + 'none=1');
@@ -5170,7 +5182,7 @@ app.get('/site/:slug', async (req, res) => {
     const user = await User.findOne({ slug: req.params.slug });
     if (!prepSite(req, user)) return res.status(404).send('Site not found.');
     if (user.aiPage && user.aiPage.format === 'tour') return goTourPage(req, res, user);
-    if (goShowsWalk(user)) { const t = user.aiPage.tour, h = goHouseSite(goVillaFor((user.siteName || '') + ' ' + (t.description || ''), user.siteName, user.siteLang), t.time); user.aiPage = h.aiPage; }
+    if (goShowsWalk(user)) { const t = user.aiPage.tour, h = goHouseSite(goVillaFor((user.siteName || '') + ' ' + (t.description || ''), user.siteName, user.siteLang, null, houseTour.seedOf(user.slug)), t.time); user.aiPage = h.aiPage; }
     if (user.aiPage && user.aiPage.format === 'ptour') return goPtourPage(req, res, user);
     const offers = await Offer.find({ userId: user._id }).sort({ createdAt: -1 });
     res.setHeader('Content-Security-Policy', SITE_CSP); res.setHeader('Cache-Control', 'no-store, max-age=0');

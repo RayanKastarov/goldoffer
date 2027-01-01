@@ -137,7 +137,10 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     const html = (await call('GET', '/site/' + r.json.slug)).text, cfg = JSON.parse(html.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]);
     assert.equal(cfg.name, 'Villa Denis'); assert.equal(cfg.house.floors, 3); assert.equal(cfg.house.cars, 2); assert.equal(cfg.house.rooms.length, 2);
     for (const k of ['garage', 'stairs', 'master', 'balcony', 'down', 'terrace']) assert.ok(cfg.stops.find(x => x.k === k && x.title && x.text), k);
-    assert.ok(html.includes('GoldOffer house walk')); assert.equal((await call('DELETE', '/api/my-sites/' + r.json.id, { auth: A })).status, 200);
+    assert.deepEqual([cfg.tour.house.floors, cfg.tour.house.cars, cfg.tour.house.carKinds.join(), cfg.tour.house.bunker], [3, 2, 'super,super', false]); assert.ok(cfg.tour.seed > 0 && cfg.tour.texts.garage[1] && !cfg.ask);
+    const files = html.match(/\/house\/[0-9a-f]+\//)[0]; for (const [f, type] of [['tour.js', 'text/javascript'], ['old.js', 'text/javascript'], ['rooms.json', 'application/json'], ['tx/cars.bin', 'application/octet-stream']]) { const q = await fetch(url + files + f); assert.equal(q.status, 200, f); assert.ok(q.headers.get('content-type').startsWith(type), f); await q.arrayBuffer(); }
+    assert.equal((await fetch(url + files + 'rooms/nothing.bin')).status, 404); assert.equal((await fetch(url + files + '..%2Fserver%2Fserver.js')).status, 404);
+    const again = JSON.parse((await call('GET', '/site/' + r.json.slug)).text.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]); assert.equal(again.tour.seed, cfg.tour.seed, 'a saved house stays the same house'); assert.equal((await call('DELETE', '/api/my-sites/' + r.json.id, { auth: A })).status, 200);
   });
 
   await t.test('the scenes fit the place that was described, in both languages', () => {
@@ -155,12 +158,16 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
   await t.test('the public tour page works without an account and never invents a place it has no photos of', async () => {
     const all = await call('GET', '/tours'); assert.equal(all.status, 200); assert.ok(all.text.includes('/tours/villa') && all.text.includes('Walk into any place'));
     assert.ok((await call('GET', '/tours?lang=bg')).text.includes('Влез във всяко място'));
-    const pages = await Promise.all(['villa', 'hotel', 'garage', 'restaurant', 'apartment', 'office', 'gym', 'salon'].map(k => call('GET', '/tours/' + k)));
+    const pages = await Promise.all(['hotel', 'garage', 'restaurant', 'apartment', 'office', 'gym', 'salon'].map(k => call('GET', '/tours/' + k)));
     for (const p of pages) { assert.equal(p.status, 200); const c = JSON.parse(p.text.match(/id="pt-cfg">(.*?)<\/script>/)[1]); assert.ok(c.scenes.length >= 2 && new Set(c.scenes.map(s => s.img)).size === c.scenes.length); assert.ok(p.text.includes('Example photos')); }
-    assert.equal((await fetch(url + '/tours/img/ext1.webp')).headers.get('content-type'), 'image/webp'); assert.equal((await fetch(url + '/tours/img/..%2Fserver.js')).status, 404); assert.equal((await call('GET', '/tours/nothing')).status, 404);
-    const own = await call('GET', '/tours/preview?lang=bg&d=' + encodeURIComponent('вила с басейн</script><script>alert(1)</script> през нощта')); assert.equal(own.status, 200); assert.ok(!own.text.includes('<script>alert') && own.text.includes('"light":"night"') && own.text.includes('Басейнът'));
+    for (const f of ['ext1', 'ext1-b', 'ext1-t']) assert.equal((await fetch(url + '/tours/img/' + f + '.webp')).headers.get('content-type'), 'image/webp', f); { const s = require('../server/tour-photos').roomOf({ src: 'book1', title: 'Library' }); assert.deepEqual([s.big, s.tall, s.win], ['/tours/img/book1-b.webp', '/tours/img/book1-t.webp', [.4, 1]]); assert.equal(require('../server/tour-photos').roomOf({ src: 'own', title: 'x' }).big, undefined); } assert.equal((await fetch(url + '/tours/img/..%2Fserver.js')).status, 404); assert.equal((await call('GET', '/tours/nothing')).status, 404);
+    const house = async (q) => JSON.parse((await call('GET', '/tours/' + q)).text.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]).tour, mira = await house('villa'), nox = await house('forest?lang=bg'), elva = await house('chalet'), a = await house('preview?d=villa'), b = await house('preview?d=villa'), c = await house('preview?d=villa&s=77');
+    assert.equal(mira.name, 'Villa Mira'); assert.equal(mira.house.site, 'sea'); assert.notEqual(a.seed, b.seed, 'every visit gets another house'); assert.equal(c.seed, 77); assert.ok(a.make.href.includes('house=' + a.seed));
+    const own3 = await call('GET', '/tours/preview?lang=bg&d=' + encodeURIComponent('вила с басейн</script><script>alert(1)</script> през нощта')); assert.equal(own3.status, 200); assert.ok(!own3.text.includes('<script>alert') && own3.text.includes('"time":"night"') && own3.text.includes('басейн'));
+    const own = await call('GET', '/tours/preview?lang=bg&photos=1&d=' + encodeURIComponent('вила с басейн</script><script>alert(1)</script> през нощта')); assert.equal(own.status, 200); assert.ok(!own.text.includes('<script>alert') && own.text.includes('"light":"night"') && own.text.includes('Басейнът'));
     const none = await fetch(url + '/tours/preview?d=spaceship', { redirect: 'manual' }); assert.ok(none.status === 302 && none.headers.get('location').includes('none=1'));
-    assert.ok((await call('GET', '/sitemap.xml')).text.includes('/tours/villa'));
+    assert.deepEqual([nox.name, nox.house.style, nox.house.site, nox.house.bunker, nox.house.cars], ['Къща Нокс', 'dark', 'forest', true, 2]); assert.deepEqual([elva.house.style, elva.house.site, elva.house.bunker, elva.time], ['chalet', 'snow', false, 'day']);
+    for (const k of ['villa', 'forest', 'chalet']) { assert.ok((await call('GET', '/sitemap.xml')).text.includes('/tours/' + k), k); assert.equal((await fetch(url + '/tours/img/' + require('../server/tours-page').EXAMPLES[k][5] + '.webp')).status, 200, k); }
   });
   await t.test('a scroll tour is finished with example photos when no AI picture service answers', async () => {
     const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;

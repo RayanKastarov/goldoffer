@@ -6,8 +6,18 @@ const MAX_FLOORS = 6, MAX_CARS = 4;
 const n = (v) => (/^\d+$/.test(v) ? +v : WORDS[v]) || 0;
 const BIG = ['cinema', 'lounge', 'kids', 'games'], SMALL = ['office', 'gym', 'library', 'studio', 'music'];
 const WANT = { cinema: /cinema|theat(er|re)|кино/, games: /billiard|game ?room|games room|билярд|игри|игрална/, kids: /\bkids?\b|child|nursery|детск/, lounge: /lounge|лаундж/, office: /office|study|кабинет|офис/, gym: /\bgym\b|fitness|фитнес/, library: /library|библиотек/, studio: /studio|atelier|ателие|студио/, music: /piano|music|пиано|музик/ };
-function houseSpec(text) {
-  const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' ';
+// Words typed in a hurry: "3flors" -> "3 flors", "2aupercars" -> "2 supercars", "гараш" -> "гараж"
+const KNOWN = ['supercars', 'supercar', 'sportscars', 'garage', 'garages', 'swimming', 'bedroom', 'bedrooms', 'bathroom', 'kitchen', 'cinema', 'library', 'bunker', 'basement', 'balcony', 'apartment', 'penthouse', 'mountain', 'forest', 'modern', 'classic', 'mediterranean', 'fitness', 'ferrari', 'floors', 'гараж', 'басейн', 'бункер', 'етажа', 'етажна', 'спални', 'библиотека', 'фитнес', 'кабинет', 'апартамент', 'модерна', 'планина', 'суперколи', 'триетажна', 'двуетажна'];
+const KNOW = new Set(KNOWN);
+function near(a, b) { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let x = a.length - 1, y = b.length - 1; while (x >= i && y >= i && a[x] === b[y]) { x--; y--; } return (x - i <= 0 && y - i <= 0) || (x - i === 1 && y - i === 1 && a[i] === b[i + 1] && a[i + 1] === b[i]); }
+const REAL = new Set(['barrage', 'moderna', 'modern', 'modernа', 'mountains', 'forests', 'floor', 'classics', 'library', 'bunkers', 'garage', 'fountain', 'етажи', 'гаражи', 'басейни', 'гаража', 'бункера', 'кабинети', 'етажен', 'етаж', 'floored']);
+function tidy(text) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/(\d)(?=\p{L}{3,})/gu, '$1 ').replace(/\s+/g, ' ') + ' ';
+  return t.replace(/\p{L}{5,}/gu, (w) => (KNOW.has(w) || REAL.has(w) ? w : KNOWN.find(k => w.length > 4 && k.length > 4 && near(w, k)) || w));
+}
+// `fixed` is what is already decided about the house (floors, cars, pool)
+function houseSpec(text, fixed) {
+  const t = tidy(text);
   const B = '(?:^|[^\\p{L}\\d])';
   let floors = 0;
   // "3 floors", "3flors", "three-storey", "3 етажа", "триетажна"; "5th floor" is an address, not a number of floors
@@ -15,12 +25,12 @@ function houseSpec(text) {
   const flat = /apartment|penthouse|\bflat\b|апартамент/.test(t);
   if (flat && !/floors|flors|storey|етажа|етажен/.test(t)) floors = 0;
   if (!floors && /duplex|мезонет/.test(t)) floors = 2;
-  const asked = floors; floors = Math.min(MAX_FLOORS, Math.max(1, floors));
+  const asked = floors; if (fixed && fixed.floors) floors = fixed.floors; floors = Math.min(MAX_FLOORS, Math.max(1, floors));
   let cars = 0; const c = t.match(new RegExp(B + NUM + '\\s*(?:[\\p{L}-]+ ){0,2}?(?:super|sports?|спортни |супер)?\\s?-?(?:cars?(?!\\p{L})|supercars?|коли(?!\\p{L})|автомобил|возила)', 'u'));
   const noGarage = /(no|without( an?)?) garage|без гараж/.test(t);
   if (c) cars = n(c[1]); else if (/supercars|sports ?cars|спортни коли|суперколи/.test(t)) cars = 2; else if (/garage|гараж|(super|sports?) ?car\b|спортна кола/.test(t)) cars = 1;
-  cars = noGarage ? 0 : Math.min(MAX_CARS, cars);
-  const pool = /(no|without( an?)?) (swimming )?pool|без басейн/.test(t) ? false : /pool|басейн/.test(t) || /villa|vila|вила/.test(t);
+  cars = noGarage ? 0 : Math.min(MAX_CARS, fixed ? fixed.cars : cars);
+  const pool = fixed ? fixed.pool : /(no|without( an?)?) (swimming )?pool|без басейн/.test(t) ? false : /pool|басейн/.test(t) || /villa|vila|вила/.test(t);
   const wants = (list) => list.filter(k => WANT[k].test(t)).concat(list.filter(k => !WANT[k].test(t)));
   const big = ['master', ...wants(BIG)], small = wants(SMALL), rooms = [];
   for (let f = 1; f < floors; f++) rooms.push([big[f - 1], small[f - 1]]);
@@ -59,5 +69,5 @@ function houseWords(h, lang) {
     stops: places(h).map(k => ({ k, title: T[k][0], text: typeof T[k][1] === 'function' ? T[k][1](h) : T[k][1], facts: [] })),
     stats: [h.floors > 1 && { k: W.floors, v: String(h.floors) }, h.cars > 1 && { k: W.cars, v: String(h.cars) }].filter(Boolean) };
 }
-const timeOf = (text) => (/\bnight\b|нощ/i.test(text) ? 'night' : /sunny|daylight|bright day|слънчев|дневна светлина/i.test(text) ? 'day' : 'dusk');
-module.exports = { houseSpec, houseWords, places, timeOf, MAX_FLOORS };
+const timeOf = (text) => (/\bnight\b|нощ/i.test(text) ? 'night' : /sunny|daylight|bright day|during the day|in the morning|слънчев|дневна светлина|през деня|денем|сутрин/i.test(text) ? 'day' : 'dusk');
+module.exports = { tidy, houseSpec, houseWords, places, timeOf, MAX_FLOORS };

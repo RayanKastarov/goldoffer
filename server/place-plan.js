@@ -7,7 +7,7 @@ const KIND = [ // the first match is the main place
   ['salon', /salon|barber|beauty|hair|nails?\b|\bspa\b|фризьор|салон|бръснар|козмети|маникюр|спа център/i],
   ['hotel', /hotel|resort|guest ?house|hostel|хотел|курорт|къща за гости/i],
   ['food', /restaurant|cafe|café|coffee|bistro|\bbar\b|pub\b|pizzeria|bakery|ресторант|кафе|(?<!\p{L})бар(?!\p{L})|пицари|механа|пекарн|сладкарн/iu],
-  ['home', /villa|vila|\bhouses?\b|\bhome\b|chalet|cabin|mansion|вила|къща|(?<!\p{L})дом(?!\p{L})/iu],
+  ['home', /villa|vila|\bhouses?\b|\bhome\b|chalet|cabin|mansion|bungalow|вила|къщ[аи]|имение|хижа|шале|дворец|бунгало|(?<!\p{L})дом(?!\p{L})/iu],
   ['flat', /apartment|penthouse|\bflat\b|loft|апартамент|мезонет|пентхаус/i],
   ['garage', /garage|car ?(wash|service|showroom|dealer)|showroom|workshop|supercar|sports ?cars?|\bcars\b|гараж|автосервиз|автокъща|автомивка|автосалон|коли/i],
   ['gym', /gym|fitness|crossfit|фитнес|спортна зала/i],

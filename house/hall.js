@@ -1,0 +1,51 @@
+/* The corridor between the rooms: its shape depends on the house, so its light is worked out here, on arrival. */
+import * as THREE from 'three';
+import { HALL, ZR, FLOOR, T, place } from './plan.js';
+import { surface } from './core.js';
+import { artTexture, hang, ART } from './art.js';
+const H = 2.95, RES = .2;
+function cut(a, b, holes) { /* wall a..b (x) by 0..H (y) without the holes [x0,x1,y0,y1] */
+  const xs = [...new Set([a, b, ...holes.flatMap(h => [h[0], h[1]]).filter(x => x > a && x < b)])].sort((p, q) => p - q), ys = [...new Set([0, H, ...holes.flatMap(h => [h[2], h[3]]).filter(y => y > 0 && y < H)])].sort((p, q) => p - q), R = [];
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) { const x = (xs[i] + xs[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2; if (!holes.some(h => x > h[0] && x < h[1] && y > h[2] && y < h[3])) R.push([xs[i], xs[i + 1], ys[j], ys[j + 1]]); }
+  return R;
+}
+export function buildHall(P, fl, mats, env, under, lite) {
+  const rooms = P.rooms.filter(o => o.f === fl.n), y0 = fl.y, x0 = fl.x0, x1 = fl.x1, L = x1 - x0, holes = { '-1': [], '1': [] }, em = [];
+  for (const o of rooms) { const R = P.R[o.m]; for (const q of R.o) { const a = place(o, q[0], 0)[0], b = place(o, q[1], 0)[0], h = [Math.min(a, b), Math.max(a, b), 0, q[2]]; holes[o.row].push(h); const dark = R.dark || under, win = (R.w || []).length; em.push({ x: (h[0] + h[1]) / 2, w: h[1] - h[0], h: q[2], s: o.row, S: dark || !win ? .03 : q[3] === 'door' ? .30 : .62, L: R.dark ? .18 : .62 }); } }
+  /* where one side has no room there is a long window instead */
+  const wins = []; for (const s of [-1, 1]) { const a = s < 0 ? fl.b0 : fl.f0, b = s < 0 ? fl.b1 : fl.f1; for (const [p, q] of [[x0, a], [b, x1]]) if (q - p > 1.3 && !under) { const w = [p + .35, q - .35, .0, 2.55]; holes[s].push(w); wins.push({ s, w }); em.push({ x: (w[0] + w[1]) / 2, w: w[1] - w[0], h: 2.55, s, S: 1.5, L: .02, win: 1 }); } }
+  const ends = []; if (!under) for (const e of [-1, 1]) { const x = e < 0 ? x0 : x1; ends.push({ e, x }); em.push({ end: e, x, S: 1.5, L: .02 }); }
+  const spots = []; for (let n = Math.max(2, Math.round(L / 2.1)), i = 0; i < n; i++) spots.push(x0 + L * (i + .5) / n);
+  /* light: four strips in one small picture (floor, ceiling, two walls) + two ends */
+  const nx = Math.ceil(L / RES) + 1, nz = Math.ceil(2 * HALL / RES) + 1, ny = Math.ceil(H / RES) + 1, TW = nx + 4 + nz + 2, TH = (nz + 2) * 2 + (ny + 2) * 2, S = new Uint8Array(TW * TH * 4), Lm = new Uint8Array(TW * TH * 4), RS = 3, RL = 3;
+  const put = (A, i, c, r) => { for (let k = 0; k < 3; k++) A[i * 4 + k] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, c[k] / r)), 1 / 2.2)); A[i * 4 + 3] = 255; };
+  const light = (p, n) => { /* p [x,y,z] in the hall, n its direction */
+    let s = 0, l = 0; const ax = n[0], ay = n[1], az = n[2], dw = Math.min(HALL - Math.abs(p[2]) + (ay ? 0 : 9), ay ? 9 : Math.min(p[1], H - p[1])), ao = 1 - .42 * Math.exp(-Math.max(0, dw) / .22);
+    for (const e of em) { let I = 0; if (e.end) { for (const q of [[-.6, 1.3], [.6, 1.3]]) { const dx = e.x - p[0], dy = q[1] - p[1], dz = q[0] - p[2], d2 = dx * dx + dy * dy + dz * dz + .05, d = Math.sqrt(d2), a = (ax * dx + ay * dy + az * dz) / d, b = e.end * dx / d; if (a > 0 && b > 0) I += a * b * 1.9 * 2.3 / 2 / (3.14 * d2 + 1.5); } } else { if (Math.abs(e.x - p[0]) > 7) continue; const k = e.w > 1.6 ? 3 : 1; for (let i = 0; i < k; i++) for (const yy of [e.h * .28, e.h * .75]) { const dx = e.x + (k > 1 ? (i - 1) * e.w / 3 : 0) - p[0], dy = yy - p[1], dz = e.s * HALL - p[2], d2 = dx * dx + dy * dy + dz * dz + .03, d = Math.sqrt(d2), a = (ax * dx + ay * dy + az * dz) / d, b = e.s * dz / d; if (a > 0 && b > 0) I += a * b * e.w * e.h / (2 * k) / (3.14 * d2 + e.w * e.h / (2 * k) * .9); } } s += I * e.S * 2.1; l += I * e.L * .8; }
+    for (const x of spots) { const dx = x - p[0], dy = H - .05 - p[1], dz = -p[2], d2 = dx * dx + dy * dy + dz * dz + .02, d = Math.sqrt(d2), a = (ax * dx + ay * dy + az * dz) / d, c = dy / d; if (a > 0 && c > .1) l += a * Math.pow(c, 7) * 3.1 / d2; }
+    s += (under ? .02 : .17); l += .20 + (ay < 0 ? .10 : 0); return [s * ao, l * ao]; };
+  const strip = (row, h, f, w0 = 0, w = nx) => { for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) { const a = Math.min(w - 1, Math.max(0, i)), b = Math.min(h - 1, Math.max(0, j)), [s, l] = f(a, b), q = (row + 1 + j) * TW + w0 + 1 + i; put(S, q, [s * .97, s * .985, s], RS); put(Lm, q, [l, l * .80, l * .585], RL); } };
+  const X = (i) => x0 + Math.min(L, i * L / (nx - 1)), Z = (j) => -HALL + j * 2 * HALL / (nz - 1), Y = (j) => j * H / (ny - 1), r0 = 0, r1 = nz + 2, r2 = r1 + nz + 2, r3 = r2 + ny + 2;
+  strip(r0, nz, (i, j) => light([X(i), 0, Z(j)], [0, 1, 0])); strip(r1, nz, (i, j) => light([X(i), H, Z(j)], [0, -1, 0])); strip(r2, ny, (i, j) => light([X(i), Y(j), -HALL], [0, 0, 1])); strip(r3, ny, (i, j) => light([X(i), Y(j), HALL], [0, 0, -1]));
+  strip(r2, ny, (i, j) => light([x0, Y(j), Z(i)], [1, 0, 0]), nx + 3, nz); strip(r3, ny, (i, j) => light([x1, Y(j), Z(i)], [-1, 0, 0]), nx + 3, nz);
+  const tex = (a) => { const t = new THREE.DataTexture(a, TW, TH, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }, tS = tex(S), tL = tex(Lm);
+  const G = new THREE.Group(), by = {}; G.position.y = y0;
+  const quad = (m, pts, uv, lm) => { const g = by[m] = by[m] || { p: [], n: [], u: [], l: [], i: [] }, b = g.p.length / 3, A = new THREE.Vector3(...pts[0]), n = new THREE.Vector3(...pts[1]).sub(A).cross(new THREE.Vector3(...pts[2]).sub(A)).normalize(); pts.forEach((p, k) => { g.p.push(...p); g.n.push(n.x, n.y, n.z); g.u.push(...uv[k]); g.l.push(...lm[k]); }); g.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const U0 = (x) => (1.5 + (x - x0) / L * (nx - 1)) / TW, V0 = (row, t, n) => (row + 1.5 + t * (n - 1)) / TH;
+  const flr = under ? 'concd' : 'floor', wal = under ? 'concw' : 'wall', cei = under ? 'concw' : 'ceil';
+  quad(flr, [[x0, 0, HALL], [x1, 0, HALL], [x1, 0, -HALL], [x0, 0, -HALL]], [[x0, -HALL], [x1, -HALL], [x1, HALL], [x0, HALL]], [[U0(x0), V0(r0, 1, nz)], [U0(x1), V0(r0, 1, nz)], [U0(x1), V0(r0, 0, nz)], [U0(x0), V0(r0, 0, nz)]]);
+  quad(cei, [[x0, H, -HALL], [x1, H, -HALL], [x1, H, HALL], [x0, H, HALL]], [[x0, 0], [x1, 0], [x1, 2.6], [x0, 2.6]], [[U0(x0), V0(r1, 0, nz)], [U0(x1), V0(r1, 0, nz)], [U0(x1), V0(r1, 1, nz)], [U0(x0), V0(r1, 1, nz)]]);
+  for (const s of [-1, 1]) { const row = s < 0 ? r2 : r3, z = s * HALL; for (const [a, b, c, d] of cut(x0, x1, holes[s])) { const l = (x, y) => [U0(x), V0(row, y / H, ny)], q = [[a, c, z], [b, c, z], [b, d, z], [a, d, z]], uv = q.map(p => [p[0], p[1]]), lm = q.map(p => l(p[0], p[1])); if (s > 0) { q.reverse(); uv.reverse(); lm.reverse(); } quad(wal, q, uv, lm); }
+    /* skirting */
+    if (!under) { let e = x0; for (const h of holes[s].slice().sort((a, b) => a[0] - b[0]).concat([[x1, x1]])) { if (h[0] - e > .05) { const zz = z - s * .014, l = (x) => [U0(x), V0(row, .02, ny)], q = [[e, 0, zz], [h[0], 0, zz], [h[0], .09, zz], [e, .09, zz]], lm = q.map(p => l(p[0])); if (s > 0) { q.reverse(); lm.reverse(); } quad('trim', q, q.map(p => [p[0], p[1]]), lm); const t = [[e, .09, z], [e, .09, zz], [h[0], .09, zz], [h[0], .09, z]]; if (s > 0) t.reverse(); quad('trim', t, t.map(p => [p[0], p[2]]), t.map(p => l(p[0]))); } e = Math.max(e, h[1]); } } }
+  /* framed pictures on the free parts of the walls */
+  if (!under) for (const s of [-1, 1]) { const row = s < 0 ? r2 : r3, l = (x, y) => [U0(x), V0(row, y / H, ny)]; let e = x0 + .15; for (const h of holes[s].slice().sort((a, b) => a[0] - b[0]).concat([[x1 - .15, x1]])) { for (const [cx, hh, k] of hang(e, h[0], P.seed + Math.round(e * 10) + fl.n * 31 + s * 7)) { const w = hh * .75 / 2, y = 1.55, z0 = s * HALL, z1 = z0 - s * .03, f = .022;
+    const face = (m, x0, x1, ya, yb, z, u) => { const q = [[x0, ya, z], [x1, ya, z], [x1, yb, z], [x0, yb, z]], uv = u || q.map(p => [p[0], p[1]]), lm = q.map(p => l(p[0], p[1])); if (s > 0) { q.reverse(); uv.reverse(); lm.reverse(); } quad(m, q, uv, lm); };
+    face('frameH', cx - w - f, cx + w + f, y - hh / 2 - f, y + hh / 2 + f, z1); const ua = (s < 0 ? k : k + 1) / ART, ub = (s < 0 ? k + 1 : k) / ART; face('artH', cx - w, cx + w, y - hh / 2, y + hh / 2, z1 - s * .002, [[ua, 0], [ub, 0], [ub, 1], [ua, 1]]);
+    for (const [A, B] of [[[cx - w - f, y - hh / 2 - f], [cx - w - f, y + hh / 2 + f]], [[cx + w + f, y + hh / 2 + f], [cx + w + f, y - hh / 2 - f]], [[cx - w - f, y + hh / 2 + f], [cx + w + f, y + hh / 2 + f]], [[cx + w + f, y - hh / 2 - f], [cx - w - f, y - hh / 2 - f]]]) { const q = [[...A, z0], [...A, z1], [...B, z1], [...B, z0]]; if (s < 0) q.reverse(); quad('frameH', q, q.map(p => [p[0], p[1]]), q.map(p => l(p[0], p[1]))); } } e = Math.max(e, h[1]); } }
+  const E0 = (row, z, y) => [(nx + 3 + 1.5 + (z + HALL) / (2 * HALL) * (nz - 1)) / TW, V0(row, y / H, ny)];
+  for (const e of [-1, 1]) { const x = e < 0 ? x0 : x1, row = e < 0 ? r2 : r3, hs = under ? [] : [[-.95, .95, 0, 2.5]]; for (const [a, b, c, d] of cut(-HALL, HALL, hs)) { const q = [[x, c, a], [x, c, b], [x, d, b], [x, d, a]], lm = q.map(p => E0(row, p[2], p[1])); if (e < 0) { q.reverse(); lm.reverse(); } const A = q[0]; quad(wal, q, q.map(p => [p[2], p[1]]), lm); } }
+  const probe = { value: new THREE.Vector3((x0 + x1) / 2, y0 + 1.5, 0) }, bmin = { value: new THREE.Vector3(x0, y0, -HALL) }, bmax = { value: new THREE.Vector3(x1, y0 + H, HALL) };
+  for (const m in by) { const g = by[m], ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); ge.setAttribute('lm', new THREE.Float32BufferAttribute(g.l, 2)); ge.setIndex(g.i); G.add(new THREE.Mesh(ge, mats(m === 'frameH' ? ['wood', 'black2', 'gold'][P.seed % 3] : m, { ...(m === 'artH' ? { map: artTexture(P.seed, lite), tint: 0xffffff, tile: 1, rough: .8, spec: .1 } : {}), ...(m === 'frameH' ? { side: THREE.DoubleSide } : {}), kind: 'A', lmS: tS, lmL: tL, rs: RS, rl: RL, env: env.tex, envOn: env.on, bmin, bmax, probe }))); }
+  return { g: G, spots, wins, ends, probe: probe.value, glow: spots.map(x => ['disc', [x, 0, H - .004], .045, 3.4]), textures: [tS, tL], holes };
+}
