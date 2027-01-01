@@ -35,3 +35,27 @@ export const PLACES = {
   station: { n: 1, g: ['clinic bath2 gym', 'living kitchen bed'], u: [['bath1 desks', 'bed lounge bed']], end: 'control', shell: 'station', world: 'space', style: ['modern', 'modern', 'dark'] }
 };
 export const KIND_LIST = Object.keys(PLACES);
+/* Which rooms a building gets since v 2: only what it is there for. No bar in an office, a school or a mosque. exit: the room with a glass wall for the way out; alt: what stands in the place of a room that the building already has */
+export const FIT = {
+  block: { alt: 'kids office', exit: 'bed1' }, hotel: { exit: 'bed1' },
+  restaurant: { alt: 'office storage library', g: ['hall bath2', 'rest1 kitchen3', 'dining'], u: [['bath1', 'rest1 dining'], ['bath1 office', 'rest1']], exit: 'rest1' },
+  office: { alt: 'library class1 rest1 storage', g: ['lobby bath2', 'desks meeting', 'office'], u: [['bath2 office', 'desks meeting'], ['bath2', 'desks library'], ['bath2 meeting', 'office desks']] },
+  shop: { alt: 'storage office meeting', g: ['hall bath2', 'shop1 office', 'storage'], u: [['bath2', 'shop1 office'], ['bath2 office', 'shop1']] },
+  mall: { alt: 'kids games gym spa cinema', g: ['lobby bath2', 'shop1 rest1', 'salon'], u: [['bath2 games', 'shop1 salon'], ['bath2 cinema', 'gym shop1'], ['bath2', 'shop1 rest1']], exit: 'shop1' },
+  gym: { alt: 'office salon meeting', g: ['lobby bath2', 'gym spa', 'office'], u: [['bath1', 'gym spa'], ['bath1 office', 'gym']], exit: 'gym' },
+  salon: { alt: 'office meeting', g: ['lobby bath2', 'salon spa', 'office'], u: [['bath1', 'salon office'], ['bath1 office', 'spa']], exit: 'salon' },
+  clinic: { alt: 'library desks kids meeting rest1', g: ['lobby bath2', 'clinic clinic', 'office'], u: [['bath2 office', 'clinic meeting'], ['bath2', 'bed3 clinic bed3'], ['bath2 meeting', 'clinic office']], exit: 'clinic' },
+  showroom: { alt: 'office meeting', g: ['lobby bath2', 'showroom office', 'meeting'], u: [['bath2 office', 'meeting desks']] },
+  spa: { alt: 'salon rest1 library', g: ['lobby bath2', 'spa gym', 'salon'], u: [['bath1', 'bed2 spa'], ['bath1 library', 'spa']], exit: 'spa' },
+  school: { alt: 'desks music office rest1 storage', u: [['bath2 office', 'class1 music'], ['bath2 meeting', 'class1 desks'], ['bath2', 'class1 library desks']], exit: 'library' },
+  museum: { alt: 'class1 meeting desks storage', g: ['lobby bath2', 'gallery library', 'meeting'], u: [['bath2', 'gallery library'], ['bath2 office', 'gallery']], exit: 'gallery' },
+  library: { alt: 'office class1 storage desks', g: ['lobby bath2', 'library desks', 'meeting'], u: [['bath2 office', 'class1 meeting'], ['bath2', 'gallery class1']], exit: 'library' },
+  church: { g: ['hall bath2 office', 'nave library'], exit: 'library' }, mosque: { g: ['hall bath2 class1', 'prayer library'], exit: 'library' },
+  cinema: { alt: 'games kids meeting office', g: ['lobby bath2 cinema cinema', 'rest1 office'], u: [['bath2 cinema', 'office meeting']] },
+  factory: { alt: 'meeting rest1 storage', u: [['bath2 meeting', 'desks office'], ['bath2', 'desks meeting']] }, storage: { alt: 'desks meeting', u: [['bath2 meeting', 'desks office']] },
+  stadium: { alt: 'class1 clinic office rest1', g: ['lobby bath2', 'gym spa', 'meeting'], u: [['bath2 office', 'meeting rest1'], ['bath2', 'gym meeting']] },
+  garage: { alt: 'office meeting storage', g: ['hall bath2', 'showroom office'], u: [['bath2', 'office desks']] },
+  palace: { alt: 'gym kids office spa', u: [['bath1 office', 'bed bed music'], ['bath1 library', 'bed bed bed'], ['bath1 games', 'bed bed living']], exit: 'bed1' }, castle: { alt: 'gym kids office', u: [['bath1 office', 'bed bed music'], ['bath1 library', 'bed bed bed'], ['bath1 games', 'bed bed living']], exit: 'bed1' },
+  bunker: { g: ['hall', 'office bath2'] },
+  submarine: { u: [['bath1 library', 'bed music bed'], ['bath1 gym', 'bed bed desks']], exit: 'bed1' }, station: { u: [['bath1 desks', 'bed library bed']], exit: 'bed1' }
+};

@@ -1,0 +1,415 @@
+# Every building by its own name. One line: Bulgarian name | English name | the kind whose rooms it gets | what is seen outside | extra rooms
+# The name in the tour is exactly this one; grammar (Мелницата, мелницата, Моята мелница) is made in house-names.js.
+Жилищна сграда|apartment building|block
+Офис сграда|office building|office
+Небостъргач|skyscraper|office|tall
+Небесна кула|sky tower|office|tall
+Мол с офисни кули|mall with office towers|mall|tall|desks
+Бизнес център|business centre|office|tall
+Търговски център|shopping centre|mall
+Конгресен център|congress centre|office|flags|cinema
+Кула-жилище|tower house|block|tall
+Общежитие|dormitory|block
+Таунхаус|townhouse|home
+Казарма|barracks|block|flags|gym
+Затвор|prison|block|guard
+Тъмница|dungeon|castle|guard
+Училище|school|school|play
+Детска градина|kindergarten|school|play|kids
+Университет|university|school|columns
+Студентски кампус|student campus|school|clock
+Шофьорска школа|driving school|school|cones
+Кулинарно училище|cooking school|school|flags|kitchen3
+Кулинарен институт|culinary institute|school|columns|kitchen3
+Танцова школа|dance school|school|flags|gym music
+Музикално училище|music school|school|flags|music
+Футболна академия|football academy|stadium|flags|class1
+Акробатична академия|acrobatics academy|gym|tent|class1
+Дизайнерска школа|design school|school|cubes|gallery
+Модна академия|fashion academy|school|cubes|shop1
+Авиационна академия|aviation academy|school|plane|control
+Морска академия|naval academy|school|anchor|bridge
+Полицейска академия|police academy|school|police|gym
+Военна академия|military academy|school|flags|gym
+Академия за изкуства|academy of arts|school|columns|gallery
+Център за професионално обучение|vocational training centre|school|flags|works
+Център за обучение на спасители|rescue training centre|school|rescue|gym
+Болница|hospital|clinic|helipad
+Поликлиника|polyclinic|clinic
+Стоматологичен център|dental centre|clinic
+Ветеринарна клиника|veterinary clinic|clinic|paw
+Диагностичен център|diagnostic centre|clinic
+Рехабилитационен център|rehabilitation centre|clinic|flags|gym spa
+Санаториум|sanatorium|clinic|balcony|spa
+Дом за възрастни хора|home for the elderly|block|flags|library clinic
+Аптека|pharmacy|shop|crossg
+Оптика|optician|shop|glasses
+Лаборатория|laboratory|clinic|dish
+Биологична лаборатория|biology laboratory|clinic|dna
+Химическа лаборатория|chemistry laboratory|clinic|tanks
+Генетична лаборатория|genetics laboratory|clinic|dna
+Роботизирана лаборатория|robotics laboratory|clinic|robot|control
+Строителна лаборатория|building materials laboratory|clinic|crane|works
+Тестова лаборатория за автомобили|car testing laboratory|garage|cones|clinic
+Биотехнологичен център|biotechnology centre|clinic|dna|desks
+Център за нанотехнологии|nanotechnology centre|clinic|cubes|desks
+Генна банка|gene bank|storage|dna|clinic
+Семенна банка|seed bank|storage|vault|clinic
+Хотел|hotel|hotel
+Мотел|motel|hotel|motel
+Хостел|hostel|hotel|flags
+Балнеохотел|spa hotel|hotel|steam|spa
+Къща за гости|guest house|hotel
+Ваканционен комплекс|holiday resort|hotel|palms
+Страноприемница|inn|hotel
+Хан|old inn|hotel|gate
+Каравансарай|caravanserai|hotel|gate
+Кервансарай|caravan inn|hotel|gate
+Музей|museum|museum
+Музей на науката|science museum|museum|atom
+Музей на авиацията|aviation museum|museum|plane
+Авиационен музей|air museum|museum|plane
+Музей на автомобилите|car museum|garage|columns|gallery
+Музей на восъчните фигури|wax museum|museum|columns
+Музей на природата|nature museum|museum|dino
+Музей на историята|history museum|museum|columns
+Художествена галерия|art gallery|museum|cubes
+Изложбена зала|exhibition hall|museum|flags
+Изложбен павилион|exhibition pavilion|museum|vault
+Културен павилион|cultural pavilion|museum|vault|music
+Дисниленд-павилион|fairy tale pavilion|museum|fairy|games kids
+Арт център|art centre|museum|cubes|music
+Художествено ателие|art studio|museum|skylight
+Етнографски комплекс|ethnographic complex|museum|mill
+Обсерватория|observatory|museum|scope
+Планетариум|planetarium|cinema|planet
+Планетариум с купол|planetarium with a dome|cinema|planet
+Аквариум|aquarium|museum|waves
+Аквариумна станция|aquarium station|museum|waves|clinic
+Делфинариум|dolphinarium|stadium|waves
+Терариум|terrarium|museum|green
+Серпентариум|serpentarium|museum|green|clinic
+Подводна обсерватория|underwater observatory|submarine
+Библиотека|library|library
+Читалище|community centre|library|columns|cinema
+Архив|archive|library|vault|storage
+Културен дом|house of culture|cinema|columns|gallery
+Младежки център|youth centre|gym|flags|games music
+Център за младежки иновации|youth innovation centre|school|robot|desks
+Център за доброволци|volunteer centre|office|heart
+Театър|theatre|cinema|columns
+Драматичен театър|drama theatre|cinema|columns
+Куклен театър|puppet theatre|cinema|fairy|kids
+Летен театър|summer theatre|cinema|amphi
+Опера|opera house|cinema|columns|music
+Концертна зала|concert hall|cinema|flags|music
+Кино|cinema|cinema|marquee
+Циркова сграда|circus|cinema|tent
+Казино|casino|cinema|marquee|games
+Звукозаписно студио|recording studio|office|radio|music
+Фотографско студио|photo studio|office|skylight|gallery
+Радиоцентрала|radio station|office|radio|music
+Телевизионна кула|television tower|office|tv|control
+Римски амфитеатър|Roman amphitheatre|museum|colosseum
+Колизеум|colosseum|museum|colosseum
+Триумфална арка|triumphal arch|museum|arch
+Градска порта|city gate|museum|gate
+Обелиск|obelisk|museum|obelisk
+Паметник с вътрешни помещения|monument with rooms inside|museum|obelisk
+Пантеон|pantheon|museum|pantheon
+Ротонда|rotunda|museum|pantheon
+Мавзолей|mausoleum|museum|mausoleum
+Пирамида|pyramid|museum|pyramid
+Зикурат|ziggurat|museum|ziggurat
+Акведукт|aqueduct|museum|aqueduct
+Ступа|stupa|museum|stupa
+Пагода|pagoda|museum|pagoda
+Синагога|synagogue|library|synagogue
+Кристален дворец|crystal palace|museum|glass
+Църква|church|church
+Катедрала|cathedral|church
+Параклис|chapel|church
+Гробищен параклис|cemetery chapel|church
+Манастир|monastery|church
+Камбанария|bell tower|church
+Камбанен павилион|bell pavilion|church
+Джамия|mosque|mosque
+Минаре|minaret|mosque
+Крипта|crypt|bunker|mausoleum|library
+Катакомби|catacombs|bunker|gate
+Крематориум|crematorium|museum|chimney
+Колумбариум|columbarium|museum|columns
+Ритуална зала|ceremony hall|museum|columns|cinema
+Обреден дом|wedding hall|palace|heart
+Замък|castle|castle
+Крепост|fortress|castle
+Крепостна кула|fortress tower|castle
+Донжон|castle keep|castle
+Каземат|casemate|bunker
+Дворец|palace|palace
+Фар|lighthouse|museum|light
+Морски маяк|sea lighthouse|museum|light
+Светлинна кула|light tower|museum|light
+Кула с часовник|clock tower|museum|clock
+Кула за наблюдение|watchtower|office|view
+Наблюдателна кула|observation tower|office|view
+Планинска метеорологична кула|mountain weather tower|office|view|control
+Мостова кула|bridge tower|museum|gate
+Подвижна мостова кула|drawbridge tower|museum|gate|control
+Водонапорна кула|water tower|factory|watert
+Водна кула|old water tower|factory|watert
+Контролна кула|control tower|office|ctrl|control
+Мелница|mill|factory|mill
+Вятърна мелница|windmill|factory|mill
+Фабрика|factory|factory
+Тютюнева фабрика|tobacco factory|factory
+Текстилна фабрика|textile factory|factory
+Кожарска фабрика|leather factory|factory
+Цех за мебели|furniture workshop|factory|skylight|shop1
+Металургичен завод|steel plant|factory|cooling
+Автомобилен завод|car factory|factory|flags|showroom
+Самолетостроителен завод|aircraft factory|factory|plane
+Корабостроителница|shipyard|factory|ship
+Циментен завод|cement plant|factory|silo
+Стъкларска фабрика|glass factory|factory|tanks
+Захарна фабрика|sugar factory|factory|silo
+Консервна фабрика|canning factory|factory|tanks|kitchen3
+Велосипедна фабрика|bicycle factory|factory
+Мотоциклетна фабрика|motorcycle factory|factory|flags|showroom
+Производствен цех за електроника|electronics workshop|factory|cubes|control
+Фабрика за батерии|battery factory|factory|battery
+Фабрика за гуми|tyre factory|factory|tyres
+Фабрика за хартия|paper mill|factory|tanks
+Фабрика за керамика|ceramics factory|factory|kiln
+Фабрика за пластмаса|plastics factory|factory|silo
+Фабрика за сладолед|ice cream factory|factory|cone|kitchen3
+Фабрика за шоколад|chocolate factory|factory|tanks|kitchen3
+Фабрика за безалкохолни напитки|soft drinks factory|factory|bottle
+Млекопреработвателно предприятие|dairy plant|factory|tanks|kitchen3
+Месокомбинат|meat plant|factory|silo|kitchen3
+Тухларна|brickworks|factory|kiln
+Ковачница|blacksmith forge|factory|kiln
+Занаятчийска работилница|craft workshop|factory|skylight
+Грънчарска работилница|pottery workshop|factory|kiln
+Дърводелска работилница|carpentry workshop|factory|logs
+Шивашко ателие|tailor's studio|shop|skylight|works
+Печатница|printing house|factory|skylight|desks
+Печатен цех|print shop|factory|skylight
+Издателство|publishing house|office|skylight|library
+Винарна|winery|factory|barrels|rest1
+Пивоварна|brewery|factory|tanks|rest1
+Пекарна|bakery|restaurant|bread
+Сладкарница|patisserie|restaurant|cone
+Електроцентрала|power plant|factory|cooling|control
+Атомна електроцентрала|nuclear power plant|factory|cooling|control
+Център за ядрени изследвания|nuclear research centre|clinic|atom|control
+Хидроцентрала|hydroelectric plant|factory|dam|control
+Контролен център за язовир|dam control centre|office|dam|control
+Топлоцентрала|heating plant|factory|cooling|control
+Геотермална централа|geothermal plant|factory|steam|control
+Приливна електроцентрала|tidal power plant|factory|waves|control
+Подстанция|electrical substation|factory|pylons|control
+Инсталация за биогаз|biogas plant|factory|gasball
+Газова станция|gas station|factory|gasball|control
+Петролна рафинерия|oil refinery|factory|refinery|control
+Резервоарна станция|tank farm|factory|tanks
+Цистернен терминал|tanker terminal|factory|tanks
+Водна централа|waterworks|factory|watert
+Водоснабдителна станция|water supply station|factory|watert|control
+Помпена станция|pumping station|factory|pipes
+Напоителна станция|irrigation station|factory|pipes
+Водомерна станция|water gauging station|office|pipes|control
+Пречиствателна станция|water treatment plant|factory|basins
+Резервоар за дъждовна вода|rainwater reservoir|storage|tanks
+Телефонна централа|telephone exchange|office|radio|control
+Център за рециклиране|recycling centre|factory|bins
+Сортираща станция за отпадъци|waste sorting station|factory|bins
+Компостираща база|composting site|factory|green
+Минна сграда|mine building|factory|mine
+Силоз|grain silo|storage|silo
+Склад|warehouse|storage
+Хладилен склад|cold store|storage|snowf
+Логистичен център|logistics centre|storage|containers
+Дистрибуционен център|distribution centre|storage|containers
+Куриерски център|courier centre|storage|containers|desks
+Опаковъчен център|packing centre|storage|containers|works
+Митнически склад|customs warehouse|storage|barrier
+Дата център|data centre|storage|cubes|control
+Сървърна зала|server hall|storage|cubes|control
+Хале|industrial hall|storage|vault
+Ангар|hangar|storage|hangar
+Самолетен хангар|aircraft hangar|storage|hangar
+Караванен хангар|caravan hangar|storage|hangar
+Инкубатор за стартиращи компании|start-up incubator|office|cubes|games
+Ферма|farm|factory|barn
+Птичарник|poultry house|factory|barn
+Конна база|riding centre|storage|barn|kitchen3
+Манеж|riding hall|stadium|barn
+Оранжерия|greenhouse|salon|green
+Ботаническа оранжерия|botanical greenhouse|museum|green
+Оранжерия за пеперуди|butterfly house|museum|green
+Оранжерия с тропически растения|tropical greenhouse|museum|green
+Палмова къща|palm house|museum|green
+Зимна градина|winter garden|restaurant|green
+Център за диви животни|wildlife centre|clinic|paw
+Зоологическа градина – административна сграда|zoo office|office|paw
+Селскостопанска борса|farm produce exchange|mall|silo
+Цветна борса|flower market|mall|green
+Банка|bank|office|columns
+Поща|post office|office|mail
+Министерство|ministry|office|columns
+Парламент|parliament|palace|flags
+Президентство|presidency|palace|flags
+Кметство|city hall|office|clock
+Съдебна палата|courthouse|office|columns|library
+Посолство|embassy|office|flags
+Консулство|consulate|office|flags
+Полицейско управление|police station|office|police
+Пожарна|fire station|garage|fire
+Планинска спасителна станция|mountain rescue station|clinic|rescue
+Граничен контролен пункт|border checkpoint|office|barrier
+Митница|customs office|office|barrier
+Диспечерски център|dispatch centre|office|radio|control
+Сграда за управление на трафика|traffic control building|office|radio|control
+Агенция за недвижими имоти|real estate agency|office|cubes
+Туристическа агенция|travel agency|office|globe
+Аукционна къща|auction house|museum|columns
+Заложна къща|pawn shop|shop|vault
+Търговска борса|stock exchange|office|columns
+Научен институт|scientific institute|clinic|atom|library
+Изследователски център|research centre|clinic|dish|desks
+Технологичен център|technology centre|office|cubes|control
+Център за изкуствен интелект|artificial intelligence centre|office|robot|control
+Център по киберсигурност|cyber security centre|office|cubes|control
+Институт по електроника|electronics institute|clinic|cubes|desks
+Институт по история|history institute|library|columns
+Институт по археология|archaeology institute|museum|columns|library
+Археологически център|archaeology centre|museum|ruins
+Институт по океанография|oceanography institute|clinic|waves|library
+Център за морски изследвания|marine research centre|clinic|waves
+Геоложки институт|geological institute|clinic|rocks|library
+Архитектурен институт|architecture institute|school|cubes|desks
+Метеорологична станция|weather station|office|meteo|control
+Хидрометеорологична станция|hydrometeorological station|office|meteo|control
+Метеорологичен радарен център|weather radar centre|office|radome|control
+Метеорологична обсерватория|meteorological observatory|office|radome|control
+Радиотелескопна станция|radio telescope station|office|bigdish|control
+Геодезическа станция|geodetic station|office|meteo
+Сеизмологична станция|seismological station|office|rocks|control
+Вулканологична станция|volcano station|clinic|volcano|control
+Антарктическа изследователска база|Antarctic research base|clinic|legs|control
+Космически център|space centre|office|rocket|control
+Център за космически изследвания|space research centre|clinic|rocket|control
+Ракетна станция|rocket station|office|rocket|control
+Летище|airport|mall|airport
+Гара|railway station|mall|train
+Подземна гара|underground station|bunker|train
+Товарна гара|freight station|storage|train
+Метростанция|metro station|mall|metro
+Автогара|bus station|mall|bus
+Автобусно депо|bus depot|garage|bus
+Железопътно депо|railway depot|storage|train
+Трамвайно депо|tram depot|storage|train
+Локомотивно депо|locomotive depot|storage|train
+Вагонно депо|carriage depot|storage|train
+Авиационно депо|aviation depot|storage|hangar
+Морска гара|sea station|mall|ship
+Пристанищен терминал|port terminal|mall|ship
+Фериботен терминал|ferry terminal|mall|ship
+Корабен терминал|cruise terminal|mall|ship
+Пътнически терминал|passenger terminal|mall|airport
+Пътна тунелна станция|road tunnel station|office|tunnel|control
+Въжена станция|cable car station|restaurant|cable
+Кабинкова станция|gondola station|restaurant|cable
+Скиорска станция|ski station|restaurant|cable
+Яхт клуб|yacht club|restaurant|anchor
+Гребна база|rowing club|gym|boats
+Сърф център|surf centre|gym|surf
+Радиофар|radio beacon|office|radio|control
+Подземен паркинг|underground car park|garage|ramp
+Паркинг сграда|multi-storey car park|garage|deckp
+Автосервиз|car repair shop|garage|tyres
+Автоцентър|auto centre|showroom|flags
+Мотоцентър|motorcycle centre|showroom|flags
+Автокъща|car dealership|showroom|flags
+Автосалон|car showroom|showroom|flags
+Автомивка|car wash|garage|wash
+Автомобилен технически център|car technical centre|garage|tyres|works
+Център за технически прегледи|vehicle inspection centre|garage|cones
+Сервиз за велосипеди|bicycle repair shop|shop|tyres|works
+Велосипеден център|bicycle centre|shop|flags|gym
+Картинг център|karting centre|garage|cones|games
+Фитнес център|fitness centre|gym
+Спортна зала|sports hall|gym|vault
+Боксова зала|boxing gym|gym
+Борцов клуб|wrestling club|gym
+Джудо зала|judo hall|gym|torii
+Карате зала|karate hall|gym|torii
+Фехтовална зала|fencing hall|gym|columns
+Гимнастическа зала|gymnastics hall|gym|vault
+Волейболна зала|volleyball hall|gym|court
+Баскетболна зала|basketball hall|gym|court
+Бадминтон зала|badminton hall|gym|court
+Скуош център|squash centre|gym|cubes
+Тенис комплекс|tennis complex|gym|court
+Катерачна зала|climbing hall|gym|climbw
+Закрит стадион|indoor arena|stadium|vault
+Електронна спортна арена|esports arena|stadium|marquee|games cinema
+Лазерна арена|laser arena|cinema|marquee|games
+Стрелкови спортен център|shooting sports centre|gym|targets
+Басейн с покрив|indoor swimming pool|spa|waves
+Аквапарк|water park|spa|slides
+Ледена пързалка|ice rink|stadium|snowf
+Боулинг зала|bowling alley|cinema|pins|games
+Билярдна зала|billiard hall|cinema|marquee|games
+Гейминг център|gaming centre|cinema|marquee|games
+Детски развлекателен център|children's play centre|cinema|play|kids games
+Трамплин парк|trampoline park|gym|play|games
+Ескейп стая|escape room|cinema|marquee|library
+Спа център|spa centre|spa
+Парна баня|steam bath|spa|steam
+Турска баня|Turkish bath|spa|hamam
+Обществена баня|public bath|spa|hamam
+Ресторант|restaurant|restaurant
+Магазин|shop|shop
+Супермаркет|supermarket|shop|carts
+Хипермаркет|hypermarket|mall|carts
+Покрит пазар|covered market|mall|stalls
+Пазарна палата|market hall|mall|stalls
+Книжарница|bookshop|shop|awn|library
+Моден бутик|fashion boutique|shop|awn
+Бижутериен магазин|jewellery shop|shop|gem
+Цветарски магазин|flower shop|shop|flowers
+Магазин за играчки|toy shop|shop|fairy|kids
+Мебелен магазин|furniture shop|shop|flags|living1
+Магазин за техника|electronics shop|shop|cubes
+Магазин за спортни стоки|sports shop|shop|flags|gym
+Магазин за строителни материали|building supplies shop|shop|crane|storage
+Подземен бункер|underground bunker|bunker
+Укритие|shelter|bunker
+Вила|villa|home
+Небесна вила|sky villa|flat
+Двуетажна къща|two-storey house|home
+Триетажна къща|three-storey house|home
+Бунгало|bungalow|home
+Шале|chalet|home
+Планинска хижа|mountain hut|home|logs
+Ловна хижа|hunting lodge|home|logs
+Ловен дом|hunting house|home|logs
+Горска къща|forest house|home|logs
+Рибарска къща|fisherman's house|home|boats
+Лятна къща|summer house|home|palms
+Зимна резиденция|winter residence|home
+Фамилна резиденция|family residence|home
+Къща на дърво|tree house|home|tree
+Висяща къща|hanging house|home|hang
+Подземна къща|underground house|home|hill
+Куполна къща|dome house|home|geodome
+Сглобяема къща|prefabricated house|home|crane
+Контейнерна къща|container house|home|containers
+Входен павилион|entrance pavilion|museum|gate
+Къща с вътрешен двор|courtyard house|home|gate
+Плаваща къща|floating house|home|boats
+Иглу|igloo|home|igloo
+Юрта|yurt|home|yurt
+Типи|tipi|home|tipi

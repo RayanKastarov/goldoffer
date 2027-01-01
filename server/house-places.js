@@ -1,6 +1,7 @@
 'use strict';
 // Which kind of place the customer described (house, yacht, hotel, bunker, space station ...) and the words for it.
 // The rooms and the look of every kind are in house/places.js; the numbers here must agree with that file (tests/house-places.test.js).
+const NAMES = require('./house-names');
 const S = '(?:^|[^\\p{L}])', E = '(?!\\p{L})';
 const re = (w) => new RegExp(S + '(?:' + w + ')', 'gu');
 
@@ -11,7 +12,7 @@ const ROOM = new Set(['garage', 'gym', 'office', 'cinema', 'library', 'spa', 'bu
 const KINDS = [
   ['submarine', 'podvodnic\\p{L}*|submarin\\p{L}*|submersibles?|u-?boats?|nautilus|under(?:water|sea) (?:base|station|ship|lab\\p{L}*)|подводниц\\p{L}*|подводн\\p{L}* (?:лодк\\p{L}*|баз\\p{L}*|станци\\p{L}*|кораб\\p{L}*|лаборатори\\p{L}*)|батискаф\\p{L}*'],
   ['station', 'space ?(?:stations?|ships?|crafts?|bases?|hotels?|houses?|villas?|shuttles?)|star ?ships?|orbital|in (?:outer )?space' + E + '|(?:moon|mars|lunar|martian) (?:base|station|house|colony|hotel|habitat)s?|rockets?' + E + '|kosmi\\p{L}*|космич\\p{L}*|космос\\p{L}*|планета марс|звездолет\\p{L}*|(?:лунна|марсианска) (?:база|станция|къща|колония)|на (?:луната|марс)' + E + '|ракета' + E],
-  ['yacht', '(?:super|mega|giga)?-?yach?ts?|(?:y|i|j|q)a?hta' + E + '|yaht\\p{L}*|(?:cruise |sail(?:ing)? |motor)?(?:ships?|boats?)' + E + '|cruisers?|catamarans?|ferr(?:y|ies)' + E + '|ocean liners?|(?:супер|мега)?яхт\\p{L}*|(?:круизен |круизн\\p{L}* )?кораб\\p{L}*|лайнер\\p{L}*|катамаран\\p{L}*|катер\\p{L}*|ветроход\\p{L}*|лодк\\p{L}*'],
+  ['yacht', '(?:super|mega|giga)?-?yach?ts?|(?:y|i|j|q)a?hta' + E + '|yaht\\p{L}*|(?:cruise |sail(?:ing)? |motor)?(?:ships?|boats?)' + E + '|cruisers?|catamarans?|ferr(?:y|ies)' + E + '|ocean liners?|(?:супер|мега)?яхт\\p{L}*|(?:круизен |круизн\\p{L}* )?кораб\\p{L}*|лайнер\\p{L}*|катамаран\\p{L}*|катер(?:а|ът|и|ите)?' + E + '|ветроход\\p{L}*|лодк\\p{L}*'],
   ['castle', 'light ?houses?|фар(?:а|ът|ове)?' + E + '|castles?' + E + '|fortress\\p{L}*|citadels?|stronghold|zam[au]k' + E + '|зам[ъаео]к\\p{L}*|замъц\\p{L}*|крепост\\p{L}*|цитадел\\p{L}*'],
   ['palace', 'palaces?' + E + '|dvorec\\p{L}*|дворец\\p{L}*|дворц\\p{L}*|палат(?:а|и|ът)?' + E + '|сара(?:й|я|ят)' + E],
   ['bunker', 'bunkers?' + E + '|(?:bomb|nuclear|fallout|underground|doomsday) shelters?|(?:secret|military|underground) bases?|бункер\\p{L}*|скривалищ\\p{L}*|убежищ\\p{L}*|(?:военн|тайн|секретн|подземн)\\p{L}* баз\\p{L}*'],
@@ -57,6 +58,13 @@ function detect(text) {
     if (home < x.i) return 'home';
   }
   return x.k;
+}
+// The building with a name of its own that the words ask for (a row of house-names.txt), or null: "a villa next to a lighthouse" is a villa, "a lighthouse with a gym" is a lighthouse
+function named(text) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' ', f = NAMES.find(t); if (!f || AFTER_WITH.test(t.slice(0, f.i))) return null;
+  const before = t.slice(0, f.i); if (firstOf(HOME, before + ' ') >= 0) return null;
+  for (const [, rx] of KINDS) { rx.lastIndex = 0; for (let m; (m = rx.exec(before + ' ')); ) { const i = m.index + (/^[^\p{L}]/u.test(m[0]) ? 1 : 0); if (!AFTER_WITH.test(before.slice(0, i))) return null; } }
+  return f;
 }
 const isUnder = (text) => UNDER.test(' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' ');
 
@@ -115,6 +123,8 @@ function words(a, bg) {
   if (p === 'flat') T.terrace = T.garden = bg ? ['Терасата', 'Дървена тераса високо над улиците.'] : ['The terrace', 'A wooden deck high above the streets.'];
   if (p === 'palace' || p === 'castle') T.living = bg ? ['Приемната', 'Дълбоки дивани, мека светлина и високи прозорци.'] : ['The drawing room', 'Deep sofas, soft light and tall windows.'];
   if (p === 'garage') T.garage = bg ? ['Гаражът', 'Коли, инструменти и място да обиколиш всяка от тях.'] : ['The garage', 'Cars, tools and space to walk around each one.'];
+  T.lookout = bg ? ['Кулата', 'Нагоре по стъпалата до площадката и гледката.'] : ['The tower', 'Up the steps to the platform and the view.'];
+  if (a.v >= 2 && p !== 'restaurant' && p !== 'hotel') T.rest = bg ? ['Столовата', 'Подредени маси и тиха светлина над всяка от тях.'] : ['The dining hall', 'Laid tables and a low light over each of them.'];
   return T;
 }
 // Places that are built like the nearest kind above, but keep their own name: [words, kind, English, Bulgarian: subject, object, "my ..."]
@@ -139,10 +149,21 @@ const ALSO = [
   ['cathedrals?|катедрал\\p{L}*', 'church', 'cathedral', 'Катедралата', 'катедралата', 'Моята катедрала'], ['chapels?|параклис\\p{L}*', 'church', 'chapel', 'Параклисът', 'параклиса', 'Моят параклис'], ['basilicas?|базилик\\p{L}*', 'church', 'basilica', 'Базиликата', 'базиликата', 'Моята базилика'], ['monaster\\p{L}*|abbey|манастир\\p{L}*', 'church', 'monastery', 'Манастирът', 'манастира', 'Моят манастир'], ['convents?' + E + '|метох\\p{L}*', 'church', 'convent', 'Метохът', 'метоха', 'Моят метох'], ['bell ?towers?|камбанари\\p{L}*', 'church', 'bell tower', 'Камбанарията', 'камбанарията', 'Моята камбанария'], ['храм\\p{L}*', 'church', 'temple', 'Храмът', 'храма', 'Моят храм'], ['minarets?|минаре\\p{L}*', 'mosque', 'minaret', 'Минарето', 'минарето', 'Моето минаре']
 ].map(x => [re(x[0]), x[1], x.slice(2)]);
 // The customer's own word for it ("church"), as a number in the list above, or -1
-const ownWord = (text, kind) => { const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' '; let best = -1, at = 1e9; ALSO.forEach((x, i) => { if (x[1] !== kind) return; const p = firstOf(x[0], t); if (p >= 0 && p < at) { at = p; best = i; } }); const own = at < 1e9 && MAIN[kind] ? firstOf(MAIN[kind], t) : -1; return own >= 0 && own < at ? -1 : best; };
+const ownWord = (text, kind) => { /* saved tours keep the number; new ones with a name of their own keep its key (house-names.js) */ const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' '; let best = -1, at = 1e9; ALSO.forEach((x, i) => { if (x[1] !== kind) return; const p = firstOf(x[0], t); if (p >= 0 && p < at) { at = p; best = i; } }); const own = at < 1e9 && MAIN[kind] ? firstOf(MAIN[kind], t) : -1; return own >= 0 && own < at ? -1 : best; };
 const MAIN = { hotel: re('hotels?' + E + '|хотел\\p{L}*'), restaurant: re('restaurants?|ресторант\\p{L}*'), office: re('offices?' + E + '|офис\\p{L}*'), shop: re('shops?' + E + '|магазин\\p{L}*'), yacht: re('yach\\p{L}*|яхт\\p{L}*'), garage: re('garages?' + E + '|гара(?:ж|ш)\\p{L}*'), gym: re('gyms?' + E + '|фитнес\\p{L}*'), museum: re('museums?|музе\\p{L}*'), school: re('schools?' + E + '|училищ\\p{L}*'), cinema: re('cinemas?|кино' + E), mall: re('malls?' + E + '|мол' + E), clinic: re('clinics?' + E), station: re('space stations?|космическ\\p{L}* станци\\p{L}*'), stadium: re('stadiums?|стадион\\p{L}*'), flat: re('apartments?|апартамент\\p{L}*'), castle: re('castles?|замък\\p{L}*'), church: re('church(?:es)?|църкв\\p{L}*|черкв\\p{L}*'), mosque: re('mosques?|джами\\p{L}*'), factory: re('factor\\p{L}*|фабрик\\p{L}*|завод\\p{L}*'), storage: re('ware ?houses?|склад\\p{L}*'), block: re('(?:apartment|residential) (?:buildings?|blocks?)|блок\\p{L}*'), salon: re('salons?' + E + '|салон\\p{L}*'), spa: re('spas?' + E + '|спа' + E) };
-const nounFor = (a) => { const x = a && a.own != null && ALSO[a.own]; return x && x[1] === a.place ? x[2] : NOUN[(a && a.place) || 'home']; };
+const nounFor = (a) => { const q = a && typeof a.own === 'string' && NAMES.BY.get(a.own); if (q) return q.noun; const x = a && a.own != null && ALSO[a.own]; return x && x[1] === a.place ? x[2] : NOUN[(a && a.place) || 'home']; };
 const KINDLIST = Object.keys(INFO);
 // Kinds whose short line also fits their rare relatives
 const SAME = new Set(['clinic', 'flat', 'yacht', 'station', 'garage', 'restaurant', 'office', 'block', 'hotel', 'stadium', 'salon']);
-module.exports = { SAME, nounFor, ownWord, ALSO, detect, isUnder, INFO, NOUN, TAG, words, KINDLIST };
+// New tours have only the rooms the place needs: what the AI may write about, and short lines that do not promise a bar
+const STOPS2 = { /* made from the plans; tests/house-names.test.js compares them */
+  flat: 'entrance bath master kitchen bedroom living', block: 'entrance lobby bath kitchen living master stairs office kids bedroom balcony', hotel: 'entrance lobby lounge rest spa bath master stairs gym meeting bedroom balcony', restaurant: 'entrance bath kitchen rest dining',
+  office: 'entrance lobby meeting desks bath office stairs class storage library rest balcony', shop: 'entrance bath storage office shop', mall: 'entrance lobby rest shop bath salon stairs kids gym spa cinema games balcony', gym: 'entrance lobby bath spa gym office',
+  salon: 'entrance lobby bath spa salon office', clinic: 'entrance lobby clinic bath office stairs master kids meeting library rest desks balcony', showroom: 'entrance lobby bath office showroom meeting', spa: 'entrance lobby bath gym spa salon',
+  school: 'entrance lobby class library gym bath stairs storage meeting desks office rest music balcony', museum: 'entrance lobby gallery library bath meeting stairs office storage class desks balcony', library: 'entrance lobby desks bath library meeting stairs class office gallery storage balcony', church: 'entrance bath office nave library tower',
+  mosque: 'entrance bath prayer class library minaret', cinema: 'entrance lobby bath office cinema rest', factory: 'entrance lobby bath works storage office meeting', storage: 'entrance lobby bath storage desks office',
+  stadium: 'entrance lobby spa gym bath meeting stairs class office rest clinic balcony pitch', garage: 'garage office bath showroom', palace: 'garage entrance bath throne kitchen dining library living master stairs games kids office gym music bedroom balcony', castle: 'entrance bath throne kitchen dining library living master stairs games gym office kids music bedroom balcony',
+  bunker: 'garage entrance bath kitchen dining living library down master bedroom cinema control bunker gym storage games stairs office', yacht: 'deck dining kitchen living games bath master stairs gym spa library lounge bedroom bridge balcony sea', submarine: 'control kitchen games bath living stairs music gym master library desks bedroom balcony deep', station: 'control master kitchen gym clinic bath living space'
+};
+const TAG2 = { restaurant: ['laid tables and an open kitchen', 'подредени маси и кухня'], cinema: ['two halls and wide screens', 'две зали и големи екрани'], gym: ['machines, weights and a sauna', 'уреди, тежести и сауна'], school: ['classrooms and a library', 'класни стаи и библиотека'] };
+module.exports = { SAME, NAMES, TAG2, STOPS2, named, nounFor, ownWord, ALSO, detect, isUnder, INFO, NOUN, TAG, words, KINDLIST };
