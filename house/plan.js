@@ -114,6 +114,23 @@ export function place(o, x, y, z = 0) { const Y = o.f * FLOOR + z; if (o.end) re
 /* the floor a room covers: [x0, x1, z0, z1] */
 export const area = (o) => o.end ? [o.x, o.x + D, -o.W / 2, o.W / 2] : [o.x, o.x + o.W, o.row < 0 ? -ZR - D : ZR, o.row < 0 ? -ZR : ZR + D];
 
+export const WELL = { R: 1.65, P: 3.0, turns: 2.75, eye: 1.62, rc: .98 };
+/* The walk up inside a tower and round its balcony (climb.js draws the stair). C: { k, x, z, e: [dx, dz] where the door looks, half: from the middle to the door, top: { y, r, from, to, down } } */
+export function climbRoute(C, add, stop) {
+  const A0 = -.55, yOf = (f) => Math.max(0, f) / (2 * Math.PI) * WELL.P, [ex, ez] = C.e, X = C.x, Z = C.z, end = WELL.turns * 2 * Math.PI, sx = -ez, sz = ex;
+  stop(C.k, {}); const d1 = C.half + 7.5, d2 = C.half + 3.4, d3 = C.half + 1.5, T = C.top;
+  add([X + ex * d1 + sx * 2.4, 1.9, Z + ez * d1 + sz * 2.4], [X, T.y * .62, Z], { out: 1, close: 1, cut: 1, slow: 1 }); add([X + ex * d2 + sx * .7, 1.65, Z + ez * d2 + sz * .7], [X, 2.3, Z], { out: 1, close: 1, slow: 2.6 }); add([X + ex * (d3 + .5), 1.6, Z + ez * (d3 + .5)], [X, 1.6, Z], { out: 1, close: 1, slow: 2 });
+  const at = (f, r, y) => [X + Math.cos(f) * r, y, Z + Math.sin(f) * r], R = WELL.rc, step = Math.PI / 4, go = (f, o) => { const y = yOf(f) + WELL.eye, g = f + 1.12; add(at(f, R, y), at(g, R * .96, y - .30), Object.assign({ out: 1, well: 1, slow: .72 }, o)); };
+  go(A0, { cut: 1 }); for (let f = 0; f <= end + .01; f += step) go(f); { const y = yOf(end) + WELL.eye, f = end + .95; add(at(end + .5, R * .95, y), at(f, R * 2, y + .05), { out: 1, well: 1, slow: .8 }); add(at(f - .08, R * 1.15, y), at(f, R * 2.4, y), { out: 1, well: 1, slow: 1.2 }); }
+  const y = T.y + WELL.eye; T.at.forEach(([a, l, dn], i) => { for (const k of [-1, 1]) { const q = l == null ? a + k * .16 : l, p = a + k * (l == null ? .16 : .06); add(at(p, T.r, y), [at(p, T.r, 0)[0] + Math.cos(q) * 9, y - dn - (k > 0 ? .5 : 0), at(p, T.r, 0)[2] + Math.sin(q) * 9], { out: 1, close: 1, slow: k < 0 ? 1.1 : 1.6, hold: k > 0 ? 2.2 : 0, ...(i || k > 0 ? {} : { cut: 1 }) }); } });
+}
+/* which tower of a holy place can be climbed; s: the side of the garden the visitor comes from */
+function climbOf(P, hallX) {
+  const f = P.floors.find(q => q.n === 0), A = P.altar && P.rooms[P.altar.id]; if (!A) return null; const n = place(A, A.W / 2, D / 2), to = (x, z) => Math.atan2(n[2] - z, n[0] - x);
+  if (P.place === 'mosque') return (s) => { const e = P.minarets === 1 ? -1 : -s, x = e < 0 ? f.x0 - OUT - 1.9 : f.x1 + OUT + 1.9, z = 2.2, mh = rng(P.seed ^ 0x3d21)() * 4 + 18; let a = to(x, z); if (e > 0 && a < 0) a += 2 * Math.PI; return { k: 'minaret', x, z, e: [e, 0], half: 1.15, mh, wall: 'brickw', top: { y: mh - 2.2, r: .87, at: [[e > 0 ? .35 : Math.PI - .35, null, .7], [Math.PI / 2, null, 1.2], [a, null, 3.6]] } }; };
+  if (P.place === 'church') return () => { const orth = A.m === 'nave2', x = hallX, z = ZOUT + 2.2; const a = to(x, z), g = a < -Math.PI / 2 ? 1 : -1, T = Math.PI; /* front, one side, and the roof of the church from the back arch */ return { k: 'tower', x, z, e: [0, 1], half: 2.25, wall: orth ? 'brickw' : 'concrete', top: { y: orth ? 11.6 : 15.2, r: 1.25, at: [[T / 2, null, .8], [g > 0 ? T : 0, null, 1], [g > 0 ? T * 1.5 : -T / 2, g > 0 ? a + 2 * T : a, 2.2]] } }; };
+  return null;
+}
 function route(P) {
   const R = P.R, W = [], S = [], rooms = P.rooms; let lastX = 0, lastF = 0;
   const add = (p, l, o) => W.push(Object.assign({ p, l }, o || {})), stop = (k, o) => S.push(Object.assign({ k, at: W.length }, o || {}));
@@ -177,10 +194,10 @@ function route(P) {
     if (out.f) { add([X + s * 1.2, y + 3.0, -ZOUT - 6], [px, .2, -ZOUT - 10], { out: 1, slow: .8 }); stop(P.pool ? 'terrace' : 'garden', {}); }
     add([px + s * 9.5, 2.5, -ZOUT - 13], [px - s * 2, .8, -ZOUT - 3], { out: 1, slow: .8 }); add([px + s * 1, 2.2, -ZOUT - 17.5], [px, 2.0, 0], { out: 1, slow: .8 });
     if (P.pl.pitch) { const Zc = -ZOUT - 42; stop('pitch', {}); add([6, 3.4, Zc + 24], [-6, 1.6, Zc - 20], { out: 1, slow: .75 }); add([-10, 4.6, Zc + 8], [22, 3, Zc - 20], { out: 1, slow: .8 }); stop('finale', {}); add([-25, 12, Zc + 20], [4, 0, Zc - 4], { out: 1, slow: .6 }); add([22, 21, Zc + 33], [0, 0, Zc], { out: 1, slow: .6 }); return; }
-    stop('finale', {}); if (P.tall) { add([-s * a * .66, HT * .45 + 3, -b * 1.05], [0, HT * .42, 0], { out: 1, slow: .6 }); add([-s * a * .42, HT * .86 + 4, -b * 1.42], [0, HT * .46, 0], { out: 1, slow: .6 }); return; } const fa = P.pl.nave ? .8 : 1; add([-s * a * .62 * fa, ht * .6 + 3.5, -b * 1.02 * fa], [0, ht * .4, 0], { out: 1, slow: .62 }); add([-s * a * .35, ht + 8, -b * 1.38 * fa], [0, ht * (P.pl.nave ? .8 : .35), 0], { out: 1, slow: .62 });
+    const hr = byKind('hall', 0)[0], lr = byKind('lobby', 0)[0], way = climbOf(P, hr ? place(hr, 2.3, 0)[0] : lr ? place(lr, 4.4, 0)[0] : 0); if (way) climbRoute(P.climb = way(s), add, stop); const cut = P.climb ? { cut: 1 } : {}; stop('finale', {}); if (P.tall) { add([-s * a * .66, HT * .45 + 3, -b * 1.05], [0, HT * .42, 0], { out: 1, slow: .6 }); add([-s * a * .42, HT * .86 + 4, -b * 1.42], [0, HT * .46, 0], { out: 1, slow: .6 }); return; } const fa = P.pl.nave ? .8 : 1; add([-s * a * .62 * fa, ht * .6 + 3.5, -b * 1.02 * fa], [0, ht * .4, 0], { out: 1, slow: .62, ...cut }); add([-s * a * .35, ht + 8, -b * 1.38 * fa], [0, ht * (P.pl.nave ? .8 : .35), 0], { out: 1, slow: .62 });
   }
   function clear(m, x) { const B = { rest1: [[0, 4.3], [5.2, 11]], desks: [[0, 5.2], [9, 11]], gallery: [[0, 4.6], [5.8, 11]], throne: [[0, 4.7], [5.8, 7.2], [8.4, 13]], living1: [[1, 4.6]], living2: [[0, 1.5]], living3: [[4.4, 7]], bed1: [[3.4, 7]], bed3: [[0, 9]], kitchen1: [[4.9, 7]], bed2: [[0, 1.6], [4.3, 6]], bed4: [[0, 1.6], [4.8, 6]] }[m] || []; return !B.some(b => x > b[0] && x < b[1]); }
   /* how long each step takes: by distance, calmer where there is something to see */
-  let t = 0; W.forEach((q, i) => { if (i) { const p = W[i - 1], d = Math.hypot(q.p[0] - p.p[0], q.p[1] - p.p[1], q.p[2] - p.p[2]), y0 = Math.atan2(p.l[0] - p.p[0], p.l[2] - p.p[2]), y1 = Math.atan2(q.l[0] - q.p[0], q.l[2] - q.p[2]); let dy = Math.abs(y1 - y0); if (dy > Math.PI) dy = 2 * Math.PI - dy; t += Math.max(d / (q.out && p.out ? 5.2 : 1.55), dy / 1.05, .25) * ((q.slow || 1) + (p.slow || 1)) / 2; } q.t = t; });
+  let t = 0; W.forEach((q, i) => { if (q.cut) t += 1.3; else if (q.hold) t += q.hold; else if (i) { const p = W[i - 1], d = Math.hypot(q.p[0] - p.p[0], q.p[1] - p.p[1], q.p[2] - p.p[2]), y0 = Math.atan2(p.l[0] - p.p[0], p.l[2] - p.p[2]), y1 = Math.atan2(q.l[0] - q.p[0], q.l[2] - q.p[2]); let dy = Math.abs(y1 - y0); if (dy > Math.PI) dy = 2 * Math.PI - dy; t += Math.max(d / (q.out && p.out ? 5.2 : 1.55), dy / 1.05, .25) * ((q.slow || 1) + (p.slow || 1)) / 2; } q.t = t; });
   P.way = W; P.stops = S; P.total = t;
 }
