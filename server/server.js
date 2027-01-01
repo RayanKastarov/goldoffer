@@ -5157,7 +5157,7 @@ app.get('/tours/:key', chatLimiter, async (req, res) => {
   const L = tourPick(req), said = String(req.query.d || '').replace(/\s+/g, ' ').trim().slice(0, 300), words = req.params.key === 'preview' ? toursPage.english(said, L) : ex ? ex[7][n] : '';
   if (words.length > 2 && req.query.photos !== '1' && (houseTour.placeOf(words) || tourPhotos.placeKind(words))) {
     const o = { text: words, shown: said, index: !!ex, title: ex ? ex[n] : '', old: !!ex, seed: /^\d{1,10}$/.test(String(req.query.s || '')) ? req.query.s : houseTour.newSeed(), bg: tourLang(req), time: req.query.t, importmap: GO_THREE_IMPORTMAP };
-    if (L !== 'en' && L !== 'bg') { const need = []; houseTour.housePage({ ...o, lang: L, tr: s => { need.push(s); return s; } }); o.lang = L; o.index = false; o.tr = toursLang.reader((await tourWords(L, need, 2500)).map); }
+    if (L !== 'en' && L !== 'bg') { const need = []; houseTour.housePage({ ...o, lang: L, tr: s => { need.push(s); return s; } }); o.lang = L; o.index = false; o.tr = toursLang.reader((await tourWords(L, need, 400)).map); }
     return res.set({ 'Content-Security-Policy': SITE_CSP, 'Cache-Control': 'no-store', 'X-Robots-Tag': o.index ? 'all' : 'noindex' }).send(houseTour.housePage(o));
   }
   const bg = tourLang(req), q = L === 'en' ? '' : '?lang=' + L, own = req.params.key === 'preview', t = own ? toursPage.preview(req.query.d, bg) : toursPage.example(req.params.key, bg);
