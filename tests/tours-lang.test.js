@@ -14,7 +14,7 @@ test('the page speaks the picked language, English stays the official one', () =
 });
 test('a building named in the visitor\'s language is built, with the screen in that language', () => {
   for (const [l, d, k] of [['de', 'Moschee mit 4 Minaretten', 'mosque'], ['tr', '4 minareli cami', 'mosque'], ['es', 'una bolera moderna', 'bowling alley'], ['ru', 'старая тюрьма', 'prison'], ['el', 'Τζαμί', 'mosque'], ['fr', 'chateau', 'castle'], ['ar', 'مسجد كبير', 'mosque']]) assert.ok(P.english(d, l).startsWith(k + ', '), l + ' ' + P.english(d, l));
-  assert.equal(P.english('a mosque', 'en'), 'a mosque'); const tr = TL.reader(P.dict('de')), h = H.housePage({ text: 'mosque', seed: 5, lang: 'de', tr, importmap: '{}' }), c = JSON.parse(h.match(/id="go-villa-cfg">([^<]*)/)[1]); assert.equal(c.name, 'Moschee'); assert.equal(c.tour.words.play, 'Abspielen'); assert.equal(c.tour.back.href, '/tours?lang=de');
+  assert.equal(P.english('a mosque', 'en'), 'a mosque'); const tr = TL.reader(P.dict('de')), h = H.housePage({ text: 'mosque', seed: 5, lang: 'de', tr, importmap: '{}' }), c = JSON.parse(h.match(/id="go-villa-cfg">([^<]*)/)[1]); assert.equal(c.name, 'Moschee'); assert.ok(h.includes('<title>Moschee | GoldOffer</title>')); assert.equal(c.tour.tagline, ''); assert.ok(!h.includes("a dome, minarets")); assert.equal(c.tour.words.play, 'Abspielen'); assert.equal(c.tour.back.href, '/tours?lang=de');
   const e1 = JSON.parse(H.housePage({ text: 'mosque', seed: 5, importmap: '{}' }).match(/id="go-villa-cfg">([^<]*)/)[1]); assert.deepEqual(c.tour.house, e1.tour.house);
 });
 test('the other languages are filled at night and come into the menu when they are finished', async () => {
