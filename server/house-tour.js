@@ -126,7 +126,7 @@ function sizeOf(a, t) {
   if (a.place !== 'yacht') { delete x.pool; delete x.tub; delete x.jets; delete x.slide; } if (Object.keys(x).length) a.extras = x;
 }
 function toPlace(a, kind, said) {
-  const I = PL.INFO[kind], q = said || {}, ship = ['yacht', 'submarine', 'station'].includes(kind); a.place = kind; delete a.vague; if (typeof q.own === 'string' || q.own >= 0) a.own = q.own; if (kind === 'flat') a.flat = true; else delete a.flat;
+  const I = PL.INFO[kind], q = said || {}, ship = ['yacht', 'submarine', 'station'].includes(kind); a.place = kind; delete a.vague; if (typeof q.own === 'string' || q.own >= 0) a.own = q.own; if (a.v >= 3 && !a.hall && !a.fit && !ship) { const f = { airport: 'terminal', station: 'terminal', theatre: 'stage', 'opera house': 'stage', 'concert hall': 'stage' }[PL.nounFor(a)[0]], X = f && PL.FITS[f]; if (X) { a.fit = f; if (!X.pool) a.pool = false; if (!X.cars) { a.cars = q.cars || 0; if (!a.cars) { delete a.carKinds; delete a.carColors; } } } } if (kind === 'flat') a.flat = true; else delete a.flat;
   let n = q.floors || (q.small && I.floors > 1 ? I.floors - 1 : 0); if (kind === 'bunker' && n) { a.deep = Math.max(2, Math.min(3, n)); n = 0; } if (n) a.exact = true;
   a.floors = n ? Math.max(1, Math.min(CAP[kind] || 4, n)) : I.floors;
   a.cars = ship || kind === 'flat' || kind === 'showroom' ? 0 : q.cars != null ? Math.min(a.v >= 2 ? kind === 'garage' ? MANY : 16 : 4, q.cars) : I.cars || 0; if (a.v >= 2) { if (kind === 'garage' && q.count > 0) { a.cars = Math.min(MANY, q.count); a.count = true; } else if (kind === 'garage') a.cars = I.cars; } else if (kind === 'garage' && q.cars === 1 && !(a.carKinds || []).length) a.cars = I.cars;
