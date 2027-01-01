@@ -4,7 +4,7 @@ import { FINISH } from './skins.js';
 const PI = Math.PI, N = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 /* what stands on the roof plate: a barrel, a slope with high windows, a saw-tooth */
 export function tops(P, X, K) {
-  const { E, F } = X, M = X.mats, t = X.top, z = ZOUT, w = t.x1 - t.x0, o = t.over, a = t.x0 - o, b = t.x1 + o, rz = z + o, y = t.ry - .03, r = rng(P.seed ^ 0x2c77), kind = F.topk;
+  const { E, F } = X, M = X.mats, t = X.top, z = ZOUT, w = t.x1 - t.x0, o = t.over, a = t.x0 - o, b = t.x1 + (P.v >= 4 && P.floors[0].big != null ? 0 : o) /* never into the main hall beside it */, rz = z + o, y = t.ry - .03, r = rng(P.seed ^ 0x2c77), kind = F.topk;
   if (F.roof === 'flat' && P.site !== 'snow') M.flatroof = FINISH(K.finish); if (P.tall) return; M.under = ['', F.slab, 1, .8, .3]; if (F.roof !== 'own') E.quad('under', [a + .05, t.ry - (F.roof === 'flat' ? .1 : .26), -rz + .05], [1, 0, 0], [0, 0, 1], w + 2 * o - .1, 2 * rz - .1, [0, 0], 3);
   if (F.roof === 'gable') { const h = X.rise, sl = Math.hypot(rz, h), q = t.ry; for (const s of [1, -1]) E.quad('under', s > 0 ? [b, q - .04, rz] : [a, q - .04, -rz], [-s, 0, 0], [0, h / sl, -s * rz / sl], b - a, sl, [0, 0], 3); }
   const metal = P.site === 'snow' ? ['snow', 0xffffff, 3, .9, .3] : ['steel', r.pick([0x8f9ba2, 0x5d6b73, 0xb7bdbb, 0x6e8b7c, 0x8a5146, 0x4d6c86]), 2.4, .5, .9];
