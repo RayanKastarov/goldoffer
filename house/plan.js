@@ -1,5 +1,6 @@
 /* Draws up a house from what the customer described. No drawing here, only numbers: which rooms, where they stand,
    and the walk through all of them. The same seed always gives the same house; another seed gives another one. */
+import { PLACES } from './places.js';
 export const D = 6.2, HALL = 1.3, T = .16, OUT = .28, FLOOR = 3.3, EYE = 1.56;
 export const ZR = HALL + T, ZOUT = ZR + D + OUT;
 export function rng(seed) { let a = (seed >>> 0) || 1; const f = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.pick = (l) => l[Math.floor(f() * l.length) % l.length]; f.mix = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; f.range = (a, b) => a + (b - a) * f(); return f; }
@@ -12,15 +13,17 @@ export const STYLES = Object.keys(LOOKS);
 
 export function makePlan(spec, seed, R, down) {
   const r = rng(seed), h = Object.assign({ floors: 2, cars: 1, pool: true, want: [] }, spec || {});
-  const style = STYLES.includes(h.style) ? h.style : r.pick(['modern', 'modern', 'dark', 'classic', 'med', 'farm', 'loft']);
-  const N = Math.min(6, Math.max(1, h.floors | 0)), cars = h.flat ? 0 : Math.min(4, Math.max(0, h.cars | 0));
+  const pl = PLACES[h.place] || null, asked = Math.max(0, (spec && spec.floors) | 0), style = STYLES.includes(h.style) && !(pl && (pl.towers || pl.dome)) ? h.style : r.pick(pl ? pl.style : ['modern', 'modern', 'dark', 'classic', 'med', 'farm', 'loft']);
+  const N = pl ? Math.min(pl.shell === 'station' || pl.shell === 'sub' ? 2 : pl.high || pl.down ? Math.min(2, asked || 1) : pl.tall ? Math.max(pl.n, 2) : 4, Math.max(1, asked || pl.n)) : Math.min(6, Math.max(1, h.floors | 0)), cars = h.flat || (pl && pl.shell) ? 0 : pl ? Math.min(4, Math.max(0, spec && spec.cars != null ? spec.cars | 0 : pl.garage ? Math.min(pl.garage, pl.cars || 0) : 0, h.place === 'garage' ? 4 : 0)) : Math.min(4, Math.max(0, h.cars | 0));
+  const tall = pl && pl.tall && !h.under ? asked ? Math.max(0, Math.min(30, asked - N)) : Math.round(r.range(pl.tall[0], pl.tall[1])) : 0;
   const look = r.pick(LOOKS[style]), used = new Set(), flip = r() < .5;
   const take = (kind) => { const L = KINDS[kind]; if (!L) return kind; const first = (LIKE[style] || []).find(k => L.includes(k) && !used.has(k)); let k = first && r() < .62 ? first : null; if (!k) { const free = L.filter(x => !used.has(x)); k = r.pick(free.length ? free : L); } used.add(k); return k; };
   const have = (k) => R[k];
   /* what goes where */
   const want = [...new Set(h.want || [])].filter(have), levels = [], all = want.filter(k => k !== 'bunker' && k !== 'dining'), low = new Set(down || []);
   all.slice(N > 1 ? (N - 1) * 2 + 1 : 9).forEach(k => low.add(k)); const rest = all.filter(k => !low.has(k));
-  const base = h.bunker || want.includes('bunker');
+  const base = (h.bunker || want.includes('bunker')) && !(pl && (pl.shell || pl.high)) || !!(pl && pl.down);
+  if (pl) levelsOf(); else {
   const g = { back: [take('living'), take('kitchen')], front: [], n: 0 };
   if (want.includes('dining') || (N > 1 && r() < .4)) g.back.push('dining');
   for (const k of low) g.back.push(k);
@@ -44,13 +47,24 @@ export function makePlan(spec, seed, R, down) {
     if (r() < .5) l.back.reverse();
     levels.push(l);
   }
+  }
+  /* the rooms of any other place */
+  function levelsOf() {
+    const L = (s) => String(s || '').split(' ').filter(Boolean).map(take).filter(have), ups = r.mix(pl.u || []), all = new Set();
+    const level = (n, q, more) => { const l = { front: L(q[0]), back: L(q[1]), n }; if (more && (r() < .6 || h.wide)) { const k = L(more)[0]; if (k) l.back.push(k); } if (q[2] && have(q[2])) l.end = q[2]; if (r() < .5) l.back = r.mix(l.back); [...l.front, ...l.back].forEach(k => all.add(k)); return l; };
+    const g = level(0, pl.g.slice(0, 2), pl.g[2]); if (cars) g.front.unshift('garage' + cars); if (N > 1 || base) g.front.splice(Math.min(g.front.length, cars ? 2 : 1), 0, 'stairs'); if (pl.end && !pl.endTop && have(pl.end)) g.end = pl.end; levels.push(g);
+    for (let f = 1; f < N; f++) { const q = f === N - 1 && pl.last ? pl.last : ups[(f - 1) % Math.max(1, ups.length)] || ['bath1', 'bed bed'], l = level(f, q); l.front.unshift('stairs'); if (pl.endTop && f === N - 1 && have(pl.end)) l.end = pl.end; levels.push(l); }
+    if (base) (pl.down || [['bath2', 'bunker']]).slice(0, pl.down ? Math.max(2, Math.min(3, h.deep || 3)) : 1).forEach((q, i) => { const l = level(-1 - i, q); l.front.unshift('stairs'); levels.push(l); });
+    /* rooms that were asked for and are not in the plan of this place: upstairs, in a bunker below; the ground floor is for what does not fit there */
+    const lowL = levels.filter(l => l.n < 0), lostL = new Set(down || []); rest.concat([...low]).filter(k => !all.has(k) && k !== 'bunker').forEach((k, i) => { const l = pl.down && lowL.length ? lowL[i % lowL.length] : lostL.has(k) ? levels[0] : levels[N > 1 ? 1 + i % (N - 1) : 0]; (R[k].dark ? l.front : l.back).push(k); });
+  }
   /* the walk leaves through a glass wall on the top floor: there must be one */
-  const last = levels[levels.length - 1], glassy = (k) => R[k].w.some(w => w[2] < .05 && !w[5]);
-  if (!last.back.some(glassy)) { const k = ['bed1', 'bed2', 'bed4'].find(x => !used.has(x)) || 'bed1', i = last.back.findIndex(x => /^bed/.test(x)); if (i >= 0) last.back[i] = k; else last.back.push(k); }
-  if (base) { const b = { back: ['bunker'], front: ['stairs'], n: -1 }; const c = line.indexOf('cinema'); if (c >= 0 && want.includes('cinema')) { b.back.push('cinema'); line.splice(c, 1); } levels.push(b); }
+  const last = levels.find(l => l.n === N - 1), glassy = (k) => R[k].w.some(w => w[2] < .05 && !w[5]);
+  if (!last.back.some(glassy) && pl) last.back.push(have('lounge') ? 'lounge' : 'bed1'); else if (!last.back.some(glassy)) { const k = ['bed1', 'bed2', 'bed4'].find(x => !used.has(x)) || 'bed1', i = last.back.findIndex(x => /^bed/.test(x)); if (i >= 0) last.back[i] = k; else last.back.push(k); }
+  if (base && !pl) { const b = { back: ['bunker'], front: ['stairs'], n: -1 }; if (want.includes('cinema') && !levels.some(l => l.n > 0 && (l.back.includes('cinema') || l.front.includes('cinema')))) b.back.push('cinema'); levels.push(b); }
   /* placing: the staircase keeps one x on every floor */
   const rooms = [], floors = []; let sx = null; const W = (k) => R[k === 'stairs' ? 'stairs0' : k].W;
-  const top = N - 1;
+  const top = N - 1, lowest = Math.min(...levels.map(l => l.n));
   for (const l of levels) {
     let front = l.front.slice(), back = l.back.slice(); const WF = front.reduce((a, k) => a + W(k) + .28, 0), WB = back.reduce((a, k) => a + W(k) + .28, 0);
     if (flip) { front.reverse(); }
@@ -65,31 +79,41 @@ export function makePlan(spec, seed, R, down) {
       }
       const before = front.slice(0, front.indexOf('stairs')).reduce((a, k) => a + W(k) + .28, 0), wb = back.reduce((a, k) => a + W(k) + .28, 0); fx = sx - before; bx = sx + W('stairs') / 2 - wb / 2; const lo = g0.b0 - .6, hi = g0.b1 + .6 - wb; bx = hi < lo ? (lo + hi) / 2 : Math.min(Math.max(bx, lo), hi);
     }
-    const put = (k, x, row) => { let m = k; if (k === 'stairs') { m = l.n === top && !(N === 1 && base) ? 'stairs2' : l.n === (base ? -1 : 0) ? 'stairs0' : 'stairs1'; if (N === 1 && base && l.n === 0) m = 'stairs2'; if (sx === null) sx = x; } const o = { id: rooms.length, m, kind: R[m].kind, f: l.n, row, x, W: R[m].W }; rooms.push(o); return x + o.W + .28; };
+    const put = (k, x, row) => { let m = k; if (k === 'stairs') { m = l.n === top ? 'stairs2' : l.n === lowest ? 'stairs0' : 'stairs1'; if (sx === null) sx = x; } const o = { id: rooms.length, m, kind: R[m].kind, f: l.n, row, x, W: R[m].W }; rooms.push(o); return x + o.W + .28; };
     const f0 = fx, b0 = bx; for (const k of front) fx = put(k, fx, 1); for (const k of back) bx = put(k, bx, -1);
-    floors.push({ n: l.n, y: l.n * FLOOR, f0, f1: fx - .28, b0, b1: bx - .28, x0: Math.min(f0, b0), x1: Math.max(fx, bx) - .28 });
+    const F = { n: l.n, y: l.n * FLOOR, f0, f1: fx - .28, b0, b1: bx - .28, x0: Math.min(f0, b0), x1: Math.max(fx, bx) - .28 }; floors.push(F);
+    /* a bridge or a control room stands across the head of the corridor and looks ahead */
+    if (l.end) { const o = { id: rooms.length, m: l.end, kind: R[l.end].kind, f: l.n, row: 2, end: 1, x: F.x1 + T, W: R[l.end].W }; rooms.push(o); F.e1 = o.x + D + OUT; }
   }
   const lost = want.filter(k => !rooms.some(o => o.m === k)); if (lost.length && !(down || []).some(k => lost.includes(k))) return makePlan(spec, seed, R, [...(down || []), ...lost]);
   /* centre the house on x = 0 */
-  const g0 = floors[0], cx = (Math.min(g0.f0, g0.b0) + Math.max(g0.f1, g0.b1)) / 2; for (const o of rooms) o.x -= cx; for (const f of floors) for (const k of ['f0', 'f1', 'b0', 'b1', 'x0', 'x1']) f[k] -= cx;
-  const turn = rng(seed ^ 0x51ed270b); for (const o of rooms) if (o.kind !== 'stairs' && o.kind !== 'hall' && turn() < .5) o.flip = 1;
-  const P = { seed, style, look, floors, rooms, N, base: !!base, cars, pool: h.pool !== false, sport: !!h.sport, site: h.site || r.pick(['sea', 'forest', 'hills']), flat: !!h.flat, r, R };
+  const g0 = floors[0], cx = (Math.min(g0.f0, g0.b0) + Math.max(g0.f1, g0.b1)) / 2; for (const o of rooms) o.x -= cx; for (const f of floors) for (const k of ['f0', 'f1', 'b0', 'b1', 'x0', 'x1', 'e1']) if (f[k] != null) f[k] -= cx;
+  const turn = rng(seed ^ 0x51ed270b); for (const o of rooms) if (o.kind !== 'stairs' && o.kind !== 'hall' && !o.end && turn() < .5) o.flip = 1;
+  const world = h.under ? 'under' : pl && pl.world ? pl.world : pl && pl.high ? 'high' : 'land', P = { seed, style, look, floors, rooms, N, base: !!base, cars, pool: world === 'under' || (pl && pl.shell) ? false : pl ? (spec.pool === true || (spec.pool == null && !!pl.pool)) : h.pool !== false, sport: !!h.sport, site: h.site || r.pick(pl && (pl.tall || pl.sign) ? ['city', 'city', 'sea', 'hills'] : ['sea', 'forest', 'hills']), flat: !!h.flat, r, R, place: pl ? h.place : 'home', pl: pl || {}, shell: pl && pl.shell || '', world, tall, ht: (N + tall) * FLOOR };
+  if (world === 'land' && !(h.site) && (P.tall || ['restaurant', 'shop', 'gym', 'salon', 'clinic', 'showroom', 'spa', 'school', 'museum', 'library', 'cinema', 'factory', 'storage', 'mall'].includes(h.place)) && rng(seed ^ 0x77a1)() < .6) P.site = 'city';
+  if (world === 'high') { P.site = 'city'; P.drop = Math.round(r.range(44, 74)); }
   route(P); return P;
 }
 /* room numbers -> house numbers. Rooms on the street side are turned round. */
-export function place(o, x, y, z = 0) { const Y = o.f * FLOOR + z; if (o.flip) x = o.W - x; return o.row < 0 ? [o.x + x, Y, -ZR - y] : [o.x + o.W - x, Y, ZR + y]; }
+export function place(o, x, y, z = 0) { const Y = o.f * FLOOR + z; if (o.end) return [o.x + y, Y, x - o.W / 2]; if (o.flip) x = o.W - x; return o.row < 0 ? [o.x + x, Y, -ZR - y] : [o.x + o.W - x, Y, ZR + y]; }
+
+/* the floor a room covers: [x0, x1, z0, z1] */
+export const area = (o) => o.end ? [o.x, o.x + D, -o.W / 2, o.W / 2] : [o.x, o.x + o.W, o.row < 0 ? -ZR - D : ZR, o.row < 0 ? -ZR : ZR + D];
 
 function route(P) {
   const R = P.R, W = [], S = [], rooms = P.rooms; let lastX = 0, lastF = 0;
   const add = (p, l, o) => W.push(Object.assign({ p, l }, o || {})), stop = (k, o) => S.push(Object.assign({ k, at: W.length }, o || {}));
-  const g = P.floors[0], top = P.floors.filter(f => f.n === P.N - 1)[0], wid = Math.max(g.f1, g.b1) - Math.min(g.f0, g.b0), ht = P.N * FLOOR;
+  const g = P.floors[0], top = P.floors.filter(f => f.n === P.N - 1)[0], wid = Math.max(g.f1, g.b1) - Math.min(g.f0, g.b0), ht = P.N * FLOOR, HT = P.ht;
   const byKind = (k, f) => rooms.filter(o => o.kind === k && (f == null || o.f === f));
   /* 1. once around the whole house, coming down */
-  const a = wid / 2 + 11.5 + P.N, b = ZOUT + 12.5 + P.N, n = 11, mid = [0, ht * .42, 0];
-  const inRoom = P.cars ? byKind('garage', 0)[0] : byKind('hall', 0)[0], ro = R[inRoom.m], slot = ro.slots ? ro.slots[Math.min(ro.slots.length - 1, 0)] : null;
-  const gate = P.cars ? place(inRoom, ro.p[0][0], D) : place(inRoom, 2.3, D), gx = gate[0];
+  const xs = Math.min(...P.floors.map(f => f.x0)), xe = Math.max(...P.floors.map(f => f.e1 || f.x1)), hull = P.hull = P.shell ? { yacht: { s: xs - 16, e: xe + 25 }, sub: { s: xs - 15, e: xe + 4.6 }, station: { s: xs - 24, e: xe + 1.5 } }[P.shell] : null, cx = hull ? hull.cx = (hull.s + hull.e) / 2 : 0, grand = P.pl && (P.pl.dome ? 6 : P.pl.towers ? 9 : P.pl.chimney || P.pl.pitch ? 3 : 0) || 0, big = P.tall * 3.1 + grand + (P.world === 'high' ? 11 : 0), a = (hull ? (hull.e - hull.s) / 2 + 15 : wid / 2 + 11.5 + P.N + big), b = ZOUT + 12.5 + P.N + big + (hull ? { yacht: 25, sub: 13, station: 17 }[P.shell] : 0), n = 11, mid = [0, ht * .42, 0];
+  const nose = P.shell === 'sub' || P.shell === 'station' ? rooms.find(o => o.end && o.f === 0) : null, inRoom = P.cars ? byKind('garage', 0)[0] : nose || byKind('hall', 0)[0] || byKind('lobby', 0)[0] || rooms[0], ro = R[inRoom.m], lob = inRoom.kind === 'lobby', dIn = lob ? 5.8 : 2.3, slot = ro.slots ? ro.slots[Math.min(ro.slots.length - 1, 0)] : null;
+  const gate = P.cars ? place(inRoom, ro.p[0][0], D) : P.shell ? [0, 0, 0] : place(inRoom, dIn, D), gx = gate[0];
   const a0 = .62, turn = 2 * Math.PI - .62 + Math.atan2(gx, b) * -0; stop('approach');
-  for (let i = 0; i < n; i++) { const t = i / (n - 1), an = a0 + turn * t, e = Math.pow(t, 1.5), y = (ht + 5.2) * (1 - e) + 2.4 * e, k = 1 - .10 * Math.sin(Math.PI * t); add([Math.sin(an) * a * k + gx * .6 * e, y, Math.cos(an) * b * k], [mid[0] * (1 - e) + gx * .7 * e, mid[1] * (1 - e) + 1.9 * e, 0], { out: 1, slow: .62 }); }
+  if (P.shell || P.tall || P.world === 'high') { /* ships come to their stern or nose; towers are circled lower, so their height is felt */
+    const A0 = P.shell === 'yacht' ? .9 : nose ? 2.3 : .62, A1 = P.shell === 'yacht' ? 4.712 : nose ? 7.854 : 2 * Math.PI, hi = P.shell ? HT + 7 : P.world === 'high' ? 11 : HT * .62 + 4, endY = P.shell === 'yacht' ? 4.2 : 2.4, mY = P.world === 'high' ? -1 : HT * .45, m = P.shell ? 14 : n, K = P.shell ? .86 : 1;
+    for (let i = 0; i < m; i++) { const t = i / (m - 1), an = A0 + (A1 - A0) * t, e = Math.pow(t, 1.6), up = P.world === 'high' ? -9 * Math.pow(1 - t, 3) * 2 : 0, k = (1 - .08 * Math.sin(Math.PI * t)) * K, zz = Math.cos(an) * b * k; add([cx * (hull ? 1 : 0) + Math.sin(an) * a * k + gx * .6 * e, (hi + up) * (1 - e) + endY * e, zz], [(hull ? cx * (1 - e * .8) + Math.sin(an) * a * .25 * (1 - e) : 0) + gx * .7 * e, mY * (1 - e) + 1.9 * e, 0], { out: 1, slow: P.shell ? .5 : .6 }); }
+  } else for (let i = 0; i < n; i++) { const t = i / (n - 1), an = a0 + turn * t, e = Math.pow(t, 1.5), y = (grand ? ht * .72 + 3.2 : ht + (P.pl.g ? 2.7 : 5.2)) * (1 - e) + 2.4 * e, k = 1 - .10 * Math.sin(Math.PI * t); add([Math.sin(an) * a * k + gx * .6 * e, y, Math.cos(an) * b * k], [mid[0] * (1 - e) + gx * .7 * e, (mid[1] + grand * .28) * (1 - e) + 1.9 * e, 0], { out: 1, slow: .62 }); }
   if (P.cars) {
     stop('garage', { room: inRoom.id }); add([gx, 1.75, ZOUT + 5.5], [gx, 1.35, 0], { out: 1, open: 'garage' });
     /* the cars are shown whole: first from the drive, one after the other, then from the back of the garage */
@@ -97,22 +121,32 @@ function route(P) {
     if (many) { add([gx + dirX * .5, 1.72, ZOUT + 2.5], car(0), { out: 1, slow: 1.25 }); add([gx - dirX * .5, 1.70, ZOUT + 1.9], car(1), { out: 1, slow: 1.25 }); } else add([gx + .9, 1.72, ZOUT + 2.6], car(0), { out: 1, slow: 1.25 });
     const mid = many ? (s[0][0] + s[1][0]) / 2 : s[0][0] > 2 ? .95 : s[0][0] + 1.5 < ro.W - .7 ? s[0][0] + 1.5 : .95; add(place(inRoom, mid, D - .4, 1.62), place(inRoom, many && s[2] ? s[2][0] : mid, many && s[2] ? 2.6 : 0, 1.0), { room: inRoom.id });
     add(place(inRoom, mid, 3.0, EYE), place(inRoom, many && s[2] ? s[2][0] : q, many && s[2] ? 1.4 : 0, 1.05), { room: inRoom.id }); add(place(inRoom, mid, .85, 1.64), s[2] ? car(s.length - 1, .5) : place(inRoom, q, .2, 1.2), { room: inRoom.id, slow: 1.2 }); add(place(inRoom, q, .75, EYE), place(inRoom, q, -3, 1.45), { room: inRoom.id }); lastX = place(inRoom, q, 0)[0];
+  } else if (P.shell === 'yacht') {
+    /* over the stern deck and in through the glass doors at the end of the corridor */
+    const x = g.x0; stop('deck', {}); add([x - 14.5, 3.1, 2.6], [x - 5, .9, -1.5], { out: 1, slow: .9 }); add([x - 9, 1.9, 2.4], [x, 1.2, -1.2], { out: 1, slow: 1.1 }); add([x - 2.6, 1.66, .25], [x + 5, 1.45, 0], { out: 1, slow: 1.1 }); add([x + .9, EYE, 0], [x + 8, 1.45, 0], { hall: 0 }); lastX = x + .9; P.stern = 1;
+  } else if (nose) {
+    /* in through the big window at the head, over the desks, a look ahead, then down the corridor */
+    const o = nose, c = o.W / 2, q = (x, y, z = EYE) => place(o, x, y, z); stop(o.kind, { room: o.id }); add([o.x + D + 7.5, 2.1, .4], [o.x, 1.4, 0], { out: 1, slow: .8 }); add([o.x + D + 1.3, 1.86, .1], [o.x, 1.4, 0], { out: 1, slow: 1.1, room: o.id });
+    add(q(c, D - 1.2, 1.78), q(c - .4, 0, 1.3), { room: o.id, slow: 1.1 }); add(q(c + 1.3, 3.0), q(c - 5.6, 2.2, 1.15), { room: o.id, slow: 1.2 }); add(q(c + .9, 1.8), q(c - 3.5, D + 3, 1.3), { room: o.id, slow: 1.2 }); add(q(c, 1.2), q(c + 1.2, D + 6, 1.45), { room: o.id, slow: 1.3 }); add(q(c - .5, 1.3), q(c + 5.5, 3.2, 1.2), { room: o.id, slow: 1.2 }); add(q(c, .9), q(c, -4, 1.45), { room: o.id }); lastX = o.x - .5; P.nose = o.id;
+  } else if (lob) {
+    const o = inRoom, q = (x, y, z = EYE) => place(o, x, y, z), w = R[o.m].w[0], n2 = w[4], pw = (w[1] - w[0]) / n2, i = Math.floor((dIn - w[0]) / pw); o.exit = { i, x: w[0] + pw * (i + .5), pw, n: n2 };
+    stop('entrance', { room: o.id }); add([gx, 1.72, ZOUT + 4.6], [gx, 1.6, 0], { out: 1, slow: .9 }); stop('lobby', { room: o.id }); add(q(5.84, D + .1), q(7.0, 2.6, 1.3), { room: o.id }); add(q(5.55, 4.5), q(8.7, 3.0, 1.45), { room: o.id, slow: 1.2 }); add(q(4.75, 2.75), q(8.7, 3.2, 1.4), { room: o.id, slow: 1.1 }); add(q(4.5, 2.3), q(1.6, 4.5, .8), { room: o.id, slow: 1.2 }); add(q(3.0, 1.5), q(2.5, -3, 1.45), { room: o.id }); add(q(2.5, .6), q(2.5, -3, 1.45), { room: o.id }); lastX = q(2.5, 0)[0];
   } else {
     stop('entrance', { room: inRoom.id }); add([gx, 1.72, ZOUT + 4.2], [gx, 1.5, 0], { out: 1, open: 'door' }); add(place(inRoom, 2.3, D + .1, EYE), place(inRoom, 2.3, -3, 1.45), { room: inRoom.id }); add(place(inRoom, 2.3, 3.0, EYE), place(inRoom, 2.5, -3, 1.45), { room: inRoom.id }); add(place(inRoom, 2.3, .6, EYE), place(inRoom, 2.3, -3, 1.45), { room: inRoom.id }); lastX = place(inRoom, 2.3, 0)[0];
   }
   /* along the hall from x0 to x1 */
   const hall = (x1, f, next) => { const y = f * FLOOR + EYE, d = x1 - lastX, s = Math.sign(d) || 1; if (Math.abs(d) > 2.3) { add([lastX + s * Math.min(.75, Math.abs(d) * .3), y, 0], [lastX + s * 6, y - .1, 0], { hall: f }); if (Math.abs(d) > 5) add([(lastX + x1) / 2, y, 0], [x1 + s * 2.5, y - .12, 0], { hall: f }); add([x1 - s * .75, y, 0], [x1 + s * .8, y - .12, next * 2.2], { hall: f }); } else add([(lastX + x1) / 2, y, 0], [x1, y - .12, next * 4], { hall: f }); lastX = x1; };
-  const visit = (o, key) => { const q = R[o.m], p = q.p; if (!p.length) return; const e = place(o, p[0][0], 0); hall(e[0], o.f, o.row); stop(key, { room: o.id }); p.forEach((w, i) => { if (i === 0) { add(place(o, w[0], -.35, EYE), place(o, w[2], w[3], w[4]), { room: o.id }); return; } const end = i === p.length - 1, low = (o.kind === 'bath' && i > 0 && !end) ? 1.45 : EYE; add(place(o, w[0], w[1], low), place(o, w[2], w[3], w[4]), { room: o.id, slow: end ? 1 : 1.15 }); }); lastX = place(o, p[p.length - 1][0], 0)[0]; };
+  const visit = (o, key) => { const q = R[o.m], p = q.p; if (!p.length) return; const e = place(o, p[0][0], 0); hall(o.end ? e[0] - .5 : e[0], o.f, o.end ? 0 : o.row); stop(key, { room: o.id }); p.forEach((w, i) => { if (i === 0) { add(place(o, w[0], -.35, EYE), place(o, w[2], w[3], w[4]), { room: o.id }); return; } const end = i === p.length - 1, low = (o.kind === 'bath' && i > 0 && !end) ? 1.45 : EYE; add(place(o, w[0], w[1], low), place(o, w[2], w[3], w[4]), { room: o.id, slow: end ? 1 : 1.15 }); }); lastX = place(o, p[p.length - 1][0], 0)[0] - (o.end ? .5 : 0); };
   const climb = (f, dir) => { const s = rooms.filter(o => o.kind === 'stairs' && o.f === f)[0]; /* the flight between f and f+1 */ const pts = [[.74, .25, 0, [.8, 4.6, 1.5]], [.74, 1.2, .02, [.8, 5.2, 2.2]], [.74, 3.4, 1.18, [1.1, 6.0, 2.9]], [.95, 4.85, 1.65, [2.4, 5.6, 3.1]], [2.45, 4.9, 1.65, [2.7, 2.0, 3.3]], [2.66, 3.3, 2.13, [2.7, 0, 4.3]], [2.66, 1.25, 3.28, [2.7, -2.5, 4.75]], [2.66, .25, 3.3, [2.5, -4, 4.8]]];
     const down = [[2.66, .25, 3.3, [2.6, 4.2, 3.9]], [2.66, 1.25, 3.28, [2.6, 4.6, 2.9]], [2.66, 3.3, 2.13, [2.5, 6.0, 2.5]], [2.45, 4.85, 1.65, [1.2, 5.4, 2.6]], [.95, 4.9, 1.65, [.7, 2.0, 1.7]], [.74, 3.4, 1.18, [.7, 0, 1.3]], [.74, 1.25, .05, [.8, -2.5, 1.4]], [.74, .25, 0, [1, -4, 1.45]]];
     const Q = dir > 0 ? pts : down, e = place(s, Q[0][0], 0); hall(e[0], dir > 0 ? f : f + 1, s.row); stop(dir > 0 ? 'stairs' : 'down', { room: s.id, f }); for (const q of Q) add(place(s, q[0], q[1], q[2] + EYE), place(s, ...q[3]), { room: s.id, slow: 1.25 }); lastX = place(s, Q[Q.length - 1][0], 0)[0]; };
   /* 2. every room, floor by floor, nearest next */
   const key = (o, c) => o.kind === 'bed' ? (c.bed++ === 0 ? 'master' : 'bedroom') : o.kind; const count = { bed: 0 };
   let out = null;
-  const tour = (f, lastOut) => { let L = rooms.filter(o => o.f === f && !['stairs', 'garage', 'hall'].includes(o.kind)); const order = []; if (lastOut) { const c = L.filter(o => o.row < 0 && R[o.m].w.some(w => w[2] < .05 && !w[5])); out = c.sort((a, b) => (a.kind === 'living' || a.kind === 'bed' ? 0 : 1) - (b.kind === 'living' || b.kind === 'bed' ? 0 : 1))[0]; L = L.filter(o => o !== out); } let x = lastX; if (f === 0 && P.N > 1) { const i = L.findIndex(o => o.kind === 'living'); if (i >= 0) { order.push(L[i]); x = L[i].x + L[i].W / 2; L.splice(i, 1); } } while (L.length) { L.sort((a, b) => Math.abs(a.x + a.W / 2 - x) - Math.abs(b.x + b.W / 2 - x)); const o = L.shift(); order.push(o); x = o.x + o.W / 2; } for (const o of order) visit(o, key(o, count)); };
-  if (P.cars) { /* a look at the entrance on the way */ const o = byKind('hall', 0)[0], x = place(o, 2.3, 0)[0]; hall(x, 0, 1); stop('entrance', { room: o.id }); add([x, EYE, -.35], place(o, 2.3, 5, 1.35), { hall: 0, slow: 1.2 }); add([x + (x > 0 ? -.5 : .5), EYE, 0], [x + (x > 0 ? -5 : 5), EYE, 0], { hall: 0 }); lastX = x; }
+  const tour = (f, lastOut) => { let L = rooms.filter(o => o.f === f && !['stairs', 'garage', 'hall'].includes(o.kind) && o !== inRoom); const order = []; if (lastOut) { const c = L.filter(o => o.row < 0 && R[o.m].w.some(w => w[2] < .05 && !w[5])); out = c.sort((a, b) => (a.kind === 'living' || a.kind === 'bed' ? 0 : 1) - (b.kind === 'living' || b.kind === 'bed' ? 0 : 1))[0]; L = L.filter(o => o !== out); } let x = lastX; if (f === 0 && P.N > 1) { const i = L.findIndex(o => o.kind === 'living'); if (i >= 0 && !P.pl.g) { order.push(L[i]); x = L[i].x + L[i].W / 2; L.splice(i, 1); } } const mx = (o) => o.end ? o.x + 1 : o.x + o.W / 2; while (L.length) { L.sort((a, b) => Math.abs(mx(a) - x) - Math.abs(mx(b) - x)); const o = L.shift(); order.push(o); x = mx(o); } for (const o of order) visit(o, key(o, count)); };
+  if (P.cars && !P.pl.g) { /* a look at the entrance on the way */ const o = byKind('hall', 0)[0], x = place(o, 2.3, 0)[0]; hall(x, 0, 1); stop('entrance', { room: o.id }); add([x, EYE, -.35], place(o, 2.3, 5, 1.35), { hall: 0, slow: 1.2 }); add([x + (x > 0 ? -.5 : .5), EYE, 0], [x + (x > 0 ? -5 : 5), EYE, 0], { hall: 0 }); lastX = x; }
   tour(0, P.N === 1);
-  if (P.base) { climb(-1, -1); tour(-1); climb(-1, 1); }
+  const deep = -Math.min(...P.floors.map(f => f.n)); for (let d = 1; d <= deep; d++) { climb(-d, -1); tour(-d); } for (let d = deep; d > 0; d--) climb(-d, 1);
   for (let f = 1; f < P.N; f++) { climb(f - 1, 1); tour(f, f === P.N - 1); }
   /* 3. out through the glass, over the garden and up */
   const q = R[out.m], w = q.w.filter(w => w[2] < .05 && !w[5])[0], nP = w[4] || Math.max(1, Math.round((w[1] - w[0]) / 1.5)), pw = (w[1] - w[0]) / nP; visitOut();
@@ -121,12 +155,17 @@ function route(P) {
     const c = w[0] + pw * (best + .5); out.exit = { i: best, x: c, pw, n: nP }; P.exit = { room: out.id, x: place(out, c, D)[0], f: out.f };
     inner.forEach((v, i) => add(i ? place(out, v[0], v[1], EYE) : place(out, v[0], v[1], EYE), place(out, v[2], v[3], v[4]), { room: out.id, slow: 1.15 })); W.splice(W.length - inner.length, 0, { p: place(out, p[0][0], -.35, EYE), l: place(out, p[0][2], p[0][3], p[0][4]), room: out.id }); S[S.length - 1].at = W.length - inner.length - 1;
     add(place(out, c, D - .75, EYE), place(out, c, D + 9, 1.3), { room: out.id }); stop(out.f ? 'balcony' : 'terrace', {}); const X = place(out, c, 0)[0], y = out.f * FLOOR; add([X, y + EYE, -ZOUT - .85], [X * .6, y + .6, -ZOUT - 16], { out: 1, room: out.id, slow: 1.2 });
+    if (P.shell) { /* away from the ship: along its side, then up */
+      const d = X > 0 ? -1 : 1, mx = cx; stop({ yacht: 'sea', sub: 'deep', station: 'space' }[P.shell], {}); add([X + d * 4, y + 2.4, -ZOUT - 9], [X - d * 3, y + .6, -ZOUT * .6], { out: 1, slow: .8 }); add([mx * .5 + X * .4 + d * a * .42, HT * .8, -b * .96], [mx * .4 - d * 4, HT * .4, 0], { out: 1, slow: .7 });
+      stop('finale', {}); add([mx + d * a * .80, HT + 3.5, -b * 1.02], [mx, HT * .3, 0], { out: 1, slow: .6 }); add([mx + d * a * .98, HT + 10, -b * .66], [mx, 0, 0], { out: 1, slow: .6 }); P.poolX = 0; return;
+    }
     const px = P.poolX = P.pool ? Math.max(g.b0 + 5, Math.min(g.b1 - 5, (g.b0 + g.b1) / 2)) : (g.b0 + g.b1) / 2; const s = X > px ? 1 : -1;
     if (out.f) { add([X + s * 1.2, y + 3.0, -ZOUT - 6], [px, .2, -ZOUT - 10], { out: 1, slow: .8 }); stop(P.pool ? 'terrace' : 'garden', {}); }
     add([px + s * 9.5, 2.5, -ZOUT - 13], [px - s * 2, .8, -ZOUT - 3], { out: 1, slow: .8 }); add([px + s * 1, 2.2, -ZOUT - 17.5], [px, 2.0, 0], { out: 1, slow: .8 });
-    stop('finale', {}); add([-s * a * .62, ht * .6 + 3.5, -b * 1.02], [0, ht * .4, 0], { out: 1, slow: .62 }); add([-s * a * .35, ht + 8, -b * 1.38], [0, ht * .35, 0], { out: 1, slow: .62 });
+    if (P.pl.pitch) { const Zc = -ZOUT - 42; stop('pitch', {}); add([6, 3.4, Zc + 24], [-6, 1.6, Zc - 20], { out: 1, slow: .75 }); add([-10, 4.6, Zc + 8], [22, 3, Zc - 20], { out: 1, slow: .8 }); stop('finale', {}); add([-25, 12, Zc + 20], [4, 0, Zc - 4], { out: 1, slow: .6 }); add([22, 21, Zc + 33], [0, 0, Zc], { out: 1, slow: .6 }); return; }
+    stop('finale', {}); if (P.tall) { add([-s * a * .66, HT * .45 + 3, -b * 1.05], [0, HT * .42, 0], { out: 1, slow: .6 }); add([-s * a * .42, HT * .86 + 4, -b * 1.42], [0, HT * .46, 0], { out: 1, slow: .6 }); return; } add([-s * a * .62, ht * .6 + 3.5, -b * 1.02], [0, ht * .4, 0], { out: 1, slow: .62 }); add([-s * a * .35, ht + 8, -b * 1.38], [0, ht * .35, 0], { out: 1, slow: .62 });
   }
-  function clear(m, x) { const B = { living1: [[1, 4.6]], living2: [[0, 1.5]], living3: [[4.4, 7]], bed1: [[3.4, 7]], bed3: [[0, 9]], kitchen1: [[4.9, 7]], bed2: [[0, 1.6], [4.3, 6]], bed4: [[0, 1.6], [4.8, 6]] }[m] || []; return !B.some(b => x > b[0] && x < b[1]); }
+  function clear(m, x) { const B = { rest1: [[0, 4.3], [5.2, 11]], desks: [[0, 5.2], [9, 11]], gallery: [[0, 4.6], [5.8, 11]], throne: [[0, 4.7], [5.8, 7.2], [8.4, 13]], living1: [[1, 4.6]], living2: [[0, 1.5]], living3: [[4.4, 7]], bed1: [[3.4, 7]], bed3: [[0, 9]], kitchen1: [[4.9, 7]], bed2: [[0, 1.6], [4.3, 6]], bed4: [[0, 1.6], [4.8, 6]] }[m] || []; return !B.some(b => x > b[0] && x < b[1]); }
   /* how long each step takes: by distance, calmer where there is something to see */
   let t = 0; W.forEach((q, i) => { if (i) { const p = W[i - 1], d = Math.hypot(q.p[0] - p.p[0], q.p[1] - p.p[1], q.p[2] - p.p[2]), y0 = Math.atan2(p.l[0] - p.p[0], p.l[2] - p.p[2]), y1 = Math.atan2(q.l[0] - q.p[0], q.l[2] - q.p[2]); let dy = Math.abs(y1 - y0); if (dy > Math.PI) dy = 2 * Math.PI - dy; t += Math.max(d / (q.out && p.out ? 5.2 : 1.55), dy / 1.05, .25) * ((q.slow || 1) + (p.slow || 1)) / 2; } q.t = t; });
   P.way = W; P.stops = S; P.total = t;
