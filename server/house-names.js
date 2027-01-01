@@ -19,7 +19,7 @@ function pattern(bg, en) {
 }
 // names of one word that the lists in house-places.js do not know
 const NEW = new Set(['townhouse', 'polyclinic', 'inn', 'castle keep', 'casemate', 'shelter']);
-const ROWS = fs.readFileSync(path.join(__dirname, 'house-names.txt'), 'utf8').split('\n').filter(l => l.trim() && l[0] !== '#').map(l => { const [bg, en, kind, mark, want] = l.trim().split('|'), f = bend(bg); return { key: en.toLowerCase().replace(/[^a-z0-9]+/g, '-'), bg, en, kind, mark: mark || '', want: want ? want.split(' ') : [], noun: [en, ...f], plain: !mark && !want && !/[ -]/.test(bg) && !NEW.has(en), rx: pattern(bg, en) }; });
+const ROWS = fs.readFileSync(path.join(__dirname, 'house-names.txt'), 'utf8').split('\n').filter(l => l.trim() && l[0] !== '#').map(l => { const [bg, en, kind0, mark, want] = l.trim().split('|'), [kind, fit] = kind0.split(':'), f = bend(bg); return { key: en.toLowerCase().replace(/[^a-z0-9]+/g, '-'), bg, en, kind, fit: fit || '', mark: mark || '', want: want ? want.split(' ') : [], noun: [en, ...f], plain: !mark && !want && !fit && !/[ -]/.test(bg) && !NEW.has(en), rx: pattern(bg, en) }; });
 const BY = new Map(ROWS.map(r => [r.key, r]));
 // The name that comes first in the words; of two at the same place the longer one. Words the old lists know well (plain) are left to them.
 function find(t) {

@@ -30,6 +30,13 @@ test('the numbers about the forms agree with the engine', async () => {
   for (const m in FORM) { assert.equal(N.FLOORS[m] || 0, FORM[m].n || 0, m); assert.equal(N.WRAP.has(m), !!FORM[m].w, m); }
   for (const k of PL.KINDLIST) { const all = new Set(PL.STOPS2[k].split(' ')); for (let s = 1; s < 30; s++) { const P = makePlan({ v: 2, place: k, floors: 0, cars: 0, want: [] }, s * 7919, ROOMS); assert.ok(P.stops.filter(q => !all.has(q.k) && !['approach', 'finale', 'garden', 'terrace'].includes(q.k)).length < 3, k); } }
 });
+test('a building that only looks like its kind has rooms of its own', async () => {
+  const { PROG } = await import('../house/places.js'), { makePlan } = await import('../house/plan.js'), has = (t, re) => { for (let s = 1; s <= 12; s++) { const P = makePlan(tourConfig({ ask: askOf(t, s * 17) }).house, s * 17, ROOMS); if (P.pool || P.rooms.some(o => re.test(o.m))) return true; } return false; };
+  for (const r of N.ROWS) if (r.fit) assert.ok(PROG[r.fit] && PL.FITS[r.fit], r.key);
+  for (const t of ['парламент', 'президентство', 'обреден дом']) assert.ok(!has(t, /^(bed|kids|garage|lounge)/), t);
+  for (const t of ['крипта', 'катакомби']) assert.ok(!has(t, /^(bed|kids|garage|cinema|gym|living|kitchen)/), t);
+  for (const t of ['лаборатория', 'химическа лаборатория', 'мелница', 'електроцентрала', 'оранжерия']) assert.ok(!has(t, /^(clinic|works|salon|gallery|lounge)/), t);
+});
 test('a bar only where it belongs or where it was asked for', async () => {
   const { makePlan } = await import('../house/plan.js'), bars = (t) => { let n = 0; for (let s = 1; s <= 12; s++) { const a = askOf(t, s * 31), P = makePlan(tourConfig({ ask: a }).house, s * 31, ROOMS); if (P.rooms.some(o => o.kind === 'lounge')) n++; } return n; };
   for (const t of ['джамия', 'църква', 'фирма за строителство', 'офис', 'училище', 'болница', 'магазин', 'музей', 'библиотека', 'фабрика', 'склад', 'гараж', 'бункер', 'замък', 'вила', 'къща', 'кафене', 'пекарна', 'mosque', 'bank', 'gym']) assert.equal(bars(t), 0, t);
@@ -38,7 +45,7 @@ test('a bar only where it belongs or where it was asked for', async () => {
 });
 test('cars only where they belong or when they are asked for', () => {
   for (const t of ['иглу', 'къща на дърво', 'джамия', 'офис', 'вятърна мелница', 'театър']) assert.equal(askOf(t, 3).cars, 0, t);
-  assert.equal(askOf('къща на дърво с гараж за 2 коли', 3).cars, 2); assert.equal(askOf('джамия с гараж за 3 коли', 3).cars, 3); assert.ok(askOf('автосервиз', 3).cars > 1);
+  assert.equal(askOf('къща на дърво с гараж за 2 коли', 3).cars, 2); assert.equal(askOf('джамия с гараж за 3 коли', 3).cars, 3); assert.ok(askOf('автосервиз', 3).cars > 1); assert.deepEqual(['вила с 5 коли', 'хотел с 5 коли', 'вила с 12 коли', 'палат с 7 коли'].map(t => askOf(t, 3).cars), [5, 5, 12, 7]); assert.deepEqual(['гараж с 1 кола', 'гараж за 10 коли', 'garage for 15 cars', 'гараж за 100 коли'].map(t => askOf(t, 3).cars), [1, 10, 15, 20]);
   assert.deepEqual([...new Set(askOf('пожарна', 3).carKinds)], ['boxy', 'suv']);
 });
 test('the name that leads wins, one that is only near or inside does not', () => {
