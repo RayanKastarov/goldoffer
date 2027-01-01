@@ -17,3 +17,8 @@ test('a building named in the visitor\'s language is built, with the screen in t
   assert.equal(P.english('a mosque', 'en'), 'a mosque'); const tr = TL.reader(P.dict('de')), h = H.housePage({ text: 'mosque', seed: 5, lang: 'de', tr, importmap: '{}' }), c = JSON.parse(h.match(/id="go-villa-cfg">([^<]*)/)[1]); assert.equal(c.name, 'Moschee'); assert.equal(c.tour.words.play, 'Abspielen'); assert.equal(c.tour.back.href, '/tours?lang=de');
   const e1 = JSON.parse(H.housePage({ text: 'mosque', seed: 5, importmap: '{}' }).match(/id="go-villa-cfg">([^<]*)/)[1]); assert.deepEqual(c.tour.house, e1.tour.house);
 });
+test('the other languages are filled at night and come into the menu when they are finished', async () => {
+  const need = Array.from({ length: 150 }, (_, i) => 'w' + i), db = {}; let h = 12; const f = TL.filler({ need, now: () => new Date(Date.UTC(2027, 0, 1, h)), known: async (l) => Object.keys(db[l] || {}), translate: async (l, p) => p.map(x => l + x), save: async (l, s, t) => { (db[l] = db[l] || {})[s] = t; } });
+  assert.equal(await f.step(), ''); h = 22; const a = await f.step(); assert.equal(a, 'zh'); assert.ok(!f.ready.has('zh') && !P.page({ base: '', ready: f.ready }).includes('<option value="zh"')); assert.equal(await f.step(), 'zh'); assert.ok(f.ready.has('zh') && P.page({ base: '', ready: f.ready }).includes('<option value="zh"')); assert.equal(await f.step(), 'hr');
+  const en = P.page({ base: '' }); for (const l of ['en', 'bg', ...TL.WRITTEN]) assert.ok(en.includes('<option value="' + l + '"')); assert.ok(!en.includes('<option value="ja"'));
+});

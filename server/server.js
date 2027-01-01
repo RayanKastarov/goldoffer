@@ -5149,7 +5149,7 @@ app.get('/tours/img/:name', (req, res) => {
 });
 app.get('/tours', async (req, res) => {
   const lang = tourPick(req), own = lang === 'en' || lang === 'bg' || toursLang.WRITTEN.includes(lang), w = own ? {} : await tourWords(lang, toursPage.texts(), 0);
-  res.set({ 'Content-Security-Policy': TOURS_CSP, 'Cache-Control': w.missing && w.missing.length ? 'no-store' : 'public, max-age=600' }).send(toursPage.page({ lang, ...w, none: req.query.none === '1', base: PUBLIC_BASE }));
+  res.set({ 'Content-Security-Policy': TOURS_CSP, 'Cache-Control': w.missing && w.missing.length ? 'no-store' : 'public, max-age=600' }).send(toursPage.page({ lang, ...w, ready: toursMore.ready, none: req.query.none === '1', base: PUBLIC_BASE }));
 });
 app.get('/tours/:key', chatLimiter, async (req, res) => {
   // Every place is built in 3D from the words; every visit gets another one unless the address names it. ?photos=1 is the older walk through example photos.
@@ -5894,14 +5894,14 @@ const i18nFailed = new Map();
 const i18nFailedNow = (k) => { const t = i18nFailed.get(k); if (t && t > Date.now()) return true; if (t) i18nFailed.delete(k); return false; };
 const i18nPause = (why) => { if (i18nPausedUntil < Date.now()) console.warn('Translations paused for 15 minutes:', why); i18nPausedUntil = Date.now() + 15 * 60 * 1000; };
 async function i18nReserve() {
-  const day = new Date().toISOString().slice(0, 10), max = goAiSafeLimit('GO_I18N_DAILY_CALLS', 100, 0, 100000);
+  const day = new Date().toISOString().slice(0, 10), max = goAiSafeLimit('GO_I18N_DAILY_CALLS', 30, 0, 100000) /* the free models allow about 50 requests a day, and the site builder needs its part */;
   try { await GOAiProviderBudget.updateOne({ day }, { $setOnInsert: { calls: 0, reservedOutputTokens: 0 } }, { upsert: true }); } catch (e) { if (e.code !== 11000) throw e; }
   return !!(max && await GOAiProviderBudget.findOneAndUpdate({ day, i18nCalls: { $not: { $gte: max } } }, { $inc: { i18nCalls: 1 } }));
 }
-const { translateCall } = require('./translate-call');
-async function aiTranslateChunk(lang, part, key) {
+const { translateCall, FREE: FREE_MODELS } = require('./translate-call');
+async function aiTranslateChunk(lang, part, key, freeOnly) {
   if (!(await i18nReserve())) { const e = new Error('daily share for translations is used'); e.code = 'GO_I18N_BUDGET'; throw e; }
-  const r = await translateCall(axios.post, process.env, key, {
+  const r = await translateCall(axios.post, freeOnly ? { OPENROUTER_MODEL: FREE_MODELS[0] } : process.env, key, {
     messages: [{ role: 'system', content: `You translate website and app UI text. Translate EVERY string in the JSON array into ${langName(lang)}. The strings can be in any language; if a string is already in ${langName(lang)}, return it unchanged. Keep numbers, currency, emoji, arrows, URLs, emails, brand names (GoldOffer) and {placeholders} as they are. Natural, short wording. Return ONLY a JSON array of strings, same length and same order.` }, { role: 'user', content: JSON.stringify(part) }],
     max_tokens: Math.min(8000, 300 + part.join('').length + part.length * 4), // enough room, or the answer is cut and has to be repeated
     temperature: 0.2
@@ -5912,6 +5912,11 @@ async function aiTranslateChunk(lang, part, key) {
   if (!Array.isArray(arr) || arr.length !== part.length) throw new Error('length mismatch');
   return arr;
 }
+/* the other languages of /tours: free models only, one request every ten minutes in the last hours of the day */
+const toursMore = toursLang.filler({ need: toursPage.texts(), known: async (l, need) => (await I18nCache.find({ lang: l, src: { $in: need } }).select('src').lean()).map(c => c.src),
+  translate: async (l, part) => { const key = process.env.OPENROUTER_API_KEY; return key ? aiTranslateChunk(l, part, key, true) : []; }, save: (l, src, text) => { const t = cleanStr(text, 800); return t ? I18nCache.updateOne({ lang: l, src }, { $set: { text: t } }, { upsert: true }) : null; } });
+setTimeout(() => toursMore.count().catch(() => {}), 20000).unref();
+setInterval(() => toursMore.step().then(l => { if (l) console.info('Tours: words added in', l); }).catch(e => console.warn('Tours: no words today:', e.message)), 10 * 60 * 1000).unref();
 async function translateStrings(lang, strings, seed) {
   const out = Object.assign({}, seed || {});
   const uniq = [...new Set(strings)].filter(x => x && x.length <= 600);

@@ -11,7 +11,8 @@ async function translateCall(post, env, key, body, now = Date.now()) {
   for (const model of open.length ? open : list) {
     /* the free ones like to think first, and would use up the room for the answer */
     const ask = isFree(model) ? { model, ...body, max_tokens: 8000, reasoning: { enabled: false } } : { model, ...body };
-    try { const r = await post('https://openrouter.ai/api/v1/chat/completions', ask, { headers: { Authorization: 'Bearer ' + key }, timeout: 60000 });
+    const send = (q) => post('https://openrouter.ai/api/v1/chat/completions', q, { headers: { Authorization: 'Bearer ' + key }, timeout: 60000 });
+    try { const r = await send(ask).catch(e => { if (!ask.reasoning || !e.response || e.response.status !== 400) throw e; const { reasoning, ...rest } = ask; return send(rest); /* some cannot switch the thinking off */ });
       if (isFree(model) && r && r.data && (r.data.error || (r.data.choices && !String(((r.data.choices[0] || {}).message || {}).content || '').includes(']')))) throw Object.assign(new Error('no answer'), { response: { status: 502 } });
       if (served !== model) { served = model; console.info('Translations: ' + model + ' answers'); } return r; }
     catch (e) {
