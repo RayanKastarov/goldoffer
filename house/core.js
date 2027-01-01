@@ -20,7 +20,7 @@ export function decode(buf) {
 /* One shader for everything inside: real surface x light worked out beforehand + a reflection of the room. */
 export function surface(o) {
   const A = o.kind === 'A', C = o.kind === 'C', m = new THREE.ShaderMaterial({
-    defines: Object.assign({}, A ? { LM: 1 } : {}, C ? { ATL: 1 } : {}, o.map ? { MAP: 1 } : {}, o.env ? { ENV: 1 } : {}, o.flat ? {} : {}),
+    defines: Object.assign({}, A ? { LM: 1 } : {}, C ? { ATL: 1 } : {}, o.map ? { MAP: 1 } : {}, o.env ? { ENV: 1 } : {}, o.tc ? { TC: 1 } : {}),
     uniforms: { map: { value: o.map || null }, lmS: { value: o.lmS || null }, lmL: { value: o.lmL || null }, env: o.env || { value: null }, tint: { value: new THREE.Color(o.tint == null ? 0xffffff : o.tint) }, tile: { value: new THREE.Vector2(1 / (o.tile || 1), 1 / (o.tileV || o.tile || 1)) }, rough: { value: o.rough == null ? .6 : o.rough }, metal: { value: o.metal || 0 }, spec: { value: o.spec == null ? 1 : o.spec }, rs: { value: o.rs || 1 }, rl: { value: o.rl || 1 }, uS: U.S, uL: U.L, bmin: o.bmin || { value: new THREE.Vector3(-5, 0, -5) }, bmax: o.bmax || { value: new THREE.Vector3(5, 3, 5) }, probe: o.probe || { value: new THREE.Vector3(0, 1.5, 0) }, lods: { value: o.lods || 5 }, envOn: o.envOn || { value: 1 } },
     vertexShader: `varying vec3 vW,vN;varying vec2 vU;
 #ifdef LM
@@ -28,11 +28,17 @@ attribute vec2 lm;varying vec2 vL;
 #else
 attribute vec4 cs,cl;varying vec4 vS,vC;
 #endif
+#ifdef TC
+attribute vec4 tc;varying vec4 vT;
+#endif
 void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vU=uv;
 #ifdef LM
 vL=lm;
 #else
 vS=cs;vC=cl;
+#endif
+#ifdef TC
+vT=tc;
 #endif
 gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `precision highp float;varying vec3 vW,vN;varying vec2 vU;uniform sampler2D map,lmS,lmL;uniform samplerCube env;uniform vec3 tint,uS,uL,bmin,bmax,probe;uniform vec2 tile;uniform float rough,metal,spec,rs,rl,lods,envOn;
@@ -40,6 +46,9 @@ gl_Position=projectionMatrix*viewMatrix*w;}`,
 varying vec2 vL;
 #else
 varying vec4 vS,vC;
+#endif
+#ifdef TC
+varying vec4 vT;
 #endif
 vec3 d22(vec3 c,float r){return c*c*(c*.305306011+.682171111)*r+c*.012522878*r;}
 void main(){
@@ -50,16 +59,25 @@ vec3 s=vS.rgb,l=vC.rgb;
 #endif
 vec3 li=pow(s,vec3(2.2))*rs*uS+pow(l,vec3(2.2))*rl*uL;vec3 al=tint;
 #ifdef ATL
-al*=texture2D(map,vU).rgb;float ro=clamp(vS.a,.12,1.),me=vC.a;
+vec3 tx=texture2D(map,vU).rgb;
+#ifdef TC
+/* the cloth of this piece in the colour of the house; wooden and metal legs stay as they are */
+if(vT.a>.004){float y=dot(tx,vec3(.3,.6,.1))/(vT.a*vT.a);tx=mix(tx,vT.rgb*vT.rgb*min(y,2.2),smoothstep(.2,.5,y));}
+#endif
+al*=tx;float ro=clamp(vS.a,.12,1.),me=vC.a;
 #else
 float ro=rough,me=metal;
 #ifdef MAP
 al*=texture2D(map,vU*tile).rgb;
 #endif
 #endif
-vec3 col=al*li*(1.-me);
+vec3 col=al*li*(1.-me);vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),0.);
+#ifndef LM
+/* small dark things keep a light edge, so their shape can be read */
+col+=(li+.05*(uS+uL))*(1.-me)*(1.-smoothstep(0.,.15,dot(al,vec3(.333))))*(.022+.13*(1.-nv)*(1.-nv)*(1.-nv));
+#endif
 #ifdef ENV
-if(envOn>.5){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=max(dot(N,V),0.);vec3 R=reflect(-V,N);R+=step(abs(R),vec3(1e-4))*1e-4;vec3 a=(bmax-vW)/R,b=(bmin-vW)/R,c=max(a,b);float d=max(0.,min(c.x,min(c.y,c.z)));vec3 P=vW+R*d-probe;
+if(envOn>.5){vec3 R=reflect(-V,N);R+=step(abs(R),vec3(1e-4))*1e-4;vec3 a=(bmax-vW)/R,b=(bmin-vW)/R,c=max(a,b);float d=max(0.,min(c.x,min(c.y,c.z)));vec3 P=vW+R*d-probe;
 vec3 F0=mix(vec3(.04*spec),al,me);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.)*min(spec,1.);float occ=clamp(dot(li,vec3(.45)),0.15,1.);col+=textureCubeLodEXT(env,P,ro*lods).rgb*F*mix(occ,1.,me*.5);}
 #endif
 gl_FragColor=vec4(col,1.);

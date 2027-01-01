@@ -12,10 +12,12 @@ test('the description decides the house, with spelling mistakes too', () => {
   const a = askOf('i want a villa with 3flors and garage with 2aupercars and a big pool and to look realistic', 1);
   assert.deepEqual([a.floors, a.cars, a.carKinds, a.pool, a.bunker], [3, 2, ['super', 'super'], true, false]);
   const b = askOf('вила до морето с басеин и 4 спални, кино и фитнес, бяла кухня', 1); assert.deepEqual([b.site, b.pool, b.beds, b.want, b.colors.kitchen], ['sea', true, 4, ['cinema', 'gym'], COLORS.white]);
-  const c = askOf('a modern black villa in the forest with a red ferrari and a white jeep, green kitchen', 1); assert.deepEqual([c.style, c.site, c.carKinds, c.colors.facade, c.colors.kitchen], ['dark', 'forest', ['super', 'suv'], COLORS.black, COLORS.green]); assert.ok(c.carColors[0] !== c.carColors[1] && c.carColors.every(x => x != null));
+  const c = askOf('a modern black villa in the forest with a red ferrari and a white jeep, green kitchen', 1); assert.deepEqual([c.style, c.site, c.carKinds, c.colors.facade, c.colors.kitchen], ['dark', 'forest', ['super1', 'suv'], COLORS.black, COLORS.green]); assert.ok(c.carColors[0] !== c.carColors[1] && c.carColors.every(x => x != null));
   const d = askOf('къщата да е синя, покривът да е черен, без гараж', 1); assert.deepEqual([d.colors.facade, d.colors.roof, d.cars], [COLORS.blue, COLORS.black, 0]);
   const e = askOf('wooden chalet in the snow, 2 bedrooms, no pool', 1); assert.deepEqual([e.style, e.site, e.pool, e.beds], ['chalet', 'snow', false, 2]);
-  assert.equal(askOf('двуетажна къща с джип и две ферарита', 1).carKinds.join(), 'super,super,suv');
+  assert.equal(askOf('двуетажна къща с джип и две ферарита', 1).carKinds.join(), 'super1,super1,suv');
+  /* one named make is one car, with the shape and the colour people expect of it */
+  const f = askOf('вила с ферари и кабрио', 1); assert.deepEqual([f.cars, f.carKinds, f.carColors[0]], [2, ['super1', 'cabrio'], 0xa30a0a]); assert.equal(askOf('house with a black g-class and a classic car', 1).carKinds.join(), 'boxy,classic');
 });
 test('every colour goes to the part it was said for', () => {
   const c = (t) => askOf(t, 1).colors, { red, green, blue, black, white, darkwood } = COLORS;

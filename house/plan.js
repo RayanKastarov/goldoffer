@@ -72,11 +72,12 @@ export function makePlan(spec, seed, R, down) {
   const lost = want.filter(k => !rooms.some(o => o.m === k)); if (lost.length && !(down || []).some(k => lost.includes(k))) return makePlan(spec, seed, R, [...(down || []), ...lost]);
   /* centre the house on x = 0 */
   const g0 = floors[0], cx = (Math.min(g0.f0, g0.b0) + Math.max(g0.f1, g0.b1)) / 2; for (const o of rooms) o.x -= cx; for (const f of floors) for (const k of ['f0', 'f1', 'b0', 'b1', 'x0', 'x1']) f[k] -= cx;
+  const turn = rng(seed ^ 0x51ed270b); for (const o of rooms) if (o.kind !== 'stairs' && o.kind !== 'hall' && turn() < .5) o.flip = 1;
   const P = { seed, style, look, floors, rooms, N, base: !!base, cars, pool: h.pool !== false, sport: !!h.sport, site: h.site || r.pick(['sea', 'forest', 'hills']), flat: !!h.flat, r, R };
   route(P); return P;
 }
 /* room numbers -> house numbers. Rooms on the street side are turned round. */
-export function place(o, x, y, z = 0) { const Y = o.f * FLOOR + z; return o.row < 0 ? [o.x + x, Y, -ZR - y] : [o.x + o.W - x, Y, ZR + y]; }
+export function place(o, x, y, z = 0) { const Y = o.f * FLOOR + z; if (o.flip) x = o.W - x; return o.row < 0 ? [o.x + x, Y, -ZR - y] : [o.x + o.W - x, Y, ZR + y]; }
 
 function route(P) {
   const R = P.R, W = [], S = [], rooms = P.rooms; let lastX = 0, lastF = 0;
@@ -91,9 +92,11 @@ function route(P) {
   for (let i = 0; i < n; i++) { const t = i / (n - 1), an = a0 + turn * t, e = Math.pow(t, 1.5), y = (ht + 5.2) * (1 - e) + 2.4 * e, k = 1 - .10 * Math.sin(Math.PI * t); add([Math.sin(an) * a * k + gx * .6 * e, y, Math.cos(an) * b * k], [mid[0] * (1 - e) + gx * .7 * e, mid[1] * (1 - e) + 1.9 * e, 0], { out: 1, slow: .62 }); }
   if (P.cars) {
     stop('garage', { room: inRoom.id }); add([gx, 1.75, ZOUT + 5.5], [gx, 1.35, 0], { out: 1, open: 'garage' });
-    add([gx, 1.5, ZOUT - 1.2], [gx, 1.15, 0], { room: inRoom.id }); const s = ro.slots, side = s.length > 1 ? 1 : 0;
-    const c = place(inRoom, s[side][0], 3.3), c0 = place(inRoom, s[0][0], 3.3); add(place(inRoom, s.length > 1 ? 3.62 : 1.02, 3.6, EYE), [c[0], .8, c[2] - .3], { room: inRoom.id, slow: 1.3 });
-    add(place(inRoom, s.length > 1 ? 3.62 : 1.0, 1.0, EYE), [c0[0], .75, c0[2] + .6], { room: inRoom.id, slow: 1.2 }); const q = (ro.o[0][0] + ro.o[0][1]) / 2; add(place(inRoom, q, .75, EYE), place(inRoom, q, -3, 1.45), { room: inRoom.id }); lastX = place(inRoom, q, 0)[0];
+    /* the cars are shown whole: first from the drive, one after the other, then from the back of the garage */
+    const s = ro.slots, car = (i, h) => { const c = place(inRoom, s[i][0], s[i][1]); return [c[0], h == null ? .72 : h, c[2]]; }, many = s.length > 1, dirX = many ? Math.sign(car(1)[0] - car(0)[0]) : 1, q = (ro.o[0][0] + ro.o[0][1]) / 2;
+    if (many) { add([gx + dirX * .5, 1.72, ZOUT + 2.5], car(0), { out: 1, slow: 1.25 }); add([gx - dirX * .5, 1.70, ZOUT + 1.9], car(1), { out: 1, slow: 1.25 }); } else add([gx + .9, 1.72, ZOUT + 2.6], car(0), { out: 1, slow: 1.25 });
+    const mid = many ? (s[0][0] + s[1][0]) / 2 : s[0][0] > 2 ? .95 : s[0][0] + 1.5 < ro.W - .7 ? s[0][0] + 1.5 : .95; add(place(inRoom, mid, D - .4, 1.62), place(inRoom, many && s[2] ? s[2][0] : mid, many && s[2] ? 2.6 : 0, 1.0), { room: inRoom.id });
+    add(place(inRoom, mid, 3.0, EYE), place(inRoom, many && s[2] ? s[2][0] : q, many && s[2] ? 1.4 : 0, 1.05), { room: inRoom.id }); add(place(inRoom, mid, .85, 1.64), s[2] ? car(s.length - 1, .5) : place(inRoom, q, .2, 1.2), { room: inRoom.id, slow: 1.2 }); add(place(inRoom, q, .75, EYE), place(inRoom, q, -3, 1.45), { room: inRoom.id }); lastX = place(inRoom, q, 0)[0];
   } else {
     stop('entrance', { room: inRoom.id }); add([gx, 1.72, ZOUT + 4.2], [gx, 1.5, 0], { out: 1, open: 'door' }); add(place(inRoom, 2.3, D + .1, EYE), place(inRoom, 2.3, -3, 1.45), { room: inRoom.id }); add(place(inRoom, 2.3, 3.0, EYE), place(inRoom, 2.5, -3, 1.45), { room: inRoom.id }); add(place(inRoom, 2.3, .6, EYE), place(inRoom, 2.3, -3, 1.45), { room: inRoom.id }); lastX = place(inRoom, 2.3, 0)[0];
   }
