@@ -4790,7 +4790,7 @@ app.post('/api/ai/tour-create', authenticateToken, goTourLimiter, async (req, re
     const opts = (req.body.fmtOpts && typeof req.body.fmtOpts === 'object') ? req.body.fmtOpts : {};
     const shotCount = Math.min(6, Math.max(4, parseInt(opts.shots, 10) || 6));
     const aspect = opts.orientation === 'vertical' ? '9:16' : '16:9';
-    const lang = goAiWebsiteLanguage(req.body.lang, description + ' ' + name);
+    const lang = goAiWebsiteLanguage(req.body.lang, description + '\n' + name);
     let languageName = 'English';
     try { languageName = new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) {}
     spent = await spendCredits(root, GO_TOUR_POINTS);
@@ -5026,7 +5026,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
       if (doc && doc.data) photos.push({ buf: Buffer.from(doc.data.buffer || doc.data), mime: doc.contentType || 'image/jpeg' });
     }
     const opts = (req.body.fmtOpts && typeof req.body.fmtOpts === 'object') ? req.body.fmtOpts : {};
-    const lang = goAiWebsiteLanguage(req.body.lang, description + ' ' + name);
+    const lang = goAiWebsiteLanguage(req.body.lang, description + '\n' + name);
     let languageName = 'English';
     try { languageName = new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) {}
     if (look === 'photos') {
@@ -5087,6 +5087,7 @@ app.post('/api/ai/ptour-create', authenticateToken, goPtourLimiter, async (req, 
 });
 const GO_PTOUR_BG = { 'Make your own': 'Направи своя', 'All tours': 'Всички разходки', 'Your name': 'Твоето име', 'Your email': 'Твоят имейл', 'Your question': 'Твоят въпрос', 'Send the question': 'Изпрати въпроса', 'Example photos': 'Примерни снимки', 'Made with ': 'Направено с ', 'Scroll to walk in': 'Скролни, за да влезеш', 'Auto-play': 'Пусни сам', 'Share': 'Сподели', 'Enquire': 'Попитай', 'The end': 'Край', 'Walk again': 'Отначало', 'Example photos from Unsplash.': 'Примерни снимки от Unsplash.', 'They show this kind of place, not this exact one.': 'Показват подобно място, а не точно това.', 'The other pictures were created by AI.': 'Другите снимки са създадени от AI.', 'The pictures were created by AI from the description.': 'Снимките са създадени от AI по описанието.' };
 const { tourEdit, shown: shownScenes } = require('./tour-edit');
+const { writtenLanguage } = require('./written-lang');
 function goPtourPage(req, res, site) {
   const t = site.aiPage.tour || {};
   const base = '/site/' + encodeURIComponent(site.slug) + '/tour/img/';
@@ -6945,7 +6946,7 @@ async function goAiChatCompletion(key, request, timeout=100000) {
 // Resolve the language for the generated site. The user's chosen language takes priority;
 // auto detection relies on recognizable script and avoids guessing from ambiguous Latin letters.
 function goAiWebsiteLanguage(lang, input) {
-  const chosen=String(lang || 'en').trim();
+  const chosen=String(lang || writtenLanguage(input) || 'en').trim();
   if (chosen !== 'auto' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$/.test(chosen)) return chosen;
   const txt=String(input || '').trim();
   if (/\p{Script=Han}/u.test(txt)) return 'zh';
@@ -7226,7 +7227,7 @@ app.post('/api/ai/site-generate', authenticateToken, aiSiteLimiter, (req,res,nex
         return res.status(403).json({ message:'One of the media files does not belong to your account. Re-upload it.' });
     }
     const autoLanguage = req.body.lang === 'auto';
-    let lang = goAiWebsiteLanguage(req.body.lang, desc + ' ' + name);
+    let lang = goAiWebsiteLanguage(req.body.lang, desc + '\n' + name);
     let languageName = autoLanguage
       ? 'the language of the original customer description (detect it from the text; if truly ambiguous, use English)'
       : (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || lang; } catch (e) { return lang; } })();

@@ -130,6 +130,13 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
     assert.equal((await call('GET', '/review/' + 'cd'.repeat(12))).status, 404);
   });
 
+  await t.test('a site described in Bulgarian is in English unless Bulgarian is asked for', async () => {
+    for (const [body, lang, first] of [[{ description: 'искам вила на 2 етажа с гараж и басейн' }, 'en', 'Arrival'], [{ description: 'искам вила на 2 етажа с басейн, сайтът да е на български' }, 'bg', 'Пристигане']]) {
+      const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Villa Lang', ...body } }); assert.equal(r.status, 200, r.text);
+      const u = await users.findOne({ slug: r.json.slug }), html = (await call('GET', '/site/' + r.json.slug)).text, cfg = JSON.parse(html.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]);
+      assert.equal(u.siteLang, lang); assert.equal(cfg.tour.texts.approach[0], first); await users.deleteOne({ _id: u._id });
+    }
+  });
   await t.test('a house tour has the floors and cars from the words and works when the AI does not answer', async () => {
     const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
     const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Villa Denis', description: 'i want 3flors tuor with garage and 2 supercars in it', lang: 'en' } });

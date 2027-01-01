@@ -64,3 +64,9 @@ test('paid plan follows the subscription, not the old payment', async () => {
   assert.equal((await checkoutEntitlement(stripe('active'), { ...paid, subscription: null }, plans)).live, false);
   await assert.rejects(checkoutEntitlement({ subscriptions: { retrieve: async () => { throw new Error('down'); } } }, paid, plans));
 });
+
+test('a new website is in English unless a language is written', () => {
+  const { writtenLanguage: w } = require('../server/written-lang');
+  for (const t of ['искам вила с басейн и гараж', 'Bulgarian restaurant in Sofia', 'магазин на български продукти', 'a shop in german style', '', null]) assert.equal(w(t), '', String(t));
+  assert.deepEqual(['сайт на български за пицария', 'направи го на немски език', 'A villa site in Bulgarian', 'write it in German, with photos', 'сайтът да е на български\nVilla Lang'].map(w), ['bg', 'de', 'bg', 'de', 'bg']);
+});
