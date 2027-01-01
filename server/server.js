@@ -5882,14 +5882,14 @@ async function i18nReserve() {
   try { await GOAiProviderBudget.updateOne({ day }, { $setOnInsert: { calls: 0, reservedOutputTokens: 0 } }, { upsert: true }); } catch (e) { if (e.code !== 11000) throw e; }
   return !!(max && await GOAiProviderBudget.findOneAndUpdate({ day, i18nCalls: { $not: { $gte: max } } }, { $inc: { i18nCalls: 1 } }));
 }
+const { translateCall } = require('./translate-call');
 async function aiTranslateChunk(lang, part, key) {
   if (!(await i18nReserve())) { const e = new Error('daily share for translations is used'); e.code = 'GO_I18N_BUDGET'; throw e; }
-  const r = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-    model: process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+  const r = await translateCall(axios.post, process.env, key, {
     messages: [{ role: 'system', content: `You translate website and app UI text. Translate EVERY string in the JSON array into ${langName(lang)}. The strings can be in any language; if a string is already in ${langName(lang)}, return it unchanged. Keep numbers, currency, emoji, arrows, URLs, emails, brand names (GoldOffer) and {placeholders} as they are. Natural, short wording. Return ONLY a JSON array of strings, same length and same order.` }, { role: 'user', content: JSON.stringify(part) }],
     max_tokens: Math.min(8000, 300 + part.join('').length + part.length * 4), // enough room, or the answer is cut and has to be repeated
     temperature: 0.2
-  }, { headers: { Authorization: 'Bearer ' + key }, timeout: 60000 });
+  });
   const txt = String(r.data.choices[0].message.content || '');
   const a = txt.indexOf('['), b = txt.lastIndexOf(']');
   const arr = JSON.parse(txt.slice(a, b + 1));
