@@ -22,7 +22,7 @@ export function bigHall(P, X, opt) {
       for (const e of [-1, 1]) { const x = e > 0 ? x1 : x0, A = [x, ya, g * z1], B2 = [x, ya, g * hw], C = [x, yr, g * hw], fl = e * g > 0; fl ? E.tri('main', A, B2, C, [0, 0], [d, 0], [d, yr - ya]) : E.tri('main', B2, A, C, [0, 0], [d, 0], [0, yr - ya]); E.pipe('trim', [[x + e * .26, ya - ov * sl + .1, g * (z1 + ov)], [x + e * .26, yr + .12, g * hw]], .09, 6); } }
     E.boxes.push([x0, x1, 0, ya, z0, z1], [x0, x1, ya, H, -hw, hw]); }
   for (const [k, n] of [['s', 4], ['n', 4], ['e', 3]]) { const [O, u, w] = sides[k]; for (let i = 0; i < n; i++) { const a = w * (i + .5) / n, free = !holes[k].some(h => a > h[0] - .3 && a < h[1] + .3 && h[2] < 2.4), p = at(O, u)(a, .15, .35); if (free) lamps.push({ t: 'up', x: p[0], y: p[1], z: p[2], k: 4 }); } }
-  const own = P.pl.mark === 'church' || P.pl.mark === 'mosque'; if (!own) roofOf(P, X, { x0, x1, z0, z1, H, L, B, sides, holes, r });
+  const r = rng(P.seed ^ 0x4d31), own = P.pl.mark === 'church' || P.pl.mark === 'mosque'; if (!own) roofOf(P, X, { x0, x1, z0, z1, H, L, B, sides, holes, r });
   const h = { o, x0, x1, z0, z1, cx: o.x + o.D / 2, cz: 0, y: H, s: 1, outer: sides.s, inner: sides.n, wins: [], all: wins }; X.high.unshift(h); X.big = h; return h;
 }
 /* a roof that belongs to what is inside: a bent one over a sports hall, glass over a museum, a tower over a stage */

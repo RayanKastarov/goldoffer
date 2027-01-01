@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { askOf, fillGaps, tourConfig, titleOf, ownName, placeOf } = require('../server/house-tour');
+const { askOf, fillGaps, tourConfig, titleOf, ownName, placeOf, tourPlaces } = require('../server/house-tour');
 const PL = require('../server/house-places'), N = PL.NAMES;
 const ROOMS = JSON.parse(fs.readFileSync(path.join(__dirname, '../house/rooms.json'), 'utf8'));
 const BAR = new Set(['hotel', 'yacht']);
@@ -57,4 +57,16 @@ test('tours that are already made keep the very same plan', async () => {
   const { makePlan } = await import('../house/plan.js'), h = crypto.createHash('sha1'), WAS = '311af243fd1a';
   for (const t of ['вила с 3 етажа и гараж с 2 коли', 'къща с бункер', 'църква', 'джамия с 4 минарета', 'яхта 150 м', 'офис', 'хотел на 12 етажа', 'космическа станция', 'замък']) for (let s = 1; s < 6; s++) { const a = askOf(t, s * 7919, '', true); assert.equal(a.v, 1); assert.equal(a.mark, undefined); const P = makePlan(tourConfig({ ask: a }).house, s * 7919, ROOMS); h.update(JSON.stringify([P.rooms.map(o => [o.m, o.f, +o.x.toFixed(2), o.z || 0]), P.stops.map(q => q.k), P.way.length])); }
   assert.equal(h.digest('hex').slice(0, 12), WAS);
+});
+test('big main halls: only in new tours, each with a name in both languages and with a stop', async () => {
+  const { makePlan } = await import('../house/plan.js'), big = Object.keys(ROOMS).filter(k => ROOMS[k].big), bad = [];
+  for (const k of big) for (const bg of [false, true]) { const w = PL.words({ v: 3, place: 'home', seed: 1, want: [] }, bg)[k]; if (!w || !w[0] || !w[1]) bad.push(k + ' has no words'); }
+  for (const r of N.ROWS) for (const s of [5, 88]) {
+    const ask = askOf(r.bg, s), P = makePlan(tourConfig({ ask }).house, s, ROOMS), h = P.rooms.filter(o => o.big), old = makePlan(tourConfig({ ask: askOf(r.bg, s, null, true) }).house, s, ROOMS);
+    if (old.rooms.some(o => o.big)) bad.push(r.bg + ': a hall in an old tour');
+    if (h.length > 1 || (h[0] && !P.stops.some(q => q.m === h[0].m || q.room === h[0] || q.k === ROOMS[h[0].m].kind))) bad.push(r.bg + ': no stop in ' + h[0].m);
+    if (ask.hall && ROOMS[ask.hall] && h[0] && h[0].m !== ask.hall) bad.push(r.bg + ': ' + h[0].m + ' and not ' + ask.hall);
+    const own = new Set(tourPlaces(ask).map(q => q[0])); for (const q of P.stops) if (/^h[a-z]+$/.test(q.k) && ROOMS[q.k] && ROOMS[q.k].big && !own.has(q.k)) bad.push(r.bg + ': ' + q.k + ' is not in the list of places');
+  }
+  assert.deepEqual(bad.slice(0, 12), []);
 });
