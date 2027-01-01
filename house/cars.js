@@ -9,7 +9,7 @@ const MIX = { super: ['red', 'yellow', 'azure', 'orange', 'white', 'green', 'lim
 /* wheels and the stripe or second colour of the car; every car gets its own */
 const RIM = [[.20, .205, .215], [.72, .73, .75], [.62, .42, .16], [.03, .03, .034], [.45, .46, .48]], KIN = { super: ['super', 'gt', 'cabrio'], suv: ['suv', 'boxy'], sedan: ['sedan', 'gt', 'classic'] };
 const mat = (paint, env, on, o) => new THREE.ShaderMaterial({
-  uniforms: { paint: { value: new THREE.Color(paint) }, two: { value: new THREE.Color(o.two == null ? paint : o.two) }, mode: { value: o.mode || 0 }, env, on, uS: U.S, uL: U.L, uG: U.G, mA: { value: MAT.map((m, i) => i === 8 && o.rim ? new THREE.Vector4(...o.rim, .26) : i === 10 && o.seat ? new THREE.Vector4(...o.seat, .5) : new THREE.Vector4(m[0], m[1], m[2], m[3])) }, mB: { value: MAT.map(m => new THREE.Vector3(m[4], m[5], m[6])) }, sunC: o.sunC, sunD: o.sunD, sky: o.sky, gnd: o.gnd, inn: { value: o.inn ? 1 : 0 }, lods: { value: o.lods } },
+  uniforms: { paint: { value: new THREE.Color(paint) }, two: { value: new THREE.Color(o.two == null ? paint : o.two) }, mode: { value: o.mode || 0 }, env, on, uS: U.S, uL: U.L, uG: U.G, mA: { value: MAT.map((m, i) => i === 8 && o.rim ? new THREE.Vector4(...o.rim, .26) : i === 10 && o.seat ? new THREE.Vector4(...o.seat, .62) : new THREE.Vector4(m[0], m[1], m[2], m[3])) }, mB: { value: MAT.map((m, i) => new THREE.Vector3(m[4], i === 10 && o.seat ? .05 : m[5], m[6])) }, sunC: o.sunC, sunD: o.sunD, sky: o.sky, gnd: o.gnd, inn: { value: o.inn ? 1 : 0 }, lods: { value: o.lods } },
   vertexShader: `attribute vec4 pk;uniform vec3 paint;uniform vec4 mA[13];uniform vec3 mB[13];varying vec3 vW,vN,vL;varying vec4 vA;varying vec4 vB;varying float vP;
 void main(){vec4 w=modelMatrix*vec4(position*pk.w,1.);int i=int(pk.x+.5);vP=i==0?1.:0.;vW=w.xyz;vL=position;vN=normalize(mat3(modelMatrix)*normal);vA=mA[i];vB=vec4(mB[i],pk.y/127.);if(i==0)vA.rgb=paint;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `varying vec3 vW,vN,vL;varying vec4 vA;varying vec4 vB;varying float vP;uniform vec3 two;uniform float mode;uniform samplerCube env;uniform vec3 uS,uL,sunC,sunD,sky,gnd;uniform float uG,inn,lods;uniform float on;
@@ -42,7 +42,7 @@ export async function buildCars({ P, out, url, TIME, envOf, skyEnv, cfg, sunD })
   /* more cars than places inside: the rest stand on the drive */
   for (let i = slots.length; i < Math.min(own, slots.length + 3); i++) { const [a, b] = P.drive || [gar.x, gar.x + gar.W], gx = place(gar, P.R[gar.m].p[0][0], 6)[0], free = []; for (let x = gx > (a + b) / 2 ? a + 1.3 : b - 1.3, d = gx > (a + b) / 2 ? 2.7 : -2.7; x > a + 1 && x < b - 1; x += d) if (Math.abs(x - gx) > 2.3) free.push(x); const n = i - slots.length; if (free[n] == null) break; put(i, free[n], .012, ZOUT + 5.2, -Math.PI / 2 + (r() - .5) * .12, null); }
   /* the hall where cars are shown is always full, each on its own round light */
-  let nx = own; for (const o of halls) { const t = (r() < .5 ? 1 : -1) * (.18 + r() * .3); for (const [sx, sy] of P.R[o.m].slots) { const p = place(o, sx, sy, 0); put(nx++, p[0], p[1], p[2], (o.row > 0 ? -1 : 1) * Math.PI / 2 + t, o.id); } }
+  let nx = own; for (const o of halls) { const t = (r() < .5 ? 1 : -1) * (.04 + r() * .11); /* the walk goes between them */ for (const [sx, sy] of P.R[o.m].slots) { const p = place(o, sx, sy, 0); put(nx++, p[0], p[1], p[2], (o.row > 0 ? -1 : 1) * Math.PI / 2 + t, o.id); } }
   for (const [x, z, d] of P.park || []) put(nx++, x, .012, z, d * Math.PI / 2 + (r() - .5) * .06, null);
   return S;
 }

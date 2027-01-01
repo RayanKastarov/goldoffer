@@ -62,3 +62,15 @@ test('names and pages speak about the right place', () => {
   assert.deepEqual([ownName(askOf('яхта', 1), true), ownName(askOf('yacht', 1), false), ownName(askOf('вила', 1), true)], ['Моята яхта', 'My yacht', 'Моята къща']);
   const h = housePage({ text: 'космическа станция', seed: 3, bg: true, importmap: '{}' }); assert.ok(h.includes('Космическата станция') && h.includes('"place":"station"') && !h.includes('Строим къщата')); assert.ok(housePage({ text: 'house', seed: 3, bg: false, importmap: '{}' }).includes('Building the house'));
 });
+test('a yacht is as long as the words say and has only the extras that were asked for', async () => {
+  const { makePlan } = await import('../house/plan.js'), say = (t) => askOf(t, 1), size = (t, s = 5) => { const a = askOf(t, s), P = makePlan(tourConfig({ name: 'X', ask: a }, { lang: 'en' }).house, s, ROOMS); return { P, L: P.hull.e - P.hull.s + 3.4 }; };
+  for (const [t, n] of [['40 метрова яхта', 40], ['яхта 47 метра', 47], ['а 63m yacht', 63], ['yacht, 88 meters long', 88], ['120-метрова яхта', 120], ['яхта дълга сто метра', 100], ['a 200 ft yacht', 61], ['iskam 55 metrova qhta', 55], ['подводница 90 метра', 90], ['яхта', undefined], ['a yacht with a 5 m pool', undefined], ['вила 200 м2', undefined]]) assert.equal(say(t).len, n, t);
+  for (const n of [45, 58, 70, 95, 130, 160]) for (let s = 1; s < 9; s++) assert.ok(Math.abs(size(`yacht ${n} m`, s * 7919).L - n) < 7, n + ' m');
+  assert.ok(size('yacht 150 m').P.rooms.length > size('yacht 60 m').P.rooms.length && size('yacht 60 m').P.rooms.length > size('yacht 40 m').P.rooms.length);
+  for (const [t, x] of [['яхта с хеликоптерна площадка', { heli: true }], ['яхта без хеликоптерска площадка', { heli: false }], ['не искам хеликоптер на яхтата', { heli: false }], ['yacht with a helicopter', { heli: true, copter: true }], ['yacht, no helipad, with a pool and jet skis', { heli: false, pool: true, jets: true }], ['яхта без басейн и джакузи', { pool: false, tub: false }], ['яхта', undefined], ['хотел с хеликоптерна площадка', { heli: true }], ['вила с басейн', undefined]]) assert.deepEqual(say(t).extras, x, t);
+  for (let s = 1; s < 30; s++) { assert.equal(size('yacht 44 m with a helipad', s).P.extras.heli, true); assert.equal(size('yacht 150 m without a helipad and without a pool', s).P.extras.heli, false); assert.equal(size('yacht 150 m without a helipad and without a pool', s).P.extras.pool, false); }
+  const any = new Set(), L = []; for (let s = 1; s < 60; s++) { const q = size('yacht', s * 104729); L.push(q.L); any.add(JSON.stringify(q.P.extras)); } assert.ok(Math.max(...L) - Math.min(...L) > 60 && any.size > 6, 'without a size every yacht is another one');
+});
+test('as many bedrooms as the words say', async () => {
+  const { makePlan } = await import('../house/plan.js'); for (const [t, n] of [['апартамент с 3 спални', 3], ['penthouse with 1 bedroom', 1], ['yacht 90 m with 5 bedrooms', 5], ['палат с 6 спални', 6]]) for (let s = 1; s < 12; s++) { const a = askOf(t, s), P = makePlan(tourConfig({ name: 'X', ask: a }, { lang: 'en' }).house, s * 31, ROOMS); assert.equal(P.rooms.filter(o => o.kind === 'bed').length, n, t); }
+});

@@ -1,6 +1,6 @@
 /* The corridor between the rooms: its shape depends on the house, so its light is worked out here, on arrival. */
 import * as THREE from 'three';
-import { HALL, ZR, FLOOR, T, place } from './plan.js';
+import { HALL, ZR, FLOOR, T, place, blind } from './plan.js';
 import { surface } from './core.js';
 import { artTexture, hang, ART } from './art.js';
 const H = 2.95, RES = .2;
@@ -13,7 +13,7 @@ export function buildHall(P, fl, mats, env, under, lite) {
   const rooms = P.rooms.filter(o => o.f === fl.n), y0 = fl.y, x0 = fl.x0, x1 = fl.x1, L = x1 - x0, holes = { '-1': [], '1': [] }, em = [];
   for (const o of rooms) { if (o.end) continue; const R = P.R[o.m]; for (const q of R.o) { const a = place(o, q[0], 0)[0], b = place(o, q[1], 0)[0], h = [Math.min(a, b), Math.max(a, b), 0, q[2]]; holes[o.row].push(h); const dark = R.dark || under, win = (R.w || []).length; em.push({ x: (h[0] + h[1]) / 2, w: h[1] - h[0], h: q[2], s: o.row, S: dark || !win ? .03 : q[3] === 'door' ? .30 : .62, L: R.dark ? .18 : .62 }); } }
   /* where one side has no room there is a long window instead */
-  const wins = []; for (const s of [-1, 1]) { const a = s < 0 ? fl.b0 : fl.f0, b = s < 0 ? fl.b1 : fl.f1; for (const [p, q] of [[x0, a], [b, x1]]) if (q - p > 1.3 && !under) { const w = [p + .35, q - .35, .0, 2.55]; holes[s].push(w); wins.push({ s, w }); em.push({ x: (w[0] + w[1]) / 2, w: w[1] - w[0], h: 2.55, s, S: 1.5, L: .02, win: 1 }); } }
+  const wins = []; for (const s of [-1, 1]) { const a = s < 0 ? fl.b0 : fl.f0, b = s < 0 ? fl.b1 : fl.f1; for (const [p, q] of [[x0, a], [b, x1]]) if (q - p > 1.3 && !under && !blind(P, fl.n, p === b)) { const w = [p + .35, q - .35, .0, 2.55]; holes[s].push(w); wins.push({ s, w }); em.push({ x: (w[0] + w[1]) / 2, w: w[1] - w[0], h: 2.55, s, S: 1.5, L: .02, win: 1 }); } }
   const ends = []; if (!under) for (const e of [-1, 1]) { const x = e < 0 ? x0 : x1, head = e > 0 && fl.e1; if (!head) ends.push({ e, x }); em.push({ end: e, x, S: head ? .6 : 1.5, L: head ? .6 : .02 }); } else if (fl.e1) em.push({ end: 1, x: x1, S: .2, L: .6 });
   const spots = []; for (let n = Math.max(2, Math.round(L / 2.1)), i = 0; i < n; i++) spots.push(x0 + L * (i + .5) / n);
   /* light: four strips in one small picture (floor, ceiling, two walls) + two ends */
