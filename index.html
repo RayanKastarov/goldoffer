@@ -11962,7 +11962,7 @@ body#top#top#top#top#top #teDlg .te-p i{display:block!important;height:4px!impor
 
   /* ---------- scroll tours: keep the visitor's language, and bring a tried place into AI Studio ---------- */
   function bgOn() { try { return localStorage.getItem('goLang') === 'bg'; } catch (e) { return false; } }
-  d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/tours"],a[href^="/templates"],a[href^="/print"]'); if (a && bgOn() && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=bg'; }, true);
+  d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="/tours"],a[href^="/templates"],a[href^="/print"]'); var gl = ''; try { gl = localStorage.getItem('goLang') || ''; } catch (x) {} if (a && !bgOn() && /^[a-z]{2}$/.test(gl) && gl !== 'en' && a.getAttribute('href').indexOf('/tours') === 0 && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=' + gl; if (a && bgOn() && a.href.indexOf('lang=') < 0) a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'lang=bg'; }, true);
   var wf = $('gsWalkF'); if (wf) wf.addEventListener('submit', function (e) { e.preventDefault(); var v = $('gsWalkI').value.trim(); if (v.length < 3) { $('gsWalkI').focus(); return; } location.href = '/tours/preview?d=' + encodeURIComponent(v) + (bgOn() ? '&lang=bg' : ''); });
   var rf = $('gsReadyF'); if (rf) rf.addEventListener('submit', function (e) { e.preventDefault(); var v = $('gsReadyI').value.trim(); location.href = '/templates?q=' + encodeURIComponent(v) + (bgOn() ? '&lang=bg' : ''); });
   /* ---------- ready websites: the pictures speak the visitor's language ---------- */

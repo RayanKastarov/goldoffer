@@ -5131,20 +5131,36 @@ readySites.templates(app, { renderSite, csp: SITE_CSP, base: PUBLIC_BASE, limite
 require('./print-kit').printKit(app, { shell: readySites.shell, base: PUBLIC_BASE, authenticateToken, User, Offer, familyOf: (id) => familyOf(id), limitsOf, themes: THEMES, fonts: FONTS, sellPrice: (o) => Number(o.salePrice) > 0 ? Number(o.salePrice) : Number(o.price) || 0,
   limiter: rateLimit({ windowMs: 60 * 1000, max: 60, message: { message: 'Too many requests. Please wait a minute.' } }) });
 const toursPage = require('./tours-page');
-const tourLang = (req) => req.query.lang === 'bg';
+const toursLang = require('./tours-lang');
+const tourLang = (req) => req.query.lang === 'bg', tourPick = (req) => toursLang.pick(req.query.lang);
+// Words for a language that has no file (or not all of them): what is known already, and the rest from the translator for as long as `wait` allows
+async function tourWords(lang, need, wait) {
+  const map = { ...toursPage.dict(lang) }, has = toursLang.reader(map), rest = [...new Set(need)].filter(s => s && s.length > 1 && has(s) === s); if (!rest.length) return { map, missing: [] };
+  try { for (const c of await I18nCache.find({ lang, src: { $in: rest } }).maxTimeMS(3000).lean()) map[c.src] = c.text; } catch (e) { /* the page is shown in English then */ }
+  let missing = rest.filter(s => !map[s]);
+  if (missing.length && wait) { const got = await Promise.race([translateStrings(lang, missing).catch(() => null), new Promise(r => setTimeout(r, wait, null))]); if (got) { Object.assign(map, got); missing = missing.filter(s => !got[s]); } }
+  return { map, missing };
+}
 const TOURS_CSP = GO_TOUR_CSP.replace("form-action 'none'", "form-action 'self'");
 houseTour.houseFiles(app, GO_VILLA_ENGINE_JS);
 app.get('/tours/img/:name', (req, res) => {
   if (!/^[a-z0-9]+(-[bt])?\.webp$/.test(req.params.name)) return res.status(404).end();
   res.sendFile(req.params.name, { root: tourPhotos.DIR, maxAge: '30d' }, err => { if (err && !res.headersSent) res.status(404).set('Cache-Control', 'no-store').end(); });
 });
-app.get('/tours', (req, res) => res.set({ 'Content-Security-Policy': TOURS_CSP, 'Cache-Control': 'public, max-age=600' }).send(toursPage.page({ bg: tourLang(req), none: req.query.none === '1', base: PUBLIC_BASE })));
-app.get('/tours/:key', chatLimiter, (req, res) => {
+app.get('/tours', async (req, res) => {
+  const lang = tourPick(req), own = lang === 'en' || lang === 'bg' || toursLang.WRITTEN.includes(lang), w = own ? {} : await tourWords(lang, toursPage.texts(), 0);
+  res.set({ 'Content-Security-Policy': TOURS_CSP, 'Cache-Control': w.missing && w.missing.length ? 'no-store' : 'public, max-age=600' }).send(toursPage.page({ lang, ...w, none: req.query.none === '1', base: PUBLIC_BASE }));
+});
+app.get('/tours/:key', chatLimiter, async (req, res) => {
   // Every place is built in 3D from the words; every visit gets another one unless the address names it. ?photos=1 is the older walk through example photos.
   const ex = Object.hasOwn(toursPage.EXAMPLES, req.params.key) && toursPage.EXAMPLES[req.params.key][7] ? toursPage.EXAMPLES[req.params.key] : null, n = tourLang(req) ? 1 : 0;
-  const words = req.params.key === 'preview' ? String(req.query.d || '').replace(/\s+/g, ' ').trim().slice(0, 300) : ex ? ex[7][n] : '';
-  if (words.length > 2 && req.query.photos !== '1' && (houseTour.placeOf(words) || tourPhotos.placeKind(words))) return res.set({ 'Content-Security-Policy': SITE_CSP, 'Cache-Control': 'no-store', 'X-Robots-Tag': ex ? 'all' : 'noindex' }).send(houseTour.housePage({ text: words, index: !!ex, title: ex ? ex[n] : '', old: !!ex, seed: /^\d{1,10}$/.test(String(req.query.s || '')) ? req.query.s : 0, bg: tourLang(req), time: req.query.t, importmap: GO_THREE_IMPORTMAP }));
-  const bg = tourLang(req), q = bg ? '?lang=bg' : '', own = req.params.key === 'preview', t = own ? toursPage.preview(req.query.d, bg) : toursPage.example(req.params.key, bg);
+  const L = tourPick(req), said = String(req.query.d || '').replace(/\s+/g, ' ').trim().slice(0, 300), words = req.params.key === 'preview' ? toursPage.english(said, L) : ex ? ex[7][n] : '';
+  if (words.length > 2 && req.query.photos !== '1' && (houseTour.placeOf(words) || tourPhotos.placeKind(words))) {
+    const o = { text: words, shown: said, index: !!ex, title: ex ? ex[n] : '', old: !!ex, seed: /^\d{1,10}$/.test(String(req.query.s || '')) ? req.query.s : houseTour.newSeed(), bg: tourLang(req), time: req.query.t, importmap: GO_THREE_IMPORTMAP };
+    if (L !== 'en' && L !== 'bg') { const need = []; houseTour.housePage({ ...o, lang: L, tr: s => { need.push(s); return s; } }); o.lang = L; o.index = false; o.tr = toursLang.reader((await tourWords(L, need, 2500)).map); }
+    return res.set({ 'Content-Security-Policy': SITE_CSP, 'Cache-Control': 'no-store', 'X-Robots-Tag': o.index ? 'all' : 'noindex' }).send(houseTour.housePage(o));
+  }
+  const bg = tourLang(req), q = L === 'en' ? '' : '?lang=' + L, own = req.params.key === 'preview', t = own ? toursPage.preview(req.query.d, bg) : toursPage.example(req.params.key, bg);
   if (!t) return own ? res.redirect('/tours' + q) : res.status(404).send('Tour not found.');
   if (t.none) return res.redirect('/tours' + q + (q ? '&' : '?') + 'none=1');
   const cfg = { name: t.name, tagline: t.tagline, light: t.light, scenes: t.scenes, examples: 1, badge: true, make: '/ai-sites?tour=' + encodeURIComponent(own ? String(req.query.d || '').slice(0, 300) : ''), all: '/tours' + q };
