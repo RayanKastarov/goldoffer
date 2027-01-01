@@ -8,6 +8,7 @@ import { makePlan, place, area, hash, ZR, D, OUT, ZOUT, HALL, FLOOR } from './pl
 import { buildHall } from './hall.js';
 import { buildOutside, shadeExt, extMat, SIZE } from './outside.js';
 import { buildSite } from './site.js';
+import { glassPictures } from './marks.js';
 import { buildCars } from './cars.js';
 import { makeUI } from './ui.js';
 
@@ -26,7 +27,7 @@ export async function start(cfg) {
   const load = (u, srgb, rep) => new Promise((ok) => TL.load(url(u), (t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; } else { t.generateMipmaps = !!srgb; if (!srgb) t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; ok(t); }, undefined, () => ok(null)));
   const tile = (n) => cache[n] || (cache[n] = load('tx/' + n + sfx + '.webp', 1, 1)), tiles = {};
   /* ---- colours and light of the day ---- */
-  let colors = Object.assign({}, cfg.colors || {}), own = vary(look(P.look), P.look, seed), paintOver = () => { const q = dye(Object.assign({}, own.L), colors); if (colors.walls == null && colors.accent == null) own.acc.forEach((c, i) => { q['wallA' + i] = c ? Object.assign({}, q.wallA, { c }) : q.wallA; }); return q; }, L = paintOver();
+  let colors = Object.assign({}, cfg.colors || {}), own = vary(look(P.look, P.pl.nave), P.look, seed), paintOver = () => { const q = dye(Object.assign({}, own.L), colors); if (colors.walls == null && colors.accent == null) own.acc.forEach((c, i) => { q['wallA' + i] = c ? Object.assign({}, q.wallA, { c }) : q.wallA; }); return q; }, L = paintOver();
   const TIME = { day: { S: [.90, .885, .86], L: [.16, .16, .16], G: .55, R: 1, sky: 'sky_day', sunI: 3.5, sun: 0xffeed6, hemi: 1.75, hs: 0xdce8fa, hg: 0xb8ab92, lamp: 0, exp: 1.0, fog: 0xc9d9e8, out: 1, skyI: 1 }, dusk: { S: [.30, .235, .25], L: [.95, .95, .95], G: 1, R: .6, sky: 'sky_dusk', sunI: 1.1, sun: 0xffb184, hemi: 1.45, hs: 0xa6a6cf, hg: 0x7a6c62, lamp: 1.25, exp: 1.06, fog: 0x8c7488, out: .8, skyI: .85 }, night: { S: [.018, .026, .055], L: [1, 1, 1], G: 1.1, R: .25, sky: 'sky_night', sunI: .22, sun: 0x9db8ff, hemi: .24, hs: 0x6f86c0, hg: 0x2a2f3a, lamp: 1.45, exp: 1.08, fog: 0x0d1420, out: .6, skyI: 1 } };
   let tod = TIME[cfg.time] ? cfg.time : 'dusk', lampK = { value: new THREE.Color(0, 0, 0) };
   const M = { shine: shine(), fire: fire() }, keyed = [];
@@ -44,6 +45,7 @@ export async function start(cfg) {
   const skyEnv = site.env, gm = glass(skyEnv, { k: 1.5 }), q0 = []; const Q = (a, b, c, d) => q0.push([a, b, c, d].map(p => [p[0], -p[2], p[1]]));
   for (const p of O.panes) { if (p.end) { if (P.stern && p.end < 0 && p.hall === 0) continue; Q([p.x, p.y0, p.z0], [p.x, p.y0, p.z1], [p.x, p.y1, p.z1], [p.x, p.y1, p.z0]); continue; } if (p.o && p.o.exit && (p.w[2] < .05)) { const e = p.o.exit, l = place(p.o, e.x - e.pw / 2, D)[0], g = place(p.o, e.x + e.pw / 2, D)[0]; for (const [a, b] of [[p.x0, Math.min(l, g)], [Math.max(l, g), p.x1]]) if (b - a > .1) Q([a, p.y0, p.z], [b, p.y0, p.z], [b, p.y1, p.z], [a, p.y1, p.z]); continue; } Q([p.x0, p.y0, p.z], [p.x1, p.y0, p.z], [p.x1, p.y1, p.z], [p.x0, p.y1, p.z]); }
   const rl = [], bars = []; for (const [a, b, y] of O.rails) { rl.push([[a[0], -a[1], y + .05], [b[0], -b[1], y + .05], [b[0], -b[1], y + 1.0], [a[0], -a[1], y + 1.0]]); bars.push([a, b, y + 1.02]); } for (const q of O.glassQ || []) q0.push(q.map(p => [p[0], -p[2], p[1]]));
+  if (O.stain && O.stain.length) out.add(glassPictures(O.stain, await tile('stain'), U));
   out.add(new THREE.Mesh(quadGeo(q0), gm)); if (rl.length) { const m = new THREE.Mesh(quadGeo(rl), glass(skyEnv, { k: 1.3 })); m.renderOrder = 2; out.add(m); } if (bars.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), site.metal, bars.length), o3 = new THREE.Object3D(); bars.forEach(([a, b, y], i) => { o3.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); o3.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); o3.scale.set(Math.hypot(b[0] - a[0], b[1] - a[1]), .035, .05); o3.updateMatrix(); im.setMatrixAt(i, o3.matrix); }); im.frustumCulled = false; out.add(im); }
   /* window frames of the hall, seen from both sides */
   for (const p of O.panes) if (p.hall != null) { const put = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), site.frame); m.position.set(x, y, z); out.add(m); }; if (p.end) { for (const z of P.stern && p.end < 0 && p.hall === 0 ? [-.925, .925] : [-.925, 0, .925]) put(.06, 2.5, .05, p.x, p.y0 + 1.25, z); put(.06, .05, 1.9, p.x, p.y1 - .025, 0); } else { const w = p.x1 - p.x0, n = Math.max(1, Math.round(w / 1.5)); for (let i = 0; i <= n; i++) put(.05, 2.55, .06, Math.min(p.x1 - .025, Math.max(p.x0 + .025, p.x0 + w * i / n)), p.y0 + 1.275, p.z); put(w, .05, .06, (p.x0 + p.x1) / 2, p.y1 - .025, p.z); } }

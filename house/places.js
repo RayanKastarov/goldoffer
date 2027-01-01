@@ -18,6 +18,8 @@ export const PLACES = {
   school: { n: 2, g: ['lobby bath2', 'class1 library', 'gym'], u: [['bath2 office', 'class1 music'], ['bath2 meeting', 'class1 games'], ['bath2', 'class1 library desks']], sign: 1, flag: 1, style: ['classic', 'loft', 'modern'] },
   museum: { n: 2, g: ['lobby bath2', 'gallery library', 'lounge'], u: [['bath2', 'gallery music'], ['bath2 office', 'gallery lounge']], sign: 1, columns: 1, style: ['classic', 'modern'] },
   library: { n: 2, g: ['lobby bath2', 'library desks', 'lounge'], u: [['bath2 office', 'library class1 lounge'], ['bath2', 'library meeting']], sign: 1, columns: 1, style: ['classic', 'loft', 'modern'] },
+  church: { n: 1, g: ['hall bath2 office library', 'nave lounge'], nave: 1, mark: 'church', style: ['classic', 'med'] },
+  mosque: { n: 1, g: ['hall bath2 library class1', 'prayer lounge'], nave: 1, mark: 'mosque', style: ['classic', 'med'] },
   cinema: { n: 1, g: ['lobby bath2 cinema cinema', 'lounge games', 'rest1'], u: [['bath2 cinema', 'lounge games']], sign: 1, style: ['dark', 'modern', 'classic'] },
   factory: { n: 1, g: ['lobby bath2', 'works storage', 'office'], u: [['bath2 meeting', 'desks office'], ['bath2', 'desks lounge']], sign: 1, chimney: 1, style: ['loft'] },
   storage: { n: 1, g: ['lobby bath2', 'storage storage', 'office'], u: [['bath2 meeting', 'desks office']], sign: 1, style: ['loft'] },
