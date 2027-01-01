@@ -181,6 +181,14 @@ test('with a database', { skip: !base && 'TEST_MONGODB_URI is not set' }, async 
       assert.equal((await house('preview?d=spaceship')).house.place, 'station'); }
     for (const k of Object.keys(require('../server/tours-page').EXAMPLES)) { assert.ok((await call('GET', '/sitemap.xml')).text.includes('/tours/' + k), k); assert.equal((await fetch(url + '/tours/img/' + require('../server/tours-page').EXAMPLES[k][5] + '.webp')).status, 200, k); }
   });
+  await t.test('every named building is on /tours with a picture, and its link opens that building', async () => {
+    const A = require('../server/tours-all'), N = require('../server/house-names'), fs = require('fs'), path = require('path'), en = (await call('GET', '/tours')).text, bg = (await call('GET', '/tours?lang=bg')).text;
+    assert.equal(A.LIST.length, N.ROWS.length); assert.equal(new Set(A.LIST.map(A.pic)).size, A.LIST.length, 'a picture each'); assert.equal((en.match(/<li data-g=/g) || []).length, N.ROWS.length); for (const g of A.GROUPS) assert.ok(A.LIST.some(r => A.groupOf(r) === g[0]), g[0]);
+    const missing = A.LIST.filter(r => !fs.existsSync(path.join(__dirname, '../media/tour', A.pic(r) + '.webp'))); assert.deepEqual(missing.map(r => r.en), []);
+    for (const w of ['Джамия', 'Църква', 'Боулинг зала', 'Летище']) assert.ok(bg.includes('>' + w + '</a>'), w);
+    for (const r of A.LIST.filter((x, i) => i % 41 === 0)) for (const l of [false, true]) { const h = await call('GET', A.href(r, l)), c = JSON.parse(h.text.match(/id="go-villa-cfg">(.*?)<\/script>/s)[1]); assert.equal(h.status, 200); assert.equal(c.tour.seed, A.seedOf(r.en)); assert.equal(c.tour.time, 'day'); if (c.tour.house.place) assert.equal(c.tour.house.place, r.kind, r.en); }
+    const img = await fetch(url + '/tours/img/' + A.pic(A.LIST[0]) + '.webp'); assert.equal(img.headers.get('content-type'), 'image/webp');
+  });
   await t.test('a scroll tour is finished with example photos when no AI picture service answers', async () => {
     const before = (await call('GET', '/api/my-sites', { auth: A })).json.credits.balance;
     const r = await call('POST', '/api/ai/ptour-create', { auth: A, body: { name: 'Hotel Denis', description: 'a boutique hotel with a big pool near the sea', fmtOpts: { look: 'photos' } } });
