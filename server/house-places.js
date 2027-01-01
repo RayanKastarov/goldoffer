@@ -60,7 +60,11 @@ function detect(text) {
   return x.k;
 }
 // The building with a name of its own that the words ask for (a row of house-names.txt), or null: "a villa next to a lighthouse" is a villa, "a lighthouse with a gym" is a lighthouse
-function named(text) {
+/* short words people start with, for a building that has a longer name: bowling -> the bowling alley. Only at the start, so 'a house with bowling' stays a house */
+const SHORT = [[/^(боулинг)(?! зал)/u, 'боулинг зала'], [/^((?:ледена )?пързалка|кънки)/u, 'ледена пързалка'], [/^((?:закрит|покрит|плувен) басейн)/u, 'басейн с покрив'], [/^(bowling)(?! alley)/, 'bowling alley'], [/^((?:ice )?skating rink)/, 'ice rink'], [/^((?:indoor|covered) pool)/, 'indoor swimming pool']];
+const LEAD = /^(?:(?:искам|направи|ми|моят|моя|моята|голям|голяма|модерен|модерна|нов|нова|i|want|make|me|my|a|an|the|big|large|modern|new) )*/u;
+function longName(text) { const t = String(text || '').toLowerCase().replace(/\s+/g, ' ').trim(), n = LEAD.exec(t)[0].length, r = t.slice(n); for (const [q, full] of SHORT) { const m = q.exec(r); if (m && !/^\p{L}/u.test(r.slice(m[1].length))) return t.slice(0, n) + full + r.slice(m[1].length); } return text; }
+function named(text) { text = longName(text);
   const t = ' ' + String(text || '').toLowerCase().replace(/\s+/g, ' ') + ' ', f = NAMES.find(t); if (!f || AFTER_WITH.test(t.slice(0, f.i))) return null;
   const before = t.slice(0, f.i); if (firstOf(HOME, before + ' ') >= 0) return null;
   for (const [, rx] of KINDS) { rx.lastIndex = 0; for (let m; (m = rx.exec(before + ' ')); ) { const i = m.index + (/^[^\p{L}]/u.test(m[0]) ? 1 : 0); if (!AFTER_WITH.test(before.slice(0, i))) return null; } }

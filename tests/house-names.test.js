@@ -70,3 +70,7 @@ test('big main halls: only in new tours, each with a name in both languages and 
   }
   assert.deepEqual(bad.slice(0, 12), []);
 });
+test('short words at the start find the hall, a house with the same thing stays a house', () => {
+  for (const [t, h] of [['боулинг', 'hbowl'], ['искам голям боулинг с бар', 'hbowl'], ['bowling', 'hbowl'], ['пързалка', 'hice'], ['ледена пързалка', 'hice'], ['покрит басейн', 'hpool'], ['закрит басейн', 'hpool'], ['a big indoor pool', 'hpool'], ['skating rink', 'hice']]) assert.equal(askOf(t, 7).hall, h, t);
+  for (const t of ['къща с боулинг', 'вила с покрит басейн', 'a house with indoor pool', 'house with bowling', 'хотел с закрит басейн']) assert.equal(askOf(t, 7).hall, undefined, t);
+});
