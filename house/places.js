@@ -48,11 +48,11 @@ export const FIT = {
   showroom: { alt: 'office meeting', g: ['lobby bath2', 'showroom office', 'meeting'], u: [['bath2 office', 'meeting desks']] },
   spa: { alt: 'salon rest1 library', g: ['lobby bath2', 'spa gym', 'salon'], u: [['bath1', 'bed2 spa'], ['bath1 library', 'spa']], exit: 'spa' },
   school: { alt: 'desks music office rest1 storage', u: [['bath2 office', 'class1 music'], ['bath2 meeting', 'class1 desks'], ['bath2', 'class1 library desks']], exit: 'library' },
-  museum: { alt: 'class1 meeting desks storage', g: ['lobby bath2', 'gallery library', 'meeting'], u: [['bath2', 'gallery library'], ['bath2 office', 'gallery']], exit: 'gallery' },
+  museum: { main: 'hexpo', gm: ['lobby bath2', 'gallery library'], alt: 'class1 meeting desks storage', g: ['lobby bath2', 'gallery library', 'meeting'], u: [['bath2', 'gallery library'], ['bath2 office', 'gallery']], exit: 'gallery' },
   library: { alt: 'gallery office class1 storage desks', g: ['lobby bath2', 'library desks', 'meeting'], u: [['bath2 office', 'class1 meeting'], ['bath2', 'gallery class1']], exit: 'library' },
-  church: { g: ['hall bath2 office', 'nave library'], exit: 'library' }, mosque: { g: ['hall bath2 class1', 'prayer library'], exit: 'library' },
+  church: { g: ['hall bath2 office', 'nave library'], gm: ['hall bath2 office', 'library'], exit: 'library', main: 'hnave' }, mosque: { g: ['hall bath2 class1', 'prayer library'], gm: ['hall bath2', 'class1 library'], exit: 'library', main: 'hprayer' },
   cinema: { alt: 'games kids meeting office', g: ['lobby bath2 cinema cinema', 'rest1 office'], u: [['bath2 cinema', 'office meeting']] },
-  factory: { alt: 'meeting rest1 storage', u: [['bath2 meeting', 'desks office'], ['bath2', 'desks meeting']] }, storage: { alt: 'desks meeting', u: [['bath2 meeting', 'desks office']] },
+  factory: { main: 'hworks', gm: ['lobby bath2', 'storage office', 'meeting'], alt: 'meeting rest1 storage', u: [['bath2 meeting', 'desks office'], ['bath2', 'desks meeting']] }, storage: { main: 'hstore', gm: ['lobby bath2', 'desks office', 'meeting'], alt: 'desks meeting', u: [['bath2 meeting', 'desks office']] },
   stadium: { alt: 'class1 clinic office rest1', g: ['lobby bath2', 'gym spa', 'meeting'], u: [['bath2 office', 'meeting rest1'], ['bath2', 'gym meeting']] },
   garage: { alt: 'office meeting storage', g: ['hall bath2', 'showroom office'], u: [['bath2', 'office desks']] },
   palace: { alt: 'gym kids office spa', u: [['bath1 office', 'bed bed music'], ['bath1 library', 'bed bed bed'], ['bath1 games', 'bed bed living']], exit: 'bed1' }, castle: { alt: 'gym kids office', u: [['bath1 office', 'bed bed music'], ['bath1 library', 'bed bed bed'], ['bath1 games', 'bed bed living']], exit: 'bed1' },
@@ -60,6 +60,7 @@ export const FIT = {
   submarine: { u: [['bath1 library', 'bed music bed'], ['bath1 gym', 'bed bed desks']], exit: 'bed1' }, station: { u: [['bath1 desks', 'bed library bed']], exit: 'bed1' }
 };
 /* Names that look like one kind and are used for something else: the second word after the kind in server/house-names.txt. "only": nothing of the kind's own stays (cars, pool) */
+/* main: a big hall of its own across the end of the ground floor (halls.js), gm: the rooms beside it */
 export const PROG = {
   state: { alt: 'gallery storage', g: ['hall bath2', 'meeting library', 'office'], u: [['bath2 office', 'desks gallery'], ['bath2', 'desks class1']], exit: 'office', pool: 0 },
   wedding: { alt: 'meeting office', g: ['hall bath2', 'throne gallery', 'dining'], u: [['bath2 office', 'library meeting'], ['bath2', 'meeting library']], exit: 'library', pool: 0 },
@@ -71,7 +72,7 @@ export const PROG = {
   inn: { alt: 'office library', g: ['lobby bath2', 'rest1 kitchen3', 'living'], u: [['bath1', 'bed bed bed'], ['bath1 office', 'bed bed']], exit: 'bed1', pool: 0 },
   guest: { alt: 'office library', g: ['hall bath2', 'living kitchen dining'], u: [['bath1', 'bed bed bed'], ['bath1', 'bed bed library']], exit: 'bed1' },
   bath: { alt: 'office', g: ['lobby bath2', 'spa salon'], u: [['bath1', 'spa living']], exit: 'spa', pool: 0 },
-  lab: { alt: 'storage class1 library', g: ['lobby bath2 control', 'desks office', 'meeting'], u: [['bath2 storage', 'library meeting'], ['bath2', 'class1 desks']], exit: 'office' },
+  lab: { main: 'hlab', gm: ['lobby bath2 control', 'desks office', 'meeting'], alt: 'storage class1 library', g: ['lobby bath2 control', 'desks office', 'meeting'], u: [['bath2 storage', 'library meeting'], ['bath2', 'class1 desks']], exit: 'office' },
   base: { alt: 'storage gym', g: ['hall bath2 control', 'desks kitchen', 'bed1'], u: [['bath1', 'bed bed library'], ['bath1 storage', 'living bed']], exit: 'bed1' },
   rescue: { alt: 'storage meeting', g: ['hall bath2 control', 'clinic rest1', 'office'], u: [['bath1 storage', 'bed bed gym'], ['bath1', 'class1 living']], exit: 'office' },
   lift: { alt: 'office storage', g: ['lobby bath2 control', 'rest1 office'], u: [['bath2', 'rest1 meeting'], ['bath2 storage', 'office']], exit: 'rest1' },
@@ -81,7 +82,7 @@ export const PROG = {
   watch: { alt: 'storage library', g: ['hall bath2 control', 'office meeting'], u: [['bath2', 'desks library'], ['bath2 storage', 'office']], exit: 'office' },
   stars: { alt: 'office desks', g: ['lobby bath2 control', 'library class1', 'desks'], u: [['bath2 office', 'desks meeting'], ['bath2', 'meeting library']], exit: 'library' },
   mill: { alt: 'office library', g: ['hall bath2', 'storage kitchen3', 'living'], u: [['bath1', 'bed bed library']], exit: 'living1' },
-  plant: { alt: 'storage class1 rest1', g: ['lobby bath2 control', 'storage desks', 'office'], u: [['bath2 office', 'meeting rest1'], ['bath2', 'desks meeting']], exit: 'office' },
+  plant: { main: 'hplant', gm: ['lobby bath2 control', 'storage office', 'desks'], alt: 'storage class1 rest1', g: ['lobby bath2 control', 'storage desks', 'office'], u: [['bath2 office', 'meeting rest1'], ['bath2', 'desks meeting']], exit: 'office' },
   craft: { alt: 'library meeting', g: ['hall bath2', 'storage office'], u: [['bath2', 'meeting library'], ['bath2', 'office meeting']], exit: 'office' },
   farm: { alt: 'library office', g: ['hall bath2', 'kitchen storage', 'living'], u: [['bath1', 'bed bed office'], ['bath1', 'bed bed']], exit: 'living1' },
   fire: { alt: 'storage meeting', g: ['hall bath2 bunker', 'rest1 office', 'gym'], u: [['bath1 storage', 'class1 meeting']], exit: 'office' },
@@ -89,7 +90,9 @@ export const PROG = {
   crypt: { alt: 'office', g: ['hall', 'office bath2'], down: [['storage', 'gallery'], ['bath2', 'library']], garage: 0, cars: 0 },
   casemate: { alt: 'office', g: ['hall', 'office bath2'], down: [['bath2 control', 'bunker storage'], ['bath1', 'library rest1']], garage: 0, cars: 0 },
   metro: { alt: 'office', g: ['lobby bath2', 'rest1'], down: [['bath2 control', 'desks office'], ['storage', 'meeting']], garage: 0, cars: 0 },
-  terminal: { alt: 'desks storage meeting', g: ['lobby bath2 control', 'rest1 shop1', 'office'], u: [['bath2 office', 'rest1 desks'], ['bath2', 'meeting desks'], ['bath2 storage', 'desks office']], exit: 'rest1' },
-  market: { alt: 'office storage meeting', g: ['lobby bath2', 'shop1 rest1', 'storage'], u: [['bath2 office', 'desks meeting'], ['bath2', 'desks office']], exit: 'office' },
-  monastery: { alt: 'office', g: ['hall bath2 office', 'nave library'], exit: 'library' }
+  terminal: { main: 'hterm', gm: ['lobby bath2 control', 'rest1 office', 'desks'], alt: 'desks storage meeting', g: ['lobby bath2 control', 'rest1 shop1', 'office'], u: [['bath2 office', 'rest1 desks'], ['bath2', 'meeting desks'], ['bath2 storage', 'desks office']], exit: 'rest1' },
+  market: { main: 'hshop', gm: ['lobby bath2', 'rest1 office', 'storage'], alt: 'office storage meeting', g: ['lobby bath2', 'shop1 rest1', 'storage'], u: [['bath2 office', 'desks meeting'], ['bath2', 'desks office']], exit: 'office' },
+  monastery: { alt: 'office', g: ['hall bath2 office', 'nave library'], gm: ['hall bath2 office', 'library'], exit: 'library', main: 'hnave' },
+  sport: { alt: 'office meeting', g: ['lobby bath2', 'gym spa', 'office'], gm: ['lobby bath2', 'gym office', 'spa'], u: [['bath1 office', 'meeting gym']], exit: 'gym', main: 'hsport' },
+  stage: { alt: 'meeting library', g: ['lobby bath2 cinema', 'rest1 office'], gm: ['lobby bath2', 'salon office', 'rest1'], u: [['bath2 office', 'meeting library']], exit: 'office', main: 'hstage' }
 };

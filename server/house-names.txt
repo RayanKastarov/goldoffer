@@ -1,4 +1,4 @@
-# Every building by its own name. One line: Bulgarian name | English name | the kind whose rooms it gets | what is seen outside | extra rooms
+# Every building by its own name. One line: Bulgarian name | English name | the kind whose rooms it gets | what is seen outside | extra rooms, =its main hall (=- none)
 # The name in the tour is exactly this one; grammar (Мелницата, мелницата, Моята мелница) is made in house-names.js.
 Жилищна сграда|apartment building|block
 Офис сграда|office building|office
@@ -7,7 +7,7 @@
 Мол с офисни кули|mall with office towers|mall|tall|desks
 Бизнес център|business centre|office|tall
 Търговски център|shopping centre|mall
-Конгресен център|congress centre|office|flags|cinema
+Конгресен център|congress centre|office|flags|cinema =hstage
 Кула-жилище|tower house|block|tall
 Общежитие|dormitory|block:dorm
 Таунхаус|townhouse|home
@@ -23,7 +23,7 @@
 Кулинарен институт|culinary institute|school|columns|kitchen3
 Танцова школа|dance school|school|flags|gym music
 Музикално училище|music school|school|flags|music
-Футболна академия|football academy|stadium|flags|class1
+Футболна академия|football academy|stadium|flags|class1 =hsport
 Акробатична академия|acrobatics academy|gym|tent|class1
 Дизайнерска школа|design school|school|cubes|gallery
 Модна академия|fashion academy|school|cubes|shop1
@@ -53,8 +53,8 @@
 Тестова лаборатория за автомобили|car testing laboratory|garage:service|cones
 Биотехнологичен център|biotechnology centre|clinic:lab|dna
 Център за нанотехнологии|nanotechnology centre|clinic:lab|cubes
-Генна банка|gene bank|storage|dna|clinic
-Семенна банка|seed bank|storage|vault|clinic
+Генна банка|gene bank|storage|dna|clinic =hlab
+Семенна банка|seed bank|storage|vault|clinic =hlab
 Хотел|hotel|hotel
 Мотел|motel|hotel:inn|motel
 Хостел|hostel|hotel:dorm|flags
@@ -66,26 +66,26 @@
 Каравансарай|caravanserai|hotel:inn|gate
 Кервансарай|caravan inn|hotel:inn|gate
 Музей|museum|museum
-Музей на науката|science museum|museum|atom
-Музей на авиацията|aviation museum|museum|plane
-Авиационен музей|air museum|museum|plane
+Музей на науката|science museum|museum|atom|=hspace
+Музей на авиацията|aviation museum|museum|plane|=hplane
+Авиационен музей|air museum|museum|plane|=hplane
 Музей на автомобилите|car museum|garage|columns|gallery
-Музей на восъчните фигури|wax museum|museum|columns
+Музей на восъчните фигури|wax museum|museum|columns|=hart
 Музей на природата|nature museum|museum|dino
 Музей на историята|history museum|museum|columns
-Художествена галерия|art gallery|museum|cubes
-Изложбена зала|exhibition hall|museum|flags
-Изложбен павилион|exhibition pavilion|museum|vault
-Културен павилион|cultural pavilion|museum|vault|music
-Дисниленд-павилион|fairy tale pavilion|museum|fairy|games kids
-Арт център|art centre|museum|cubes|music
-Художествено ателие|art studio|museum|skylight
-Етнографски комплекс|ethnographic complex|museum|mill
+Художествена галерия|art gallery|museum|cubes|=hart
+Изложбена зала|exhibition hall|museum|flags|=hart
+Изложбен павилион|exhibition pavilion|museum|vault|=hart
+Културен павилион|cultural pavilion|museum|vault|music =hart
+Дисниленд-павилион|fairy tale pavilion|museum|fairy|games kids =-
+Арт център|art centre|museum|cubes|music =hart
+Художествено ателие|art studio|museum|skylight|=hart
+Етнографски комплекс|ethnographic complex|museum|mill|=-
 Обсерватория|observatory|museum:stars|scope
-Планетариум|planetarium|cinema|planet
-Планетариум с купол|planetarium with a dome|cinema|planet
-Аквариум|aquarium|museum|waves
-Аквариумна станция|aquarium station|museum|waves|clinic
+Планетариум|planetarium|cinema|planet|=hspace
+Планетариум с купол|planetarium with a dome|cinema|planet|=hspace
+Аквариум|aquarium|museum|waves|=-
+Аквариумна станция|aquarium station|museum|waves|clinic =-
 Делфинариум|dolphinarium|stadium|waves
 Терариум|terrarium|museum|green
 Серпентариум|serpentarium|museum|green|clinic
@@ -93,16 +93,16 @@
 Библиотека|library|library
 Читалище|community centre|library|columns|cinema
 Архив|archive|library|vault|storage
-Културен дом|house of culture|cinema|columns|gallery
+Културен дом|house of culture|cinema:stage|columns|gallery
 Младежки център|youth centre|gym|flags|games music
 Център за младежки иновации|youth innovation centre|school|robot|desks
 Център за доброволци|volunteer centre|office|heart
-Театър|theatre|cinema|columns
-Драматичен театър|drama theatre|cinema|columns
-Куклен театър|puppet theatre|cinema|fairy|kids
+Театър|theatre|cinema:stage|columns
+Драматичен театър|drama theatre|cinema:stage|columns
+Куклен театър|puppet theatre|cinema:stage|fairy|kids
 Летен театър|summer theatre|cinema|amphi
-Опера|opera house|cinema|columns|music
-Концертна зала|concert hall|cinema|flags|music
+Опера|opera house|cinema:stage|columns|music
+Концертна зала|concert hall|cinema:stage|flags|music
 Кино|cinema|cinema|marquee
 Циркова сграда|circus|cinema|tent
 Казино|casino|cinema|marquee|games
@@ -112,18 +112,18 @@
 Телевизионна кула|television tower|office|tv|control
 Римски амфитеатър|Roman amphitheatre|museum|colosseum
 Колизеум|colosseum|museum|colosseum
-Триумфална арка|triumphal arch|museum|arch
-Градска порта|city gate|museum|gate
-Обелиск|obelisk|museum|obelisk
-Паметник с вътрешни помещения|monument with rooms inside|museum|obelisk
+Триумфална арка|triumphal arch|museum|arch|=-
+Градска порта|city gate|museum|gate|=-
+Обелиск|obelisk|museum|obelisk|=-
+Паметник с вътрешни помещения|monument with rooms inside|museum|obelisk|=-
 Пантеон|pantheon|museum|pantheon
 Ротонда|rotunda|museum|pantheon
 Мавзолей|mausoleum|museum|mausoleum
 Пирамида|pyramid|museum|pyramid
 Зикурат|ziggurat|museum|ziggurat
-Акведукт|aqueduct|museum|aqueduct
+Акведукт|aqueduct|museum|aqueduct|=-
 Ступа|stupa|museum|stupa
-Пагода|pagoda|museum|pagoda
+Пагода|pagoda|museum|pagoda|=-
 Синагога|synagogue|library|synagogue
 Кристален дворец|crystal palace|museum|glass
 Църква|church|church
@@ -168,7 +168,7 @@
 Цех за мебели|furniture workshop|factory:craft|skylight
 Металургичен завод|steel plant|factory|cooling
 Автомобилен завод|car factory|factory|flags|showroom
-Самолетостроителен завод|aircraft factory|factory|plane
+Самолетостроителен завод|aircraft factory|factory|plane|=hplane
 Корабостроителница|shipyard|factory|ship
 Циментен завод|cement plant|factory|silo
 Стъкларска фабрика|glass factory|factory|tanks
@@ -184,8 +184,8 @@
 Фабрика за пластмаса|plastics factory|factory|silo
 Фабрика за сладолед|ice cream factory|factory|cone|kitchen3
 Фабрика за шоколад|chocolate factory|factory|tanks|kitchen3
-Фабрика за безалкохолни напитки|soft drinks factory|factory|bottle
-Млекопреработвателно предприятие|dairy plant|factory|tanks|kitchen3
+Фабрика за безалкохолни напитки|soft drinks factory|factory|bottle|=hbrew
+Млекопреработвателно предприятие|dairy plant|factory|tanks|kitchen3 =hbrew
 Месокомбинат|meat plant|factory|silo|kitchen3
 Тухларна|brickworks|factory:plant|kiln
 Ковачница|blacksmith forge|factory:craft|kiln
@@ -196,8 +196,8 @@
 Печатница|printing house|factory|skylight|desks
 Печатен цех|print shop|factory|skylight
 Издателство|publishing house|office|skylight|library
-Винарна|winery|factory|barrels|rest1
-Пивоварна|brewery|factory|tanks|rest1
+Винарна|winery|factory|barrels|rest1 =hbrew
+Пивоварна|brewery|factory|tanks|rest1 =hbrew
 Пекарна|bakery|restaurant|bread
 Сладкарница|patisserie|restaurant|cone
 Електроцентрала|power plant|factory:plant|cooling
@@ -220,13 +220,13 @@
 Напоителна станция|irrigation station|factory:plant|pipes
 Водомерна станция|water gauging station|office|pipes|control
 Пречиствателна станция|water treatment plant|factory:plant|basins
-Резервоар за дъждовна вода|rainwater reservoir|storage|tanks
+Резервоар за дъждовна вода|rainwater reservoir|storage|tanks|=hplant
 Телефонна централа|telephone exchange|office|radio|control
 Център за рециклиране|recycling centre|factory:plant|bins
 Сортираща станция за отпадъци|waste sorting station|factory:plant|bins
 Компостираща база|composting site|factory:plant|green
 Минна сграда|mine building|factory:plant|mine
-Силоз|grain silo|storage|silo
+Силоз|grain silo|storage|silo|=-
 Склад|warehouse|storage
 Хладилен склад|cold store|storage|snowf
 Логистичен център|logistics centre|storage|containers
@@ -234,8 +234,8 @@
 Куриерски център|courier centre|storage|containers|desks
 Опаковъчен център|packing centre|storage|containers|works
 Митнически склад|customs warehouse|storage|barrier
-Дата център|data centre|storage|cubes|control
-Сървърна зала|server hall|storage|cubes|control
+Дата център|data centre|storage|cubes|control =hdata
+Сървърна зала|server hall|storage|cubes|control =hdata
 Хале|industrial hall|storage|vault
 Ангар|hangar|storage|hangar
 Самолетен хангар|aircraft hangar|storage|hangar
@@ -273,7 +273,7 @@
 Сграда за управление на трафика|traffic control building|office|radio|control
 Агенция за недвижими имоти|real estate agency|office|cubes
 Туристическа агенция|travel agency|office|globe
-Аукционна къща|auction house|museum|columns
+Аукционна къща|auction house|museum|columns|=hart
 Заложна къща|pawn shop|shop|vault
 Търговска борса|stock exchange|office|columns
 Научен институт|scientific institute|clinic:lab|atom
@@ -299,7 +299,7 @@
 Вулканологична станция|volcano station|clinic:base|volcano
 Антарктическа изследователска база|Antarctic research base|clinic:base|legs
 Космически център|space centre|office|rocket|control
-Център за космически изследвания|space research centre|clinic:lab|rocket
+Център за космически изследвания|space research centre|clinic:lab|rocket|=hspace
 Ракетна станция|rocket station|office|rocket|control
 Летище|airport|mall:terminal|airport
 Гара|railway station|mall:terminal|train
@@ -340,27 +340,27 @@
 Велосипеден център|bicycle centre|shop|flags|gym
 Картинг център|karting centre|garage|cones|games
 Фитнес център|fitness centre|gym
-Спортна зала|sports hall|gym|vault
+Спортна зала|sports hall|gym:sport|vault
 Боксова зала|boxing gym|gym
 Борцов клуб|wrestling club|gym
 Джудо зала|judo hall|gym|torii
 Карате зала|karate hall|gym|torii
 Фехтовална зала|fencing hall|gym|columns
-Гимнастическа зала|gymnastics hall|gym|vault
-Волейболна зала|volleyball hall|gym|court
-Баскетболна зала|basketball hall|gym|court
-Бадминтон зала|badminton hall|gym|court
+Гимнастическа зала|gymnastics hall|gym:sport|vault
+Волейболна зала|volleyball hall|gym:sport|court
+Баскетболна зала|basketball hall|gym:sport|court
+Бадминтон зала|badminton hall|gym:sport|court
 Скуош център|squash centre|gym|cubes
 Тенис комплекс|tennis complex|gym|court
 Катерачна зала|climbing hall|gym|climbw
-Закрит стадион|indoor arena|stadium|vault
+Закрит стадион|indoor arena|stadium|vault|=hsport
 Електронна спортна арена|esports arena|stadium|marquee|games cinema
 Лазерна арена|laser arena|cinema|marquee|games
 Стрелкови спортен център|shooting sports centre|gym|targets
-Басейн с покрив|indoor swimming pool|spa|waves
-Аквапарк|water park|spa|slides
-Ледена пързалка|ice rink|stadium|snowf
-Боулинг зала|bowling alley|cinema|pins|games
+Басейн с покрив|indoor swimming pool|spa|waves|=hpool
+Аквапарк|water park|spa|slides|=hpool
+Ледена пързалка|ice rink|stadium|snowf|=hice
+Боулинг зала|bowling alley|cinema|pins|games =hbowl
 Билярдна зала|billiard hall|cinema|marquee|games
 Гейминг център|gaming centre|cinema|marquee|games
 Детски развлекателен център|children's play centre|cinema|play|kids games
@@ -372,10 +372,10 @@
 Обществена баня|public bath|spa:bath|hamam
 Ресторант|restaurant|restaurant
 Магазин|shop|shop
-Супермаркет|supermarket|shop|carts
-Хипермаркет|hypermarket|mall:market|carts
-Покрит пазар|covered market|mall:market|stalls
-Пазарна палата|market hall|mall:market|stalls
+Супермаркет|supermarket|shop|carts|=hshop
+Хипермаркет|hypermarket|mall:market|carts|=hshop
+Покрит пазар|covered market|mall:market|stalls|=hshop
+Пазарна палата|market hall|mall:market|stalls|=hshop
 Книжарница|bookshop|shop|awn|library
 Моден бутик|fashion boutique|shop|awn
 Бижутериен магазин|jewellery shop|shop|gem
@@ -384,7 +384,7 @@
 Мебелен магазин|furniture shop|shop|flags|living1
 Магазин за техника|electronics shop|shop|cubes
 Магазин за спортни стоки|sports shop|shop|flags|gym
-Магазин за строителни материали|building supplies shop|shop|crane|storage
+Магазин за строителни материали|building supplies shop|shop|crane|storage =hshop
 Подземен бункер|underground bunker|bunker
 Укритие|shelter|bunker
 Вила|villa|home
@@ -407,7 +407,7 @@
 Куполна къща|dome house|home|geodome
 Сглобяема къща|prefabricated house|home|crane
 Контейнерна къща|container house|home|containers
-Входен павилион|entrance pavilion|museum|gate
+Входен павилион|entrance pavilion|museum|gate|=-
 Къща с вътрешен двор|courtyard house|home|gate
 Плаваща къща|floating house|home|boats
 Иглу|igloo|home|igloo
