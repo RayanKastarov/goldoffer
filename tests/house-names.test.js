@@ -74,6 +74,13 @@ test('short words at the start find the hall, a house with the same thing stays 
   for (const [t, h] of [['боулинг', 'hbowl'], ['искам голям боулинг с бар', 'hbowl'], ['bowling', 'hbowl'], ['пързалка', 'hice'], ['ледена пързалка', 'hice'], ['покрит басейн', 'hpool'], ['закрит басейн', 'hpool'], ['a big indoor pool', 'hpool'], ['skating rink', 'hice']]) assert.equal(askOf(t, 7).hall, h, t);
   for (const t of ['къща с боулинг', 'вила с покрит басейн', 'a house with indoor pool', 'house with bowling', 'хотел с закрит басейн']) assert.equal(askOf(t, 7).hall, undefined, t);
 });
+test('a shop sells what its name says', () => {
+  for (const [w, own, goods] of [['аптека', 'pharmacy', 'shopph'], ['искам голяма аптека', 'pharmacy', 'shopph'], ['магазин за книги', 'bookshop', 'shopbk'], ['магазин за телефони', 'electronics-shop', 'shopel'], ['бижутерия', 'jewellery-shop', 'shopjw'], ['фурна', 'bakery', 'shopba'], ['bakery', 'bakery', 'shopba'], ['toy store', 'toy-shop', 'shopty'], ['florist', 'flower-shop', 'shopfl'], ['bike shop', 'bicycle-centre', 'shopbi'], ['магазин за мебели', 'furniture-shop', 'shopfu'], ['оптика', 'optician', 'shopop'], ['спортен магазин', 'sports-shop', 'shopsp']]) {
+    const a = askOf(w, 7); assert.equal(a.own, own, w); assert.equal(a.goods, goods, w); assert.ok(ROOMS[goods], goods); assert.equal(tourConfig({ ask: a }).house.goods, goods);
+  }
+  for (const w of ['магазин за дрехи', 'магазин', 'хотел', 'къща с книжарница']) assert.ok(!askOf(w, 7).goods, w);
+  const old = askOf('аптека', 7, '', true); assert.ok(!old.goods);
+});
 test('words people use every day find their building', () => {
   for (const [t, kind, own] of [['метро', 'mall', 'metro-station'], ['искам голямо метро с фитнес', 'mall', 'metro-station'], ['полиция', 'office', 'police-station'], ['полицейска академия', 'school', 'police-academy'], ['съд', 'office', 'courthouse'], ['court', 'office', 'courthouse'], ['хамам', 'spa', 'turkish-bath'], ['цирк', 'cinema', 'circus'], ['ясла', 'school', 'kindergarten'], ['пазар', 'mall', 'covered-market'], ['община', 'office', 'city-hall'], ['стая', '', ''], ['къща до метро', '', ''], ['вила с изба', '', ''], ['tennis court', '', '']]) { const a = askOf(t, 5); assert.equal(a.place || '', kind, t); assert.equal(a.own || '', own, t); }
   assert.ok(askOf('метро с фитнес', 5).want.includes('gym')); assert.ok(!askOf('къща', 5).own);
