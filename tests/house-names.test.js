@@ -74,3 +74,7 @@ test('short words at the start find the hall, a house with the same thing stays 
   for (const [t, h] of [['боулинг', 'hbowl'], ['искам голям боулинг с бар', 'hbowl'], ['bowling', 'hbowl'], ['пързалка', 'hice'], ['ледена пързалка', 'hice'], ['покрит басейн', 'hpool'], ['закрит басейн', 'hpool'], ['a big indoor pool', 'hpool'], ['skating rink', 'hice']]) assert.equal(askOf(t, 7).hall, h, t);
   for (const t of ['къща с боулинг', 'вила с покрит басейн', 'a house with indoor pool', 'house with bowling', 'хотел с закрит басейн']) assert.equal(askOf(t, 7).hall, undefined, t);
 });
+test('words people use every day find their building', () => {
+  for (const [t, kind, own] of [['метро', 'mall', 'metro-station'], ['искам голямо метро с фитнес', 'mall', 'metro-station'], ['полиция', 'office', 'police-station'], ['полицейска академия', 'school', 'police-academy'], ['съд', 'office', 'courthouse'], ['court', 'office', 'courthouse'], ['хамам', 'spa', 'turkish-bath'], ['цирк', 'cinema', 'circus'], ['ясла', 'school', 'kindergarten'], ['пазар', 'mall', 'covered-market'], ['община', 'office', 'city-hall'], ['стая', '', ''], ['къща до метро', '', ''], ['вила с изба', '', ''], ['tennis court', '', '']]) { const a = askOf(t, 5); assert.equal(a.place || '', kind, t); assert.equal(a.own || '', own, t); }
+  assert.ok(askOf('метро с фитнес', 5).want.includes('gym')); assert.ok(!askOf('къща', 5).own);
+});
