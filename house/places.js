@@ -100,7 +100,8 @@ export const PROG = {
    WAYS: its corridors. f: floors to pick from, w: wall, c: colours of its own, b: where the coloured band runs (top, low, foot), l: lines on the floor that show the way, k: lockers, n: notice boards, r: a rail along the wall, a: pictures stay, s: stairs stay (no lift), g: long lamps. A name after # is a colour. */
 export const REAL = {
   mall: { n: 1, tall: [2, 3], main: 'hmall', gm: ['lobby bath2 games', 'gym salon'], exit: 'gym' },
-  school: { main: 'hschool' }, clinic: { main: 'hclinic' }, office: { main: 'hoffice' }, hotel: { main: 'hhotel' }, museum: { main: 'hmus' }, library: { main: 'hlib' }
+  school: { main: 'hschool' }, clinic: { main: 'hclinic' }, office: { main: 'hoffice' }, hotel: { main: 'hhotel' }, museum: { main: 'hmus' }, library: { main: 'hlib' },
+  gym: { main: 'hgym' }, cinema: { main: 'hcine' }, restaurant: { main: 'hrest' }, '~green': { main: 'hgreen' }, '~state': { main: 'hbank' }
 };
 const TILE = ['nfloor', 'nfloor#e9ebec', 'tile2', 'nfloor#d9d2c6'], VINYL = ['epoxy#c9d3d1', 'epoxy#cfd2d6', 'epoxy#d8cfbf', 'epoxy#b9c9d6'], RAW = ['concd', 'epoxy#9fa3a6', 'concd#c9ccd0'], RUG = ['carpetd', 'carpetd#8a5a52', 'carpetd#4f6a66', 'carpetd#6a6f8c'];
 export const WAYS = {
