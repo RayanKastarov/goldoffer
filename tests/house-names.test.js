@@ -43,10 +43,13 @@ test('a bar only where it belongs or where it was asked for', async () => {
   for (const t of ['нощен клуб', 'бар', 'хотел', 'вила с бар', 'офис с бар', 'house with a bar']) assert.ok(bars(t) >= 10, t + ' ' + bars(t));
   assert.ok(!fillGaps(askOf('джамия', 1), { rooms: ['lounge', 'gym', 'cinema'] }).want.length); assert.deepEqual(fillGaps(askOf('вила', 1), { rooms: ['lounge', 'gym'] }).want, ['gym']);
 });
-test('cars only where they belong or when they are asked for', () => {
+test('cars only where they belong or when they are asked for', async () => {
   for (const t of ['иглу', 'къща на дърво', 'джамия', 'офис', 'вятърна мелница', 'театър']) assert.equal(askOf(t, 3).cars, 0, t);
-  assert.equal(askOf('къща на дърво с гараж за 2 коли', 3).cars, 2); assert.equal(askOf('джамия с гараж за 3 коли', 3).cars, 3); assert.ok(askOf('автосервиз', 3).cars > 1); assert.deepEqual(['вила с 5 коли', 'хотел с 5 коли', 'вила с 12 коли', 'палат с 7 коли'].map(t => askOf(t, 3).cars), [5, 5, 12, 7]); assert.deepEqual(['гараж с 1 кола', 'гараж за 10 коли', 'garage for 15 cars', 'гараж за 100 коли'].map(t => askOf(t, 3).cars), [1, 10, 15, 20]);
-  assert.deepEqual([...new Set(askOf('пожарна', 3).carKinds)], ['boxy', 'suv']);
+  assert.equal(askOf('къща на дърво с гараж за 2 коли', 3).cars, 2); assert.equal(askOf('джамия с гараж за 3 коли', 3).cars, 3); assert.ok(askOf('автосервиз', 3, '', true).cars > 1); assert.equal(askOf('автосервиз с 5 коли', 3).cars, 5); assert.deepEqual(['вила с 5 коли', 'хотел с 5 коли', 'вила с 12 коли', 'палат с 7 коли'].map(t => askOf(t, 3).cars), [5, 5, 12, 7]); assert.deepEqual(['гараж с 1 кола', 'гараж за 10 коли', 'garage for 15 cars', 'гараж за 100 коли'].map(t => askOf(t, 3).cars), [1, 10, 15, 20]);
+  assert.deepEqual([...new Set(askOf('пожарна с гараж за 3 коли', 3).carKinds)], ['boxy', 'suv']);
+  // the cars of a car service are up on its lifts, the engines of a fire station in its hall: the visit begins there
+  const { makePlan } = await import('../house/plan.js'), P = (t) => makePlan(tourConfig({ ask: askOf(t, 3) }).house, 3, ROOMS), first = (p) => p.stops.map(q => q.k).find(k => /^(garage|h[a-z]{3,})$/.test(k));
+  assert.equal(first(P('автосервиз')), 'hserv'); assert.ok(ROOMS.hserv.slots.length > 1); assert.equal(first(P('пожарна')), 'hfire'); assert.equal(first(P('автосервиз с 5 коли')), 'garage'); assert.ok(P('цирк').rooms.some(o => o.m === 'hcirc')); assert.ok(!P('цирк').wrap);
 });
 test('the name that leads wins, one that is only near or inside does not', () => {
   for (const [t, k, m] of [['вила до вятърна мелница', 'home', ''], ['a villa next to a lighthouse', 'home', ''], ['къща с обсерватория', 'home', ''], ['хотел с казино', 'hotel', ''], ['фар с фитнес', 'museum', 'light'], ['пагода в планината', '', 'pagoda'], ['катерачна зала', 'gym', 'climbw'], ['луксозна вила с винарна', 'home', '']]) { const a = askOf(t, 5); if (k) assert.equal(a.place || 'home', k, t); assert.equal(a.mark || '', m, t); }
